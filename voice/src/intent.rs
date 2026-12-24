@@ -117,7 +117,7 @@ pub fn parse(text: &str) -> Command {
 
 /// The command, and whether a verb said it was to play something.
 fn parse_with_verb(text: &str) -> (Command, bool) {
-    let all = words(text);
+    let all = with_playlist(words(text));
     let said = without_name(&all);
     let order = |said: &[Word], named: bool| {
         let (command, clear) = parse_said(without_courtesy(said));
@@ -152,6 +152,48 @@ fn parse_with_verb(text: &str) -> (Command, bool) {
         }
     }
     (command, clear)
+}
+
+/// One word for the ways the recognizer writes "playlist": "playliste", "pleilist", "play list". "Lista de reprodução" is the
+/// same thing.
+fn with_playlist(all: Vec<Word>) -> Vec<Word> {
+    let is_one = |key: &str| {
+        key.len() >= 7
+            && key.starts_with('p')
+            && ["playlist", "playliste"]
+                .iter()
+                .any(|p| strsim::damerau_levenshtein(key, p) <= 2)
+    };
+    let mut out: Vec<Word> = Vec::with_capacity(all.len());
+    let mut at = 0;
+    while at < all.len() {
+        let key = |i: usize| all.get(at + i).map_or("", |w| w.key.as_str());
+        let size = if key(0) == "playlists" {
+            0
+        } else if is_one(key(0)) {
+            1
+        } else if ["play", "plei"].contains(&key(0)) && ["list", "liste", "lista"].contains(&key(1))
+        {
+            2
+        } else if key(0) == "lista"
+            && key(1) == "de"
+            && (key(2) == "reproducao" || key(2) == "musicas" && OF.contains(&key(3)))
+        {
+            3
+        } else {
+            0
+        };
+        if size == 0 {
+            out.push(all[at].clone());
+        } else {
+            out.push(Word {
+                raw: "playlist".into(),
+                key: "playlist".into(),
+            });
+        }
+        at += size.max(1);
+    }
+    out
 }
 
 fn parse_said(said: &[Word]) -> (Command, bool) {
@@ -738,43 +780,139 @@ const PLAY: &[&str] = &[
     "escutar",
     "encontra",
     "encontre",
+    "encontrar",
     "acha",
     "ache",
+    "achar",
+    "localiza",
+    "localize",
+    "localizar",
+    "procurr",
+    "procur",
+    "rodar",
+    "iniciar",
+    "comeca",
+    "comece",
+    "comecar",
+    "solta",
+    "solte",
+    "soltar",
+    "ouve",
+    "ouca",
+    "escuta",
+    "escute",
     "play",
 ];
+/// What people say before the verb. They only count with a verb after them: "vamos ouvir" and not "Vamos Fugir".
+const BEFORE_VERB: &[&[&str]] = &[
+    &["me"],
+    &["eu", "quero"],
+    &["eu", "queria"],
+    &["quero"],
+    &["queria"],
+    &["quero", "que", "voce"],
+    &["eu", "quero", "que", "voce"],
+    &["eu", "gostaria", "de"],
+    &["gostaria", "de"],
+    &["voce", "consegue"],
+    &["consegue"],
+    &["tenta"],
+    &["tente"],
+    &["da", "para"],
+    &["da", "pra"],
+    &["tem", "como"],
+    &["ve", "se"],
+    &["vamos"],
+    &["bora"],
+    &["deixa", "eu"],
+];
+/// What asks without a verb of music, when a kind comes next: "quero uma playlist", "tem a música".
+const BEFORE_KIND: &[&[&str]] = &[
+    &["eu", "quero"],
+    &["eu", "queria"],
+    &["quero"],
+    &["queria"],
+    &["eu", "preciso", "de"],
+    &["preciso", "de"],
+    &["voce", "tem"],
+    &["tem"],
+];
+const WHICH: &[&str] = &[
+    "primeira", "primeiro", "qualquer", "alguma", "algum", "outra", "outro",
+];
+const PLAYLIST: &[&str] = &["playlist", "playlists", "lista"];
 const ARTICLES: &[&str] = &[
     "a", "o", "as", "os", "um", "uma", "umas", "uns", "aquela", "aquele", "minha", "essa",
 ];
 const OF: &[&str] = &["de", "do", "da", "dos", "das"];
 
-fn play(said: &[Word], keys: &[&str]) -> (Command, bool) {
-    let mut at = 0;
-    if let ["eu", "quero" | "queria", ..] | ["eu", "gostaria", ..] = keys {
-        at = 1;
-    }
-    if let ["quero" | "queria", "ouvir" | "escutar" | "tocar", ..] = &keys[at..] {
-        at += 1;
-    } else if let ["gostaria", "de", "ouvir" | "escutar", ..] = &keys[at..] {
-        at += 2;
-    } else if at == 1 {
-        at = 0;
-    }
-    let verb = keys.get(at).is_some_and(|k| PLAY.contains(k)) && keys.len() > at + 1;
-    if verb {
-        at += 1;
-        // "procure por", "toca para mim", "toca aí"
-        at += keys[at..]
+/// Where what was asked begins, and whether a verb asked for it.
+fn after_verb(keys: &[&str]) -> (usize, bool) {
+    let is_verb = |at: usize| keys.len() > at + 1 && PLAY.contains(&keys[at]);
+    let me = |at: usize| at + usize::from(keys.get(at) == Some(&"me"));
+    let found = std::iter::once(0)
+        .chain(
+            BEFORE_VERB
+                .iter()
+                .filter(|p| keys.starts_with(p))
+                .map(|p| me(p.len())),
+        )
+        .find(|&at| is_verb(at));
+    let Some(verb) = found else {
+        let at = BEFORE_KIND
             .iter()
-            .take(1)
-            .filter(|k| ["por", "ai"].contains(*k) && keys.len() > at + 1)
-            .count();
-        if keys.len() > at + 2
-            && ["pra", "para"].contains(&keys[at])
-            && ["mim", "gente"].contains(&keys[at + 1])
-        {
+            .filter(|p| keys.starts_with(p))
+            .map(|p| p.len())
+            .find(|&at| kind_at(keys, at).0 != Kind::Any);
+        return (at.unwrap_or(0), false);
+    };
+    let mut at = verb + 1;
+    // "procure por", "toca aí"
+    if keys.len() > at + 1 && ["por", "ai"].contains(&keys[at]) {
+        at += 1;
+    }
+    if keys.len() > at + 2 && ["pra", "para"].contains(&keys[at]) {
+        // "toca para mim", "bota para tocar"
+        if ["mim", "gente", "tocar", "ouvir"].contains(&keys[at + 1]) {
             at += 2;
         }
     }
+    // "procure e toque"
+    if keys.get(at) == Some(&"e") && is_verb(me(at + 1)) {
+        at = me(at + 1) + 1;
+    }
+    (at, true)
+}
+
+/// Without what only says again to play it: "encontre X e toque", "coloca X para tocar", "a primeira que encontrar".
+fn before_the_end(keys: &[&str], from: usize) -> usize {
+    let mut end = keys.len();
+    loop {
+        let rest = &keys[from..end];
+        let extra = match rest {
+            [.., "para" | "pra", "tocar" | "ouvir" | "escutar"] => 2,
+            [.., "para" | "pra", "eu", "ouvir" | "escutar"] => 3,
+            [.., "que", "voce", "encontrar" | "achar" | "tiver"] => 3,
+            [.., "que", "encontrar" | "achar" | "aparecer" | "tiver"] => 2,
+            [.., "e", verb] if PLAY.contains(verb) => 2,
+            [.., "e", verb, "ela" | "ele" | "essa" | "isso"] if PLAY.contains(verb) => 3,
+            _ => 0,
+        };
+        if extra == 0 || extra >= rest.len() {
+            return end;
+        }
+        end -= extra;
+    }
+}
+
+fn play(said: &[Word], keys: &[&str]) -> (Command, bool) {
+    let (at, verb) = after_verb(keys);
+    let (said, keys) = if verb || at > 0 {
+        let end = before_the_end(keys, at);
+        (&said[..end], &keys[..end])
+    } else {
+        (said, keys)
+    };
     let (end, here) = in_this_list(keys, at);
     let (mut kind, start) = kind_at(&keys[..end], at);
     if here && start < end {
@@ -794,12 +932,12 @@ fn play(said: &[Word], keys: &[&str]) -> (Command, bool) {
         };
         return (Command::new(action), true);
     }
-    if !verb && kind == Kind::Any {
+    if !verb && kind == Kind::Any && keys.last() != Some(&"playlist") {
         return (Command::new(Action::None), false);
     }
-    // If "playlist" / "playliste" appears anywhere in the phrase (e.g. "toca rock playliste"),
+    // If "playlist" appears anywhere in the phrase (e.g. "toca rock playlist"),
     // treat the request strictly as a playlist search.
-    let playlist_words = ["playlist", "playlists", "playliste"];
+    let playlist_words = ["playlist", "playlists"];
     let filtered: Vec<Word>;
     let query_words = if keys[start..end].iter().any(|k| playlist_words.contains(k)) {
         kind = Kind::Playlist;
@@ -846,7 +984,15 @@ fn in_this_list(keys: &[&str], from: usize) -> (usize, bool) {
 fn kind_at(keys: &[&str], from: usize) -> (Kind, usize) {
     let skip =
         |at: usize, set: &[&str]| at + keys[at..].iter().take_while(|k| set.contains(k)).count();
-    let article = skip(from, ARTICLES);
+    let mut article = skip(from, ARTICLES);
+    // "a primeira playlist", "qualquer música do Djavan"
+    if keys.get(article).is_some_and(|k| WHICH.contains(k))
+        && keys
+            .get(article + 1)
+            .is_some_and(|k| PLAYLIST.contains(k) || ["musica", "cancao", "faixa"].contains(k))
+    {
+        article += 1;
+    }
     let named = |at: usize| {
         let at = if let ["chamada" | "chamado" | "intitulada", ..] = &keys[at..] {
             at + 1
@@ -863,10 +1009,6 @@ fn kind_at(keys: &[&str], from: usize) -> (Kind, usize) {
         }
         at
     };
-    // "play list" is how some recognizers write it.
-    if let ["play", "list", ..] = &keys[article..] {
-        return (Kind::Playlist, skip(named(article + 2), OF));
-    }
     let last = article + 1 >= keys.len();
     match keys.get(article).copied().unwrap_or("") {
         // "A Banda" is a song: nothing says which band.
@@ -893,8 +1035,20 @@ fn kind_at(keys: &[&str], from: usize) -> (Kind, usize) {
                 (Kind::Any, at)
             }
         }
-        "playlist" | "playlists" | "playliste" | "lista" => {
-            (Kind::Playlist, skip(named(article + 1), OF))
+        "playlist" | "playlists" | "lista" => {
+            // "só de forró", "com músicas de forró": the name is what comes last.
+            let mut at = skip(named(article + 1), OF);
+            for set in [&["so"][..], &["com", "de"], &["musicas", "cancoes"]] {
+                let next = skip(at, set);
+                let more = keys
+                    .get(next)
+                    .is_some_and(|k| OF.contains(k) || *k == "com");
+                // "playlist músicas para dormir" keeps its name.
+                if next > at && next < keys.len() && (more || set[0] != "musicas") {
+                    at = next;
+                }
+            }
+            (Kind::Playlist, skip(at, OF))
         }
         "album" | "disco" | "cd" => (Kind::Album, skip(named(article + 1), OF)),
         "artista" | "cantor" | "cantora" | "banda" | "dupla" | "grupo" => {
@@ -1368,6 +1522,141 @@ mod tests {
             "toca por",
         ] {
             parse(said);
+        }
+    }
+
+    fn asks(kind: Kind, query: &str, phrases: &[&str]) {
+        let wrong: Vec<_> = phrases
+            .iter()
+            .map(|p| (p, parse(p)))
+            .filter(|(_, c)| (c.action, c.kind, c.query.as_str()) != (Action::Play, kind, query))
+            .map(|(p, c)| format!("{p}: {:?} {:?} {:?}", c.action, c.kind, c.query))
+            .collect();
+        assert!(wrong.is_empty(), "{wrong:#?}");
+    }
+
+    #[test]
+    fn a_playlist_is_asked_in_many_ways() {
+        asks(
+            Kind::Playlist,
+            "forró",
+            &[
+                "toque playlist de forró",
+                "toque playliste de forró",
+                "tocar a playlist de forró",
+                "Kodo, procure playlist de forró",
+                "procurar uma playlist de forró",
+                "procurr playliste de forró",
+                "encontre plalyliste de forró",
+                "encontrar playlist de forró",
+                "ache uma playlist de forró",
+                "achar playlist forró",
+                "localize a playlist forró",
+                "busca pra mim uma playlist de forró",
+                "me encontra uma playlist de forró",
+                "procure e toque uma playlist de forró",
+                "encontre uma playlist de forró e toque",
+                "procura aí uma playlist de forró pra mim",
+                "quero uma playlist de forró",
+                "eu queria uma playlist de forró",
+                "quero ouvir uma playlist de forró",
+                "você consegue tocar uma playlist de forró",
+                "dá para tocar uma playlist de forró",
+                "tem alguma playlist de forró",
+                "toque a primeira playlist de forró",
+                "toque a primeira playlist de forró que encontrar",
+                "toque qualquer playlist de forró",
+                "toque uma playlist só de forró",
+                "toque uma playlist com músicas de forró",
+                "toque uma playlist de músicas de forró",
+                "toque uma lista de reprodução de forró",
+                "comece a playlist de forró",
+                "rodar playlist de forró",
+                "forró playlist",
+                "toca play list de forró",
+                "toca play liste de forró",
+                "toca a pleilist de forró",
+            ],
+        );
+    }
+
+    #[test]
+    fn a_song_is_asked_in_many_ways() {
+        asks(
+            Kind::Any,
+            "Evidências",
+            &[
+                "toque Evidências",
+                "tocar Evidências",
+                "procure Evidências",
+                "procurr Evidências",
+                "encontre Evidências",
+                "encontrar Evidências",
+                "achar Evidências",
+                "localiza Evidências",
+                "me toca Evidências",
+                "procure e toque Evidências",
+                "encontre Evidências e toque",
+                "encontra Evidências e coloca para tocar",
+                "coloca Evidências para tocar",
+                "bota pra tocar Evidências",
+                "quero escutar Evidências",
+                "tem como tocar Evidências",
+                "consegue achar Evidências",
+                "vamos ouvir Evidências",
+                "solta Evidências",
+                "ouça Evidências",
+                "iniciar Evidências",
+            ],
+        );
+        asks(
+            Kind::Song,
+            "Evidências",
+            &[
+                "procure a música Evidências",
+                "encontre a música Evidências",
+                "quero a música Evidências",
+                "tem a música Evidências",
+            ],
+        );
+        asks(
+            Kind::Artist,
+            "Djavan",
+            &[
+                "procure músicas do Djavan",
+                "quero uma música do Djavan",
+                "encontre algo do Djavan",
+            ],
+        );
+    }
+
+    #[test]
+    fn new_ways_to_ask_do_not_take_other_orders_nor_names() {
+        assert_eq!(parse("toca a primeira música").action, Action::PlayItem);
+        assert_eq!(
+            parse("toca a playlist músicas para dormir").query,
+            "músicas para dormir"
+        );
+        assert_eq!(parse("toca Playback").query, "Playback");
+        assert_eq!(parse("solta o som").action, Action::Resume);
+        assert_eq!(parse("próxima playlist").action, Action::NextPlaylist);
+        assert_eq!(parse("me ajuda").action, Action::Help);
+        for (said, query) in [
+            ("toca Vamos Fugir", "Vamos Fugir"),
+            ("toca Tem Café", "Tem Café"),
+            ("toca Primeira Vez", "Primeira Vez"),
+            ("toca Procura-se", "Procura se"),
+            ("toca Deixa Tocar", "Deixa Tocar"),
+            ("toca Eu e Você", "Eu e Você"),
+        ] {
+            assert_eq!(parse(said).query, query, "{said}");
+        }
+        for lyrics in [
+            "eu quero ser feliz",
+            "tem dias que a gente",
+            "quero te encontrar",
+        ] {
+            assert_eq!(parse(lyrics).action, Action::None, "{lyrics}");
         }
     }
 
