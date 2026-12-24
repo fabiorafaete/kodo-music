@@ -338,7 +338,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun resumeDownloads(id: String? = null) = downloads.resume(id)
     fun removeDownload(id: String) = downloads.remove(id)
     fun removePendingDownloads() = downloads.removeUnfinished()
-    fun dismissDownloads() = downloads.clearFinished()
+    fun dismissDownloads() = downloads.dismiss()
 
     // --- Account ---
 

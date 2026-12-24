@@ -1,5 +1,8 @@
 package com.youtubelite.app
 
+import android.content.DialogInterface
+import android.graphics.Rect
+import androidx.appcompat.app.AlertDialog
 import com.youtubelite.app.ui.MainViewModel
 import androidx.lifecycle.ViewModelProvider
 import android.os.ParcelFileDescriptor
@@ -221,6 +224,12 @@ class ScreenTest : ScreenTestBase() {
         val release = Release("9.0.0", "- Novidade", false, "https://x/a", "https://x/s")
         fun dialog() = ShadowDialog.getLatestDialog()
         fun text(id: Int) = dialog().findViewById<TextView>(id)!!.text.toString()
+        flow.value = UpdateState.Available(release.copy(notes = "- Novidade\n".repeat(60))); idle()
+        listOf(DialogInterface.BUTTON_POSITIVE, DialogInterface.BUTTON_NEGATIVE, DialogInterface.BUTTON_NEUTRAL).forEach {
+            val button = (dialog() as AlertDialog).getButton(it)
+            val seen = Rect()
+            assertTrue("${button.text} is cut", button.getLocalVisibleRect(seen) && seen.height() == button.height)
+        }
         flow.value = UpdateState.Available(release); idle()
         assertTrue(text(android.R.id.message).contains("Versão nova: 9.0.0") && text(android.R.id.message).contains("Novidade"))
         val spoken = (0..100).map { flow.value = UpdateState.Downloading(release, it * 100_000L, 10_000_000L); idle(); text(R.id.tvUpdateStatus) }

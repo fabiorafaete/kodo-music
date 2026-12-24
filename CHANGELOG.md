@@ -7,6 +7,14 @@ The notes that the app shows, in Portuguese, are in [release-notes/pt-BR](releas
 
 ## [Unreleased]
 
+### Added
+
+- The notice of finished downloads can be closed when songs failed.
+
+### Fixed
+
+- Dialogs with long texts show all of their buttons.
+
 ## [1.0.1] - 2026-12-24
 
 ### Fixed

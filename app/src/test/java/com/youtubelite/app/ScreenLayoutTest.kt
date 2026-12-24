@@ -30,7 +30,8 @@ class ScreenLayoutTest : ScreenTestBase() {
         set(a) { it.copy(collection = playlist, items = songs, downloadProgress = DownloadProgress(
             completedCount = 5, failedCount = 1, totalCount = 6, percent = 90, message = "5 músicas baixadas, 1 falhou")) }
         shot(a, "$name-playlist")
-        listOf(R.id.btnPlayAll, R.id.btnDownloadPlaylist, R.id.btnSelectMode, R.id.btnBack, R.id.btnRetryDownload)
+        listOf(R.id.btnPlayAll, R.id.btnDownloadPlaylist, R.id.btnSelectMode, R.id.btnBack, R.id.btnRetryDownload,
+            R.id.btnDismissDownload)
             .forEach { assertTrue(a.resources.getResourceEntryName(it), a.findViewById<View>(it).isShown) }
         checkTargets(a.findViewById(R.id.rootContainer))
         val left = a.findViewById<View>(R.id.boxList).height / density

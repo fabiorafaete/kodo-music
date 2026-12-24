@@ -33,7 +33,7 @@ class DownloadPanel(private val b: ActivityMainBinding, private val vm: MainView
         )
         b.btnDownloadDetails.isVisible = dp.unfinishedCount > 0
         b.btnOpenFolder.isVisible = !dp.active && dp.completedCount > 0
-        b.btnDismissDownload.isVisible = !dp.active && dp.unfinishedCount == 0
+        b.btnDismissDownload.isVisible = !dp.active && dp.completedCount + dp.failedCount > 0
     }
 
     private fun confirmCancelDownload() {
@@ -58,6 +58,7 @@ class DownloadPanel(private val b: ActivityMainBinding, private val vm: MainView
             .setNegativeButton(R.string.close_webview, null)
             .setNeutralButton(R.string.remove_all_pending) { _, _ -> vm.removePendingDownloads() }
             .show()
+            .showAllButtons()
     }
 
     private fun pendingReason(task: DownloadTask): String {
@@ -74,5 +75,6 @@ class DownloadPanel(private val b: ActivityMainBinding, private val vm: MainView
             .setNegativeButton(R.string.remove_download) { _, _ -> vm.removeDownload(task.id) }
             .setNeutralButton(R.string.close_webview, null)
             .show()
+            .showAllButtons()
     }
 }
