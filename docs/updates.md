@@ -57,9 +57,10 @@ installed copies can never update. Keep a copy in a safe place outside the compu
 ## Each version
 
 1. Set `appVersion` in `gradle.properties`. It is the only place; the version code comes from it.
-2. Write the notes. Final version: rename `docs/changelog/unreleased.md` to the version, change the first line to
+2. Write the notes. Final version: rename `release-notes/pt-BR/unreleased.md` to the version, change the first line to
    `## [1.5.0] - 2027-01-20`, and create a new `unreleased.md` with only its first line. Test version: `unreleased.md`
-   is used as it is.
+   is used as it is. These notes are shown inside the app, so they are in Portuguese. In `CHANGELOG.md`, in English,
+   move what is in *Unreleased* to the version.
 3. `python tools/release.py check`, and merge into `main`.
 4. `git tag v1.5.0 && git push origin v1.5.0`.
 

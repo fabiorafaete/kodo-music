@@ -1,0 +1,39 @@
+# Changelog
+
+All notable changes to Kodo Music. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
+the versions follow [Semantic Versioning](https://semver.org/).
+
+The notes that the app shows, in Portuguese, are in [release-notes/pt-BR](release-notes/pt-BR).
+
+## [Unreleased]
+
+## [1.4.0] - 2026-12-24
+
+### Added
+
+- Tab for downloaded playlists, with their number of songs. They play offline in the same screen of any other list.
+- Songs already on the phone play from the file everywhere and are not downloaded again, including those of older
+  versions.
+- Self-update from GitHub Releases, with release notes, progress, and stable and test channels.
+- Light equalizer with a limiter for Bluetooth speakers, TVs and cables, which can be turned off.
+
+### Changed
+
+- The app was called Music Lite and is now Kodo Music. The account, the settings and the songs are kept.
+- A paused song continues only when it is played again while still the current one. When the queue reaches it from
+  another song, it starts from the beginning.
+- The next song starts loading before its time, and the buffers are longer.
+- Every tab fits on the screen, and short screens show more songs.
+
+### Fixed
+
+- The fixed volume gain could distort loud songs.
+
+## [1.3.0] - 2026-12-23
+
+### Added
+
+- Suggestions from the search history, voice search and search filters.
+- Downloads that resume, retry and continue in the background, and a choice of folder.
+- Settings for gestures, simultaneous downloads and Wi-Fi only.
+- Gesture area for phones that do not deliver the two-finger gesture.

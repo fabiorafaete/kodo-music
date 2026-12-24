@@ -29,7 +29,7 @@ def version() -> str:
 
 def notes_file() -> pathlib.Path:
     """A test version uses what is not published yet."""
-    return ROOT / f"docs/changelog/{'unreleased' if '-' in version() else version()}.md"
+    return ROOT / f"release-notes/pt-BR/{'unreleased' if '-' in version() else version()}.md"
 
 
 def problems(tag: str = "") -> list[str]:
@@ -48,6 +48,9 @@ def problems(tag: str = "") -> list[str]:
         found.append(f"{place} has no changes")
     if "-" not in current and not re.fullmatch(rf"## \[{re.escape(current)}\] - \d{{4}}-\d\d-\d\d", lines[0]):
         found.append(f'{place} must start with "## [{current}] - year-month-day"')
+    changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+    if "-" not in current and f"## [{current}] - " not in changelog:
+        found.append(f"CHANGELOG.md has no version {current}")
     return found
 
 

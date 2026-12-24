@@ -24,7 +24,8 @@ The person using this app may be blind. Every screen must work with TalkBack alo
 - Code, file names, identifiers, comments, tests, documentation and commit messages: **English**.
 - What the person sees or hears: **Portuguese**, only in `res/values/strings.xml`, or in `text/InterfaceText.kt` when
   code without a `Context` builds the sentence.
-- Release notes (`docs/changelog`) are for the person: Portuguese, saying what they can do now.
+- `release-notes/pt-BR` is shown inside the app: Portuguese, saying what the person can do now. `CHANGELOG.md` has the
+  same changes in English.
 - Never rename what is saved or seen from outside: `com.youtubelite.app`, keys of preferences, fields of the JSON files,
   names of `ListSource.Kind`, session commands, JNI functions, `Music/Kodo Music`, `KodoMusic.apk`. It breaks installed
   copies. The app was called Music Lite: `MediaPublisher.OLD_FOLDER` still finds its songs.
@@ -80,7 +81,7 @@ The person using this app may be blind. Every screen must work with TalkBack alo
 - Push, tag and publish only when the person asks.
 - The commit title is a short English sentence starting with a verb in the present, without prefixes:
   `Plays downloaded playlists offline`. The body says why and what changes. End with `Co-Authored-By` of the tool.
-- A change the person notices goes into `docs/changelog/unreleased.md` in the same commit.
+- A change the person notices goes into `CHANGELOG.md` and `release-notes/pt-BR/unreleased.md` in the same commit.
 - Never commit `libvideourl.so`. After changing the library, update `native.lock` to a commit that is already pushed.
 - Versions and releases follow `docs/updates.md`.
 
