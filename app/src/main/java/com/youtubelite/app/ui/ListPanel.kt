@@ -12,7 +12,7 @@ class ListPanel(
     private val b: ActivityMainBinding,
     private val vm: MainViewModel,
     private val dialogs: PlaylistDialogs,
-    /** Short screen: the search and the tabs leave while a playlist is open. */
+    /** Short screen: the search leaves while a playlist is open. */
     private val compact: Boolean,
     private val openTab: (AppTab) -> Unit
 ) {
@@ -24,6 +24,8 @@ class ListPanel(
         onDownloadClick = { track -> vm.downloadTrackOrPlaylist(track) },
         onAddPlaylistClick = { track -> dialogs.add(track) }
     )
+    /** The tabs take two rows: an open playlist needs that space, and "back" returns to them. */
+    private val largeText = context.resources.configuration.fontScale > 1.15f
     private var inPlaylist = false
     private var listPlace: Parcelable? = null
 
@@ -113,8 +115,8 @@ class ListPanel(
         b.groupFilters.isVisible = s.showFilters
         if (compact) {
             b.boxSearch.isVisible = s.collection == null
-            b.scrollTabs.isVisible = s.collection == null
         }
+        b.rowTabs.isVisible = s.collection == null || !(compact || largeText)
         b.chipYouTubeMusic.isVisible = s.showYouTubeMusic
         FILTER_CHIPS.entries.first { it.value == s.filter }.key.let {
             if (b.groupFilters.checkedChipId != it) b.groupFilters.check(it)

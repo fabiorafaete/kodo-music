@@ -1,5 +1,6 @@
 package com.youtubelite.app
 
+import org.junit.Assert.assertEquals
 import android.view.View
 import com.youtubelite.app.download.DownloadProgress
 import com.youtubelite.app.settings.GestureMode
@@ -51,4 +52,15 @@ class ScreenLayoutTest : ScreenTestBase() {
 
     @Test @Config(qualifiers = "w393dp-h873dp-xxhdpi", fontScale = 1.5f)
     fun largeFont() = checkMain("large-font", 100)
+
+    /** Baixadas is the last tab: it was once hidden beyond the edge, waiting for a scroll. */
+    @Test @Config(qualifiers = "w360dp-h760dp-xxhdpi")
+    fun everyTabIsOnTheScreen() {
+        val a = open { it }
+        val tabs = listOf(R.id.btnTabHome, R.id.btnTabMusic, R.id.btnTabLiked, R.id.btnTabPlaylists, R.id.btnTabDownloaded)
+            .map { a.findViewById<View>(it) }
+        val row = a.findViewById<View>(R.id.rowTabs)
+        tabs.forEach { assertTrue(it.isShown && it.width > 0 && it.left >= 0 && it.right <= row.width) }
+        assertEquals("one row on an ordinary phone", 1, tabs.map { it.top }.distinct().size)
+    }
 }

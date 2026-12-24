@@ -98,58 +98,64 @@
             app:iconTint="@color/accent_cyan" />
     </LinearLayout>
 
-    <HorizontalScrollView
-        android:id="@+id/scrollTabs"
+    <!-- Every tab is always on the screen: with large text they go to a second row. -->
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:id="@+id/rowTabs"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/boxSearch"
-        android:layout_marginTop="12dp"
-        android:importantForAccessibility="no"
-        android:scrollbars="none">
+        app:layout_constraintTop_toBottomOf="@id/boxSearch">
 
-        <LinearLayout
+        <androidx.constraintlayout.helper.widget.Flow
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            app:constraint_referenced_ids="btnTabHome,btnTabMusic,btnTabLiked,btnTabPlaylists,btnTabDownloaded"
+            app:flow_horizontalBias="0"
+            app:flow_horizontalGap="4dp"
+            app:flow_horizontalStyle="packed"
+            app:flow_verticalGap="4dp"
+            app:flow_wrapMode="chain"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnTabHome"
+            style="@style/Button.Tab"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:orientation="horizontal">
+            android:text="@string/tab_home" />
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnTabHome"
-                style="@style/Button.Tab"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/tab_home" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnTabMusic"
+            style="@style/Button.Tab"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/tab_music" />
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnTabMusic"
-                style="@style/Button.Tab"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/tab_music" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnTabLiked"
+            style="@style/Button.Tab"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/tab_liked" />
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnTabLiked"
-                style="@style/Button.Tab"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/tab_liked" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnTabPlaylists"
+            style="@style/Button.Tab"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/tab_playlists" />
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnTabPlaylists"
-                style="@style/Button.Tab"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/tab_playlists" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnTabDownloaded"
-                style="@style/Button.Tab"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/tab_downloaded" />
-        </LinearLayout>
-    </HorizontalScrollView>
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnTabDownloaded"
+            style="@style/Button.Tab"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/tab_downloaded" />
+    </androidx.constraintlayout.widget.ConstraintLayout>
 
     <HorizontalScrollView
         android:id="@+id/scrollFilters"
@@ -157,7 +163,7 @@
         android:layout_height="wrap_content"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/scrollTabs"
+        app:layout_constraintTop_toBottomOf="@id/rowTabs"
         android:importantForAccessibility="no"
         android:scrollbars="none"
         android:visibility="gone">
