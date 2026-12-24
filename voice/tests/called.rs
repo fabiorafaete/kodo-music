@@ -98,7 +98,6 @@ fn the_name_calls_with_moderate_broadband_music_noise() {
                 hit != Call::No
             })
             .count();
-        eprintln!("{name} with noise: count={count}, max_score={max_score:.3}");
         assert_eq!(count, 1, "{name} with noise (max_score={max_score:.3})");
     }
 }
