@@ -1,4 +1,4 @@
-# Builds, signs and publishes a version. Runs when a tag such as v1.4.0 or v1.5.0-alpha.1 is pushed.
+# Builds, signs and publishes a version. Runs when a tag such as v1.0.0 or v1.5.0-alpha.1 is pushed.
 # See docs/updates.md.
 name: Release
 
@@ -14,17 +14,31 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
+      # A version published by hand (docs/updates.md) already has its files: there is nothing to do.
+      - id: published
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "yes=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - uses: actions/checkout@v4
+        if: steps.published.outputs.yes != 'true'
 
       - name: Check that the tag, the version and the notes match
+        if: steps.published.outputs.yes != 'true'
         run: python3 tools/release.py check "$GITHUB_REF_NAME"
 
       - uses: ./.github/actions/setup
+        if: steps.published.outputs.yes != 'true'
 
       - name: Tests and lint
+        if: steps.published.outputs.yes != 'true'
         run: ./gradlew testDebugUnitTest lintDebug --console=plain
 
       - name: Build and sign
+        if: steps.published.outputs.yes != 'true'
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
@@ -45,10 +59,12 @@ jobs:
 
       # Refuses an APK of another version, without the native library or signed with another key.
       - name: Gather the files
+        if: steps.published.outputs.yes != 'true'
         run: python3 tools/release.py pack dist
 
       # A draft until every file is there: the app must never find half a release.
       - name: Publish
+        if: steps.published.outputs.yes != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

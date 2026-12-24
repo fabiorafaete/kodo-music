@@ -23,7 +23,7 @@ may skip it in the next ones.
 
 | Channel | Versions | Example |
 |---|---|---|
-| Stable | Final versions only. The default for who installs one. | `1.4.0` |
+| Stable | Final versions only. The default for who installs one. | `1.0.0` |
 | Tests | Test versions and final ones. The default for who installs a test version. | `1.5.0-alpha.1` |
 
 The channel is in *Settings → Updates*. Changing from tests to stable never installs an older version.
@@ -66,5 +66,14 @@ installed copies can never update. Keep a copy in a safe place outside the compu
 
 `.github/workflows/release.yml` builds, tests, signs and publishes. The release stays a draft until every file is there.
 
-To publish by hand: `gradlew assembleRelease`, `python tools/release.py pack dist`, and send the two files of `dist` to
-a release with the tag.
+### By hand
+
+On a computer with the signing key, instead of step 4. The workflow sees that the version is published and does nothing.
+
+```
+./gradlew testDebugUnitTest lintDebug assembleRelease
+python tools/release.py pack dist
+gh release create v1.5.0 dist/KodoMusic.apk dist/SHA256SUMS --title "Kodo Music 1.5.0" --notes-file dist/release-notes.md --target main
+```
+
+Add `--prerelease` for a test version.
