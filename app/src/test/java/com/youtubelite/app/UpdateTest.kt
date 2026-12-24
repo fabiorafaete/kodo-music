@@ -91,7 +91,7 @@ class UpdateTest {
 
     @Before
     fun prepare() {
-        settings = AppSettings(YoutubeLiteApp.instance.getSharedPreferences("update_test", Context.MODE_PRIVATE), "x")
+        settings = AppSettings(YoutubeLiteApp.instance.getSharedPreferences("update_test", Context.MODE_PRIVATE))
         publish("1.5.0")
     }
 

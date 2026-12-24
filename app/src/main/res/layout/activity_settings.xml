@@ -48,33 +48,6 @@
 
             <TextView
                 style="@style/SettingsHeading"
-                android:text="@string/settings_gestures" />
-
-            <RadioGroup
-                android:id="@+id/groupGestures"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:contentDescription="@string/settings_gestures">
-
-                <RadioButton
-                    android:id="@+id/rbGestureSystem"
-                    style="@style/SettingsOption" />
-
-                <RadioButton
-                    android:id="@+id/rbGesturePlayer"
-                    style="@style/SettingsOption" />
-
-                <RadioButton
-                    android:id="@+id/rbGestureVolume"
-                    style="@style/SettingsOption" />
-            </RadioGroup>
-
-            <TextView
-                style="@style/SettingsHelp"
-                android:text="@string/gestures_always" />
-
-            <TextView
-                style="@style/SettingsHeading"
                 android:text="@string/settings_sound" />
 
             <com.google.android.material.materialswitch.MaterialSwitch

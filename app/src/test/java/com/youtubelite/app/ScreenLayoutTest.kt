@@ -6,7 +6,6 @@ import androidx.recyclerview.widget.RecyclerView
 import com.youtubelite.app.data.TrackItem
 import com.youtubelite.app.download.DownloadProgress
 import com.youtubelite.app.library.DownloadLibrary
-import com.youtubelite.app.settings.GestureMode
 import com.youtubelite.app.ui.AppTab
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -14,6 +13,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowBuild
 
 /** How the screens look: sizes, touch targets and labels. The pictures go to `app/build/screens`. */
 @RunWith(RobolectricTestRunner::class)
@@ -21,7 +21,7 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk = [35], qualifiers = "w393dp-h873dp-xxhdpi")
 class ScreenLayoutTest : ScreenTestBase() {
     private fun checkMain(name: String, minListDp: Int) {
-        YoutubeLiteApp.instance.settings.gestureMode = GestureMode.PLAYER
+        ShadowBuild.setManufacturer("realme")
         val a = open(::playing)
         shot(a, name)
         checkTargets(a.findViewById(R.id.rootContainer))

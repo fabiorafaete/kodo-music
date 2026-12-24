@@ -8,10 +8,7 @@ import com.youtubelite.app.data.NativeGateway
 import com.youtubelite.app.data.RulesCache
 import com.youtubelite.app.data.TrackItem
 import com.youtubelite.app.player.TrackDuration
-import com.youtubelite.app.player.VolumeTapDetector
-import com.youtubelite.app.player.VolumeTapDetector.Action
-import com.youtubelite.app.settings.AppSettings
-import com.youtubelite.app.settings.GestureMode
+import com.youtubelite.app.ui.GestureSupport
 import com.youtubelite.app.ui.SwipeTracker
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -100,17 +97,6 @@ class NativeGatewayTest {
     }
 
     @Test
-    fun doubleVolumePressSkipsOneTrack() {
-        val d = VolumeTapDetector()
-        assertEquals(Action.VOLUME, d.onTap(1, 1_000))
-        assertEquals(Action.SKIP, d.onTap(1, 1_300))
-        assertEquals(Action.NONE, d.onTap(1, 1_350))
-        assertEquals(Action.VOLUME, d.onTap(1, 3_000))
-        assertEquals(Action.VOLUME, d.onTap(-1, 3_100)) // a change of direction is not a double press
-        assertEquals(Action.SKIP, d.onTap(-1, 3_300))
-    }
-
-    @Test
     fun dragWorksWithOneOrTwoFingers() {
         val s = SwipeTracker(40f)
         s.start(100f, 100f)
@@ -126,8 +112,11 @@ class NativeGatewayTest {
     }
 
     @Test
-    fun realmeStartsWithTheCompatibleGesture() {
-        assertEquals(GestureMode.PLAYER, AppSettings.defaultGestureMode("realme"))
-        assertEquals(GestureMode.SYSTEM, AppSettings.defaultGestureMode("samsung"))
+    fun gestureAreaAppearsWhereTwoFingersMayFail() {
+        listOf("realme", "OPPO", "OnePlus ").forEach { assertTrue(it, GestureSupport.needsPad(it, screenReader = false)) }
+        listOf("samsung", "motorola", "Xiaomi", "").forEach {
+            assertFalse("two fingers are enough", GestureSupport.needsPad(it, screenReader = false))
+            assertTrue("with a screen reader, on any phone", GestureSupport.needsPad(it, screenReader = true))
+        }
     }
 }

@@ -24,7 +24,6 @@ import com.youtubelite.app.YoutubeLiteApp
 import com.youtubelite.app.data.ListSource
 import com.youtubelite.app.data.NativeError
 import com.youtubelite.app.settings.AppSettings
-import com.youtubelite.app.settings.GestureMode
 import com.youtubelite.app.ui.MainActivity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -55,10 +54,7 @@ class PlaybackService : MediaSessionService() {
     private var lastReported: String? = null
 
     private val settingsListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-        when (key) {
-            AppSettings.KEY_GESTURES -> mediaSession?.player = sessionPlayer()
-            AppSettings.KEY_SPEAKER_SOUND -> speakerSound.refresh()
-        }
+        if (key == AppSettings.KEY_SPEAKER_SOUND) speakerSound.refresh()
     }
 
     override fun onCreate() {
@@ -77,7 +73,7 @@ class PlaybackService : MediaSessionService() {
             Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
-        mediaSession = MediaSession.Builder(this, sessionPlayer())
+        mediaSession = MediaSession.Builder(this, player)
             .setSessionActivity(openApp)
             .setCallback(SessionCallback())
             .build()
@@ -86,9 +82,6 @@ class PlaybackService : MediaSessionService() {
             DefaultMediaNotificationProvider(this).apply { setSmallIcon(R.drawable.ic_music_note) }
         )
     }
-
-    private fun sessionPlayer(): Player =
-        if (app.settings.gestureMode == GestureMode.VOLUME) VolumeKeyPlayer(player, this) else player
 
     private inner class PlayerEvents : Player.Listener {
         override fun onIsPlayingChanged(isPlaying: Boolean) {

@@ -13,6 +13,9 @@ import android.database.Cursor
 import android.content.ContentValues
 import android.content.ContentProvider
 import android.view.KeyEvent
+import org.robolectric.Shadows.shadowOf
+import org.junit.Assert.assertFalse
+import android.view.accessibility.AccessibilityManager
 import android.view.View
 import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.SeekBar
@@ -29,7 +32,6 @@ import com.youtubelite.app.update.Release
 import com.youtubelite.app.update.UpdateChannel
 import com.youtubelite.app.update.UpdateState
 import org.robolectric.shadows.ShadowDialog
-import com.youtubelite.app.settings.GestureMode
 import com.youtubelite.app.ui.AppTab
 import com.youtubelite.app.ui.GesturePad
 import com.youtubelite.app.ui.NowPlaying
@@ -141,15 +143,19 @@ class ScreenTest : ScreenTestBase() {
     }
 
     @Test
-    fun volumeIsInterceptedOnlyInItsMode() {
-        val settings = YoutubeLiteApp.instance.settings
-        settings.gestureMode = GestureMode.VOLUME
+    fun gestureAreaFollowsTheScreenReaderAndVolumeKeysAreOfTheSystem() {
         val a = open(::playing)
+        val pad = a.findViewById<View>(R.id.gesturePad)
+        assertFalse(pad.isShown)
+        val reader = shadowOf(a.getSystemService(AccessibilityManager::class.java))
+        reader.setTouchExplorationEnabled(true)
+        idle()
+        assertTrue("turned on with the app open", pad.isShown)
+        reader.setTouchExplorationEnabled(false)
+        idle()
+        assertFalse(pad.isShown)
         val down = KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_VOLUME_UP)
-        assertTrue(a.onKeyDown(down.keyCode, down))
-        settings.gestureMode = GestureMode.SYSTEM
-        val b = open(::playing)
-        assertTrue(!b.onKeyDown(down.keyCode, down))
+        assertFalse(a.onKeyDown(down.keyCode, down))
     }
 
     @Test @Config(qualifiers = "w393dp-h873dp-xxhdpi")
@@ -158,10 +164,9 @@ class ScreenTest : ScreenTestBase() {
         idle()
         shot(a, "settings")
         val s = YoutubeLiteApp.instance.settings
-        a.findViewById<View>(R.id.rbGestureVolume).performClick()
         a.findViewById<View>(R.id.rbParallel3).performClick()
         a.findViewById<View>(R.id.swWifiOnly).performClick()
-        assertEquals(listOf(GestureMode.VOLUME, 3, true), listOf(s.gestureMode, s.parallelDownloads, s.playlistsOnlyOnWifi))
+        assertEquals(listOf(3, true), listOf(s.parallelDownloads, s.playlistsOnlyOnWifi))
         assertTrue(!a.findViewById<View>(R.id.rbQualityEconomy).isEnabled)
         a.findViewById<View>(R.id.swSpeakerSound).performClick()
         a.findViewById<View>(R.id.rbChannelStable).performClick()

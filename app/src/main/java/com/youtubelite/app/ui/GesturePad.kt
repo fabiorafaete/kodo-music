@@ -77,6 +77,17 @@ class GesturePad @JvmOverloads constructor(context: Context, attrs: AttributeSet
     }
 }
 
+/**
+ * Who needs the area. Two fingers anywhere on the screen work on every phone while no screen reader is on; with one,
+ * the gesture may not reach the app whole. Realme, Oppo and OnePlus share the system where this was seen.
+ */
+object GestureSupport {
+    private val BRANDS = setOf("realme", "oppo", "oneplus")
+
+    fun needsPad(manufacturer: String, screenReader: Boolean): Boolean =
+        screenReader || manufacturer.trim().lowercase() in BRANDS
+}
+
 /** Recognizes a drag: down or left goes forward; up or right goes back. */
 class SwipeTracker(private val minDistancePx: Float) {
     enum class Swipe { NEXT, PREVIOUS }
