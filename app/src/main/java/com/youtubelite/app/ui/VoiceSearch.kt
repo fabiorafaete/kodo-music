@@ -8,8 +8,8 @@ import androidx.activity.result.contract.ActivityResultContract
 import java.util.Locale
 
 /**
- * Abre o reconhecimento de voz do Android e devolve o que foi dito (vazio se a pessoa cancelou).
- * Quem usa o microfone é o serviço do sistema, por isso o app não precisa dessa permissão.
+ * Opens the Android voice recognition and returns what was said (empty if canceled).
+ * The system service uses the microphone, so the app does not need that permission.
  */
 class VoiceSearch : ActivityResultContract<String, String>() {
 
@@ -24,7 +24,7 @@ class VoiceSearch : ActivityResultContract<String, String>() {
         else bestMatch(intent?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS))
 
     companion object {
-        /** As opções vêm da mais provável para a menos provável. */
+        /** The options come from the most to the least likely. */
         fun bestMatch(options: List<String>?): String =
             options.orEmpty().map { it.trim().trimEnd('.') }.firstOrNull { it.isNotEmpty() }.orEmpty()
     }

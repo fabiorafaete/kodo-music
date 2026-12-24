@@ -1,10 +1,10 @@
 package com.youtubelite.app.player
 
-/** Duração mostrada na barra: a medida pelo player manda; até ela chegar, vale a da lista. */
+/** Duration shown on the bar: the one measured by the player wins; until then, the listed one. */
 object TrackDuration {
     fun resolve(playerMs: Long, listed: String): Long = if (playerMs > 0) playerMs else parse(listed)
 
-    /** "3:33" ou "1:02:03" em milissegundos; 0 se não for um tempo. */
+    /** "3:33" or "1:02:03" in milliseconds; 0 if it is not a time. */
     fun parse(text: String): Long {
         val parts = text.trim().split(':')
         if (parts.size !in 2..3) return 0

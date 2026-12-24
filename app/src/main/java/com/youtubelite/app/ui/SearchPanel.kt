@@ -12,7 +12,7 @@ import com.youtubelite.app.data.SearchHistory
 import com.youtubelite.app.databinding.ActivityMainBinding
 import com.youtubelite.app.databinding.ItemSearchSuggestionBinding
 
-/** As últimas pesquisas e as mais feitas, mostradas no lugar da lista ao abrir a busca. */
+/** The latest and most frequent searches, shown in place of the list while searching. */
 class SearchPanel(
     private val binding: ActivityMainBinding,
     private val history: SearchHistory,

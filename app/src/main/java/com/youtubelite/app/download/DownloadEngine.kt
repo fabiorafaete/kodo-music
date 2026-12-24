@@ -2,6 +2,7 @@ package com.youtubelite.app.download
 
 import com.youtubelite.app.data.TrackItem
 import com.youtubelite.app.download.DownloadException.Kind
+import com.youtubelite.app.text.InterfaceText
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -15,8 +16,8 @@ import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 
 /**
- * Fila de downloads: poucas músicas por vez, cada uma independente das outras. A que falha volta para
- * a fila com uma espera crescente, sem segurar a vez de ninguém.
+ * Download queue: a few songs at a time, each independent of the others. One that fails goes back to
+ * the queue with a growing delay, without holding up the rest.
  */
 class DownloadEngine(
     private val scope: CoroutineScope,
@@ -27,14 +28,14 @@ class DownloadEngine(
     private val wifiOnly: () -> Boolean,
     private val retryDelayMs: (attempt: Int, retryAfterSec: Int) -> Long = DownloadRetry::delayMs,
     private val now: () -> Long = System::currentTimeMillis,
-    /** Há trabalho a fazer: hora de garantir o serviço em primeiro plano. */
+    /** There is work to do: time to make sure the foreground service is running. */
     private val onWork: () -> Unit = {}
 ) {
     private val lock = Any()
     private var list: List<DownloadTask> = store.load()
     private val jobs = HashMap<String, Job>()
 
-    /** Transferências canceladas que ainda estão soltando o arquivo parcial. */
+    /** Canceled transfers that are still releasing the partial file. */
     private val closing = HashMap<String, Job>()
     private var started = false
     private var lastPublish = 0L
@@ -45,7 +46,7 @@ class DownloadEngine(
     private val _progress = MutableStateFlow(summary())
     val progress: StateFlow<DownloadProgress> = _progress.asStateFlow()
 
-    /** Continua o que ficou de uma execução anterior e passa a acompanhar a rede. */
+    /** Continues what a previous run left and starts following the network. */
     fun start() {
         synchronized(lock) {
             if (!started) {
@@ -63,7 +64,7 @@ class DownloadEngine(
             val busy = list.filter { it.isActive }.mapTo(HashSet()) { it.id }
             val fresh = wanted.filter { it.id !in busy }
             val ids = fresh.mapTo(HashSet()) { it.id }
-            // Uma que estava parada ou tinha falhado volta para a fila (e aproveita o parcial).
+            // One that was paused or had failed goes back to the queue (and reuses the partial file).
             list = list.filter { it.id !in ids } + fresh
             changed()
             fresh.size
@@ -72,7 +73,7 @@ class DownloadEngine(
         return added
     }
 
-    /** Interrompe tudo. Com `keepPartial`, "retomar" continua de onde parou. */
+    /** Stops everything. With `keepPartial`, resuming continues from where it stopped. */
     fun cancelAll(keepPartial: Boolean) = synchronized(lock) {
         val active = list.filter { it.isActive }.map { it.id }
         active.forEach { release(it, discard = !keepPartial) }
@@ -96,7 +97,7 @@ class DownloadEngine(
         changed()
     }
 
-    /** Todas as paradas e as que falharam, ou só uma. */
+    /** All the paused and failed ones, or just one. */
     fun resume(id: String? = null) {
         synchronized(lock) {
             list = list.map {
@@ -109,16 +110,16 @@ class DownloadEngine(
         start()
     }
 
-    /** Esquece as concluídas (some o aviso da tela). */
+    /** Forgets the finished ones (the panel goes away). */
     fun clearFinished() = synchronized(lock) {
         list = list.filter { it.state != DownloadState.DONE }
         changed()
     }
 
-    /** Configurações ou rede mudaram. */
+    /** Settings or network changed. */
     fun refresh() {
         synchronized(lock) {
-            // Saiu do Wi-Fi no meio de uma playlist: solta e espera, sem gastar tentativa.
+            // Left Wi-Fi in the middle of a playlist: release and wait, without using up an attempt.
             list.filter { it.state == DownloadState.RUNNING && blockedByWifi(it) }.forEach { task ->
                 release(task.id, discard = false)
                 update(task.id) { it.copy(state = DownloadState.QUEUED) }
@@ -166,12 +167,12 @@ class DownloadEngine(
         } catch (e: DownloadException) {
             failed(me, task, e)
         } catch (e: Exception) {
-            failed(me, task, DownloadException(Kind.NETWORK, "Falha ao baixar", cause = e))
+            failed(me, task, DownloadException(Kind.NETWORK, InterfaceText.DOWNLOAD_FAILED, cause = e))
         }
     }
 
     private fun failed(me: Job, task: DownloadTask, e: DownloadException) {
-        // Sem rede não é culpa da música: espera voltar, sem gastar tentativa.
+        // Being offline is not the fault of the song: wait, without using up an attempt.
         val offline = e.kind == Kind.NETWORK && !network.value.online
         val attempts = if (offline) task.attempts else task.attempts + 1
         if (!offline && (e.kind == Kind.PERMANENT || attempts >= DownloadRetry.MAX_ATTEMPTS)) {
@@ -194,7 +195,7 @@ class DownloadEngine(
         }
     }
 
-    /** Falso se este trabalho já não vale (foi cancelado ou trocado por outro). */
+    /** False if this job no longer counts (canceled or replaced by another). */
     private fun finish(me: Job, id: String, change: (DownloadTask) -> DownloadTask): Boolean {
         synchronized(lock) {
             if (jobs[id] !== me) return false

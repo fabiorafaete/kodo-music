@@ -1,20 +1,20 @@
 package com.youtubelite.app.data
 
-/** Converte cookies entre o cabeçalho HTTP ("a=1; b=2") e o formato da biblioteca nativa ("a\t1\n"). */
+/** Converts cookies between the HTTP header ("a=1; b=2") and the native library format ("a\t1\n"). */
 object CookieCodec {
 
     fun parseHeader(header: String): Map<String, String> = parse(header.split(';'), '=')
 
     fun parseNativeDump(dump: String): Map<String, String> = parse(dump.lines(), '\t')
 
-    /** Junta cabeçalhos sem repetir nomes; o último valor vale. */
+    /** Joins headers without repeated names; the last value wins. */
     fun merge(vararg headers: String): String =
         toHeader(headers.fold(emptyMap()) { acc, h -> acc + parseHeader(h) })
 
     fun toHeader(cookies: Map<String, String>): String =
         cookies.entries.joinToString("; ") { (k, v) -> "$k=$v" }
 
-    /** Os mesmos cookies que a biblioteca nativa exige para assinar os pedidos. */
+    /** The cookies the native library needs to sign its requests. */
     fun hasLogin(cookies: Map<String, String>): Boolean =
         ("SAPISID" in cookies || "__Secure-3PAPISID" in cookies) &&
             ("SID" in cookies || "__Secure-3PSID" in cookies)

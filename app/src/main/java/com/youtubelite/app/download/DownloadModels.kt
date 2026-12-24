@@ -1,9 +1,10 @@
 package com.youtubelite.app.download
 
 import com.youtubelite.app.data.TrackItem
+import com.youtubelite.app.text.InterfaceText
 import java.security.MessageDigest
 
-/** PAUSED: parada pela pessoa, com o parcial guardado. FAILED: esgotou as tentativas, idem. */
+/** PAUSED: stopped by the person, partial file kept. FAILED: out of attempts, partial file kept. */
 enum class DownloadState { QUEUED, RUNNING, PAUSED, FAILED, DONE }
 
 data class DownloadTask(
@@ -13,13 +14,13 @@ data class DownloadTask(
     val bytes: Long = 0,
     val total: Long = 0,
     val attempts: Int = 0,
-    /** Antes deste instante a fila não tenta de novo. */
+    /** The queue does not try again before this moment. */
     val retryAt: Long = 0,
-    /** O endereço anterior foi recusado ou veio estragado: pedir outro à biblioteca. */
+    /** The previous address was refused or came broken: ask the library for another one. */
     val needsOtherSource: Boolean = false,
     val error: String = ""
 ) {
-    /** Serve de nome de arquivo temporário, por isso só letras, números, `-` e `_`. */
+    /** Also the name of the temporary file, so only letters, digits, `-` and `_`. */
     val id: String = if (VIDEO_ID.matches(track.id)) track.id else sha1(track.url)
 
     val isActive: Boolean get() = state == DownloadState.QUEUED || state == DownloadState.RUNNING
@@ -38,10 +39,10 @@ data class DownloadTask(
     }
 }
 
-/** Resumo da fila, pronto para a tela e a notificação. */
+/** Summary of the queue, ready for the screen and the notification. */
 data class DownloadProgress(
     val active: Boolean = false,
-    /** Há transferência agora; falso enquanto espera a rede ou a próxima tentativa. */
+    /** Something is being transferred now; false while waiting for the network or the next attempt. */
     val running: Boolean = false,
     val totalCount: Int = 0,
     val completedCount: Int = 0,
@@ -62,13 +63,14 @@ data class DownloadProgress(
             val paused = tasks.count { it.state == DownloadState.PAUSED }
             val n = tasks.size
             val message = when {
-                running.size == 1 -> "Baixando ${(done + failed + paused + 1).coerceAtMost(n)} de $n: ${running[0].track.title}"
-                running.isNotEmpty() -> "Baixando ${running.size} músicas. $done de $n prontas"
-                active && !net.online -> "Sem internet. O download continua quando ela voltar"
+                running.size == 1 -> 
+                    InterfaceText.downloadingOne((done + failed + paused + 1).coerceAtMost(n), n, running[0].track.title)
+                running.isNotEmpty() -> InterfaceText.downloadingMany(running.size, done, n)
+                active && !net.online -> InterfaceText.WAITING_NETWORK
                 active && wifiOnly && !net.wifi && tasks.none { it.state == DownloadState.QUEUED && !it.fromPlaylist } ->
-                    "Esperando o Wi-Fi para continuar. $done de $n prontas"
-                active -> "Tentando de novo em instantes. $done de $n prontas"
-                else -> summary(done, failed, paused)
+                    InterfaceText.waitingWifi(done, n)
+                active -> InterfaceText.retryingSoon(done, n)
+                else -> InterfaceText.downloadSummary(done, failed, paused)
             }
             return DownloadProgress(
                 active = active,
@@ -81,18 +83,12 @@ data class DownloadProgress(
                 message = message
             )
         }
-
-        private fun summary(done: Int, failed: Int, paused: Int) = buildList {
-            if (done > 0) add(if (done == 1) "1 música baixada" else "$done músicas baixadas")
-            if (failed > 0) add(if (failed == 1) "1 falhou" else "$failed falharam")
-            if (paused > 0) add(if (paused == 1) "1 parada" else "$paused paradas")
-        }.joinToString(", ")
     }
 }
 
 data class NetState(val online: Boolean, val wifi: Boolean)
 
-/** Por que um download não terminou; decide se e como tentar de novo. */
+/** Why a download did not finish; decides whether and how to try again. */
 class DownloadException(
     val kind: Kind,
     message: String,
@@ -100,13 +96,13 @@ class DownloadException(
     cause: Throwable? = null
 ) : Exception(message, cause) {
     enum class Kind {
-        /** Rede instável: tenta de novo do ponto em que parou. */
+        /** Unstable network: try again from where it stopped. */
         NETWORK,
 
-        /** Endereço vencido, recusado ou arquivo estragado: tenta por outro caminho. */
+        /** Expired or refused address, or a broken file: try another source. */
         BAD_SOURCE,
 
-        /** Não adianta insistir (vídeo removido, sem espaço, conta exigida). */
+        /** No point in insisting (video removed, no space, account required). */
         PERMANENT
     }
 }
@@ -115,7 +111,7 @@ object DownloadRetry {
     const val MAX_ATTEMPTS = 5
     private const val MAX_DELAY_MS = 60_000L
 
-    /** 2, 4, 8, 16... segundos, ou o que o servidor pedir, se for mais. */
+    /** 2, 4, 8, 16... seconds, or what the server asks for, if longer. */
     fun delayMs(attempt: Int, retryAfterSec: Int = 0): Long =
         (1_000L shl attempt.coerceIn(1, 6)).coerceAtLeast(retryAfterSec * 1_000L).coerceAtMost(
             maxOf(MAX_DELAY_MS, retryAfterSec.coerceAtMost(600) * 1_000L)

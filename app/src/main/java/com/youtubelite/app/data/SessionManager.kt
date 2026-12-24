@@ -3,14 +3,14 @@ package com.youtubelite.app.data
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-/** Obtém cookies novos sem mostrar nada na tela; devolve vazio se não conseguir. */
+/** Gets new cookies without showing anything; returns empty if it cannot. */
 fun interface CookieRenewer {
     suspend fun fetchFreshCookies(): String
 }
 
 /**
- * Dona da sessão: restaura ao abrir, guarda o que o servidor renovar e, de tempos em tempos,
- * busca cookies novos em silêncio.
+ * Owner of the session: restores it on start, keeps what the server renews and, from time to time,
+ * fetches new cookies silently.
  */
 class SessionManager(
     private val repo: MediaRepository,
@@ -27,7 +27,7 @@ class SessionManager(
         if (saved.isNotBlank()) repo.setCookies(saved)
     }
 
-    /** Login feito pela pessoa: troca a sessão inteira. */
+    /** Login made by the person: replaces the whole session. */
     fun connect(cookies: String): Boolean {
         if (!CookieCodec.hasLogin(cookies)) return false
         repo.clearCookies()
@@ -40,10 +40,10 @@ class SessionManager(
         repo.clearCookies()
     }
 
-    /** O servidor troca alguns cookies a cada resposta; guarda para não voltar com os antigos. */
+    /** The server replaces some cookies on every answer; keep them, not the old ones. */
     fun persistRotated() {
         val current = CookieCodec.parseNativeDump(repo.getCookies())
-        // Sem sessão guardada, a pessoa desconectou enquanto um pedido ainda estava no ar.
+        // Without a saved session, the person disconnected while a request was still running.
         val saved = store.load()
         if (saved.isBlank() || !CookieCodec.hasLogin(current)) return
         if (CookieCodec.parseHeader(saved) != current) store.save(CookieCodec.toHeader(current))
@@ -52,21 +52,21 @@ class SessionManager(
     suspend fun renewIfStale(): Boolean =
         clock() - store.lastRenewalMs >= RENEW_INTERVAL_MS && renew()
 
-    /** Renova já. Pedidos simultâneos esperam o primeiro e aproveitam o resultado dele. */
+    /** Renews now. Simultaneous requests wait for the first one and use its result. */
     suspend fun renew(): Boolean {
         val askedAt = clock()
         return renewLock.withLock {
             if (store.load().isBlank()) return@withLock false
             if (store.lastRenewalMs > askedAt) return@withLock true
             val fresh = renewer.fetchFreshCookies()
-            // Confere de novo: a pessoa pode ter desconectado durante a espera.
+            // Check again: the person may have disconnected while waiting.
             if (!CookieCodec.hasLogin(fresh) || store.load().isBlank()) return@withLock false
             apply(fresh)
             true
         }
     }
 
-    /** Carrega uma página; se o servidor disser que a sessão venceu, renova e tenta mais uma vez. */
+    /** Loads a page; if the server says the session expired, renews it and tries once more. */
     suspend fun loadPage(source: ListSource, cursor: String): SearchPage {
         var page = repo.loadPage(source, cursor)
         if (page.needsLogin && store.load().isNotBlank() && renew()) {

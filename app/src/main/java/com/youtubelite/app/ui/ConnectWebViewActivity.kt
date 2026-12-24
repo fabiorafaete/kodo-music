@@ -20,7 +20,7 @@ import com.youtubelite.app.data.CookieCodec
 import com.youtubelite.app.databinding.ActivityConnectWebviewBinding
 import com.youtubelite.app.session.YouTubeCookies
 
-/** Página de login do Google. Assim que o login termina, guarda a sessão e se fecha sozinha. */
+/** Google login page. When the login ends, it saves the session and closes itself. */
 class ConnectWebViewActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityConnectWebviewBinding
@@ -69,7 +69,7 @@ class ConnectWebViewActivity : AppCompatActivity() {
         CookieManager.getInstance().setAcceptThirdPartyCookies(wv, true)
 
         wv.webViewClient = object : WebViewClient() {
-            // Só páginas da internet: um link para outro aplicativo mostraria erro aqui dentro.
+            // Web pages only: a link to another app would show an error in here.
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean =
                 request.url.scheme != "https"
 
@@ -77,7 +77,7 @@ class ConnectWebViewActivity : AppCompatActivity() {
                 binding.pbConnect.isVisible = true
             }
 
-            // A página do YouTube já respondeu: os cookies da conta estão completos.
+            // The YouTube page has answered: the account cookies are complete.
             override fun onPageCommitVisible(view: WebView, url: String?) = captureLogin(url)
 
             override fun onPageFinished(view: WebView, url: String?) {

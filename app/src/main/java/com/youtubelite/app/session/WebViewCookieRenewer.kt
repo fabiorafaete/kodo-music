@@ -15,14 +15,14 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * Abre o YouTube num WebView que não aparece. O login fica guardado no próprio WebView, e a página
- * troca os cookies antigos por novos sozinha, como em qualquer navegador.
+ * Opens YouTube in a WebView that is never shown. The login lives in the WebView itself, and the page
+ * replaces old cookies with new ones by itself, as in any browser.
  */
 class WebViewCookieRenewer(private val context: Context) : CookieRenewer {
 
     override suspend fun fetchFreshCookies(): String = withContext(Dispatchers.Main) {
         if (!CookieCodec.hasLogin(YouTubeCookies.read())) return@withContext ""
-        // Falta de WebView no sistema (em atualização, por exemplo) não pode derrubar o app.
+        // A missing system WebView (while it updates, for example) must not crash the app.
         val web = runCatching { WebView(context) }.getOrNull() ?: return@withContext ""
         try {
             val loaded = withTimeoutOrNull(LOAD_TIMEOUT_MS) { load(web) } ?: false
@@ -60,7 +60,7 @@ class WebViewCookieRenewer(private val context: Context) : CookieRenewer {
 
     private companion object {
         const val LOAD_TIMEOUT_MS = 40_000L
-        /** A troca acontece por script, logo depois de a página carregar. */
+        /** A script replaces them right after the page loads. */
         const val ROTATION_WAIT_MS = 5_000L
     }
 }

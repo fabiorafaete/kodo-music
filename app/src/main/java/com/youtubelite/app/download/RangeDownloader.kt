@@ -1,21 +1,22 @@
 package com.youtubelite.app.download
 
 import com.youtubelite.app.download.DownloadException.Kind
+import com.youtubelite.app.text.InterfaceText
+import java.io.File
+import java.io.FileOutputStream
+import java.io.IOException
+import java.net.HttpURLConnection
+import java.net.URL
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
-import java.io.File
-import java.io.FileOutputStream
-import java.io.IOException
-import java.net.HttpURLConnection
-import java.net.URL
 
 /**
- * Baixa para um arquivo parcial, sempre a partir do que ele já tem (`Range`). Pede em blocos porque o
- * servidor de mídia limita a velocidade de pedidos sem fim definido.
+ * Downloads into a partial file, always from what it already has (`Range`). Asks in chunks because the
+ * media server slows down requests without a defined end.
  */
 class RangeDownloader(
     private val chunkBytes: Long = 8L * 1024 * 1024,
@@ -34,7 +35,7 @@ class RangeDownloader(
         }
     }
 
-    /** Verdadeiro quando o arquivo ficou completo. */
+    /** True when the file is complete. */
     private suspend fun fetchChunk(
         url: String,
         headers: Map<String, String>,
@@ -43,7 +44,7 @@ class RangeDownloader(
     ): Boolean = coroutineScope {
         val offset = part.length()
         val conn = URL(url).openConnection() as HttpURLConnection
-        // Cancelar precisa derrubar a conexão: a leitura em andamento não percebe sozinha.
+        // Canceling has to drop the connection: a read in progress does not notice by itself.
         val closer = launch(start = CoroutineStart.UNDISPATCHED) {
             try {
                 awaitCancellation()
@@ -62,13 +63,13 @@ class RangeDownloader(
                     val range = ContentRange.parse(conn.getHeaderField("Content-Range"))
                     if (range == null || range.start != offset) {
                         part.delete()
-                        throw DownloadException(Kind.BAD_SOURCE, "Resposta inesperada do servidor")
+                        throw DownloadException(Kind.BAD_SOURCE, InterfaceText.UNEXPECTED_ANSWER)
                     }
                     val size = copy(conn, part, offset, range.total, onProgress)
                     if (size <= range.end) throw interrupted()
                     size >= range.total
                 }
-                200 -> { // o servidor ignorou o pedido de continuar: vem tudo de novo
+                200 -> { // the server ignored the request to resume: everything comes again
                     val total = conn.contentLengthLong
                     val size = copy(conn, part, 0, total, onProgress)
                     if (size < total) throw interrupted()
@@ -78,19 +79,19 @@ class RangeDownloader(
                     val total = ContentRange.totalOf(conn.getHeaderField("Content-Range"))
                     if (total != null && total == offset && offset > 0) return@coroutineScope true
                     part.delete()
-                    throw DownloadException(Kind.BAD_SOURCE, "O arquivo mudou no servidor")
+                    throw DownloadException(Kind.BAD_SOURCE, InterfaceText.FILE_CHANGED)
                 }
                 429 -> throw DownloadException(
-                    Kind.NETWORK, "Muitos pedidos seguidos",
+                    Kind.NETWORK, InterfaceText.TOO_MANY_REQUESTS,
                     retryAfterSec = conn.getHeaderField("Retry-After")?.toIntOrNull() ?: 30
                 )
-                in 400..499 -> throw DownloadException(Kind.BAD_SOURCE, "O servidor recusou o download ($status)")
-                else -> throw DownloadException(Kind.NETWORK, "O servidor falhou ($status)")
+                in 400..499 -> throw DownloadException(Kind.BAD_SOURCE, InterfaceText.serverRefused(status))
+                else -> throw DownloadException(Kind.NETWORK, InterfaceText.serverFailed(status))
             }
         } catch (e: IOException) {
-            coroutineContext.ensureActive() // cancelado: a conexão caiu porque nós a fechamos
-            if (part.parentFile?.usableSpace == 0L) throw DownloadException(Kind.PERMANENT, NO_SPACE, cause = e)
-            throw DownloadException(Kind.NETWORK, "A conexão caiu", cause = e)
+            coroutineContext.ensureActive() // canceled: the connection dropped because we closed it
+            if (part.parentFile?.usableSpace == 0L) throw DownloadException(Kind.PERMANENT, InterfaceText.NO_SPACE, cause = e)
+            throw DownloadException(Kind.NETWORK, InterfaceText.CONNECTION_DROPPED, cause = e)
         } finally {
             closer.cancel()
         }
@@ -105,7 +106,7 @@ class RangeDownloader(
     ): Long {
         val context = currentCoroutineContext()
         if (total > 0 && (part.parentFile?.usableSpace ?: Long.MAX_VALUE) < (total - from) + total + SPARE_BYTES) {
-            throw DownloadException(Kind.PERMANENT, NO_SPACE) // o parcial mais a cópia final
+            throw DownloadException(Kind.PERMANENT, InterfaceText.NO_SPACE) // the partial file plus the final copy
         }
         var size = from
         FileOutputStream(part, from > 0).use { out ->
@@ -124,10 +125,9 @@ class RangeDownloader(
         return size
     }
 
-    private fun interrupted() = DownloadException(Kind.NETWORK, "A conexão caiu")
+    private fun interrupted() = DownloadException(Kind.NETWORK, InterfaceText.CONNECTION_DROPPED)
 
     private companion object {
-        const val NO_SPACE = "Sem espaço no celular"
         const val SPARE_BYTES = 20L * 1024 * 1024
     }
 }

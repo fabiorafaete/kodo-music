@@ -5,7 +5,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
 
-/** Do Android 15 em diante o app desenha atrás das barras do sistema: recua o conteúdo. */
+/** From Android 15 on the app draws behind the system bars: this insets the content. */
 fun View.avoidSystemBars(onKeyboard: (Boolean) -> Unit = {}) {
     val left = paddingLeft
     val top = paddingTop

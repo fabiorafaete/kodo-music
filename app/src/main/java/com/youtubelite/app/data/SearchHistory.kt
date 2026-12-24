@@ -5,7 +5,7 @@ import org.json.JSONObject
 
 data class SearchEntry(val query: String, val count: Int, val lastUsed: Long)
 
-/** Pesquisas feitas neste aparelho. [read] e [write] guardam o texto já serializado. */
+/** Searches made on this device. [read] and [write] keep the serialized text. */
 class SearchHistory(
     private val read: () -> String,
     private val write: (String) -> Unit
@@ -17,7 +17,7 @@ class SearchHistory(
         val query = normalize(rawQuery)
         if (query.isEmpty()) return
         val old = entries.find { it.query.equals(query, ignoreCase = true) }
-        // Contador em vez de relógio: a ordem não muda se a hora do celular for alterada.
+        // A counter instead of the clock: changing the phone time does not change the order.
         val stamp = (entries.maxOfOrNull { it.lastUsed } ?: 0L) + 1
         val updated = SearchEntry(query, (old?.count ?: 0) + 1, stamp)
         store((entries - setOfNotNull(old) + updated).sortedByDescending { it.lastUsed }.take(MAX_ENTRIES))
@@ -27,7 +27,7 @@ class SearchHistory(
     fun recent(filter: String = "", limit: Int = SHOWN): List<String> =
         matching(filter).sortedByDescending { it.lastUsed }.take(limit).map { it.query }
 
-    /** Só entra aqui o que foi pesquisado mais de uma vez. */
+    /** Only what was searched more than once. */
     @Synchronized
     fun mostSearched(filter: String = "", limit: Int = SHOWN): List<String> =
         matching(filter).filter { it.count > 1 }

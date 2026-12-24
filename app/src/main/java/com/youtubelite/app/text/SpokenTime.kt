@@ -1,6 +1,6 @@
-package com.youtubelite.app.ui
+package com.youtubelite.app.text
 
-/** Tempo da música: curto na tela ("1:05") e separado em partes para o leitor de tela falar. */
+/** Song time: short on the screen ("1:05") and split into parts for the screen reader. */
 data class SpokenTime(val hours: Int, val minutes: Int, val seconds: Int) {
     companion object {
         fun of(ms: Long): SpokenTime {

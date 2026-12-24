@@ -6,7 +6,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import com.youtubelite.app.data.TrackItem
 
-/** Conversão entre a música do app e o item da fila do player. */
+/** Converts between the song of the app and the item of the player queue. */
 object TrackMediaItems {
     const val SCHEME = "ytlite"
     private const val PARAM_URL = "u"
@@ -14,7 +14,7 @@ object TrackMediaItems {
 
     fun toMediaItem(track: TrackItem): MediaItem = MediaItem.Builder()
         .setMediaId(track.id.ifBlank { track.url })
-        // O endereço final só é buscado na hora de tocar: ele vence em poucas horas.
+        // The final address is only fetched when playing: it expires in a few hours.
         .setUri(uriFor(track.url))
         .setRequestMetadata(MediaItem.RequestMetadata.Builder().setMediaUri(Uri.parse(track.url)).build())
         .setMediaMetadata(
@@ -29,7 +29,7 @@ object TrackMediaItems {
         )
         .build()
 
-    /** O endereço não atravessa a ligação entre a tela e o serviço; aqui ele é refeito. */
+    /** The address does not cross the connection between screen and service; it is rebuilt here. */
     fun restoreUri(item: MediaItem): MediaItem {
         val url = item.requestMetadata.mediaUri?.toString() ?: return item
         return item.buildUpon().setUri(uriFor(url)).build()

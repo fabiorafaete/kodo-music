@@ -13,7 +13,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 
-/** Mantém a sessão viva mesmo se o app ficar dias sem ser aberto. Continua valendo após reiniciar. */
+/** Keeps the session alive even if the app is not opened for days. Survives a restart. */
 class SessionRenewJob : JobService() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
@@ -21,7 +21,7 @@ class SessionRenewJob : JobService() {
         val session = YoutubeLiteApp.from(this).session
         scope.launch {
             runCatching { session.renewIfStale() }
-            jobFinished(params, false) // periódico: se falhou, a próxima vez já está marcada
+            jobFinished(params, false) // periodic: after a failure the next run is already scheduled
         }
         return true
     }

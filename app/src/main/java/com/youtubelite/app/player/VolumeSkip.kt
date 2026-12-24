@@ -10,8 +10,8 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 
 /**
- * Um toque no volume muda o volume; dois toques rápidos na mesma tecla trocam de faixa. Segurar com a
- * tela apagada não serve: nesse estado o Android só entrega o primeiro toque.
+ * One press changes the volume; two quick presses of the same key change the track. Holding the key is
+ * not an option with the screen off: Android only delivers the first press then.
  */
 class VolumeTapDetector(private val doubleTapMs: Long = 450) {
     enum class Action { VOLUME, SKIP, NONE }
@@ -29,7 +29,7 @@ class VolumeTapDetector(private val doubleTapMs: Long = 450) {
                 skipped = false
                 Action.VOLUME
             }
-            skipped -> Action.NONE // sequência longa: troca uma faixa só
+            skipped -> Action.NONE // long sequence: skips a single track
             else -> {
                 skipped = true
                 Action.SKIP
@@ -50,7 +50,7 @@ class VolumeSkipController(
     val volume: Int get() = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
     val maxVolume: Int get() = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
 
-    /** [direction]: 1 aumenta (próxima), -1 diminui (anterior). */
+    /** [direction]: 1 raises (next), -1 lowers (previous). */
     fun onTap(direction: Int) {
         when (taps.onTap(direction, SystemClock.elapsedRealtime())) {
             VolumeTapDetector.Action.VOLUME -> {
@@ -58,7 +58,7 @@ class VolumeSkipController(
                 step(direction)
             }
             VolumeTapDetector.Action.SKIP -> {
-                // O primeiro toque já tinha mexido no volume.
+                // The first press had already changed the volume.
                 audio.setStreamVolume(AudioManager.STREAM_MUSIC, volumeBefore, 0)
                 if (direction > 0) onNext() else onPrevious()
             }
@@ -74,8 +74,8 @@ class VolumeSkipController(
 }
 
 /**
- * Faz a sessão de mídia receber as teclas de volume também com a tela apagada. Só entra em uso quando
- * a pessoa escolhe esse modo: fora dele a sessão continua idêntica para Bluetooth e Alexa.
+ * Lets the media session receive the volume keys with the screen off too. Only used when the person
+ * chooses this mode: otherwise the session stays the same for Bluetooth and Alexa.
  */
 @OptIn(UnstableApi::class)
 class VolumeKeyPlayer(private val real: Player, context: Context) : ForwardingPlayer(real) {

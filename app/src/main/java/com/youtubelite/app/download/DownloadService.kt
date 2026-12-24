@@ -26,7 +26,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 
-/** Mantém a fila andando com a tela desligada ou o app fechado, e mostra o andamento. */
+/** Keeps the queue moving with the screen off or the app closed, and shows the progress. */
 class DownloadService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val engine by lazy { YoutubeLiteApp.from(this).downloads }
@@ -42,14 +42,14 @@ class DownloadService : Service() {
                 this, ID_PROGRESS, progressNotification(engine.progress.value),
                 ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
             )
-        } catch (e: IllegalStateException) { // Android 12+: aberto pelo sistema, sem o app na frente
+        } catch (e: IllegalStateException) { // Android 12+: started by the system without the app in front
             stopSelf(startId)
             return START_NOT_STICKY
         }
         notifications.cancel(ID_DONE)
         when (intent?.action) {
             ACTION_CANCEL -> engine.cancelAll(keepPartial = true)
-            null -> engine.start() // o sistema recriou o serviço depois de encerrar o app
+            null -> engine.start() // the system recreated the service after ending the app
         }
         watching?.cancel()
         watching = scope.launch {
@@ -61,7 +61,7 @@ class DownloadService : Service() {
         return START_STICKY
     }
 
-    /** Android 15+: o sistema limita o tempo diário deste tipo de serviço. */
+    /** Android 15+: the system limits the daily time of this kind of service. */
     override fun onTimeout(startId: Int, fgsType: Int) = engine.cancelAll(keepPartial = true)
 
     private fun finish(p: DownloadProgress, startId: Int) {
@@ -137,7 +137,7 @@ class DownloadService : Service() {
         private const val ACTION_RUN = "com.youtubelite.app.RUN_DOWNLOADS"
         private const val PENDING_FLAGS = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
 
-        /** Se o Android não deixar (app em segundo plano), a fila anda enquanto o app estiver vivo. */
+        /** If Android refuses (app in the background), the queue moves while the app is alive. */
         fun run(context: Context) {
             try {
                 ContextCompat.startForegroundService(

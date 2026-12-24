@@ -26,11 +26,11 @@ class NativeGatewayTest {
     @get:Rule val tmp = TemporaryFolder()
 
     @Test
-    fun regrasAntigasSaemSoQuandoOAppMuda() {
-        val rules = File(tmp.root, "rules.json").apply { writeText("velhas") }
+    fun oldRulesAreDroppedOnlyWhenTheAppChanges() {
+        val rules = File(tmp.root, "rules.json").apply { writeText("old") }
         RulesCache.dropIfAppChanged(tmp.root, 4)
         assertFalse(rules.exists())
-        rules.writeText("baixadas depois")
+        rules.writeText("downloaded later")
         RulesCache.dropIfAppChanged(tmp.root, 4)
         assertTrue(rules.exists())
         RulesCache.dropIfAppChanged(tmp.root, 5)
@@ -38,8 +38,8 @@ class NativeGatewayTest {
     }
 
     @Test
-    fun bibliotecaAusenteViraErroComCodigo() {
-        val repo = MediaRepository(NativeGateway()) // aqui não existe libvideourl
+    fun missingLibraryBecomesAnErrorCode() {
+        val repo = MediaRepository(NativeGateway()) // there is no libvideourl here
         assertFalse(NativeGateway().init("x", "pt-BR"))
         assertEquals(NativeError.INTERNAL, repo.extractDirectUrl("https://x").errorCode)
         assertFalse(repo.searchMusic("a").ok)
@@ -48,10 +48,10 @@ class NativeGatewayTest {
     }
 
     @Test
-    fun demoraEExcecaoNaoTravamNemFechamOApp() {
+    fun delayAndExceptionNeitherBlockNorCrash() {
         val slow = object : FakeBridge() {
             override fun extractVideoUrl(url: String): String { Thread.sleep(3_000); return "{}" }
-            override fun ytLike(videoId: String, action: String): String = error("quebrou")
+            override fun ytLike(videoId: String, action: String): String = error("broke")
         }
         val repo = MediaRepository(NativeGateway(slow, NativeGateway.Limits(extractMs = 50)))
         val t = System.currentTimeMillis()
@@ -63,14 +63,14 @@ class NativeGatewayTest {
     }
 
     @Test
-    fun buscaMostraMusicasEPlaylistsJuntas() {
+    fun searchShowsSongsAndPlaylistsTogether() {
         val page = MediaRepository(FakeBridge()).loadPage(ListSource(ListSource.Kind.SEARCH_ALL, "rock"), "")
         assertEquals(listOf(ItemKind.MUSIC, ItemKind.MUSIC, ItemKind.PLAYLIST), page.items.map { it.kind })
         assertEquals("NEXT_CUR_2", page.nextCursor)
     }
 
     @Test
-    fun buscaComumQuebradaUsaOYouTubeMusic() {
+    fun brokenSearchFallsBackToYouTubeMusic() {
         val bridge = object : FakeBridge() {
             override fun searchVideos(platform: String, query: String, limit: Int, cursor: String) =
                 """{"ok":false,"errorCode":15,"errorDetail":"x"}"""
@@ -81,18 +81,18 @@ class NativeGatewayTest {
         }
         val page = MediaRepository(bridge).searchAll("legiao")
         val song = page.items.single()
-        assertTrue(page.ok && !page.hasMore) // o cursor é de outro serviço
+        assertTrue(page.ok && !page.hasMore) // the cursor belongs to another service
         assertEquals("Legião Urbana • Dois" to "5:03", song.channel to song.duration)
     }
 
     @Test
-    fun tiposDeLista() {
+    fun listKinds() {
         fun kind(browse: String) = TrackItem("", "t", "", isPlaylist = true, browseId = browse).kind
         assertEquals(listOf(ItemKind.PLAYLIST, ItemKind.ALBUM, ItemKind.ARTIST), listOf("VLPL1", "MPREb_x", "UCabc").map(::kind))
     }
 
     @Test
-    fun duracaoMedidaVenceADaLista() {
+    fun measuredDurationBeatsTheListedOne() {
         assertEquals(213_089L, TrackDuration.resolve(213_089, "9:99"))
         assertEquals(213_000L, TrackDuration.resolve(0, "3:33"))
         assertEquals(3_723_000L, TrackDuration.parse("1:02:03"))
@@ -100,33 +100,33 @@ class NativeGatewayTest {
     }
 
     @Test
-    fun doisToquesNoVolumeTrocamUmaFaixaSo() {
+    fun doubleVolumePressSkipsOneTrack() {
         val d = VolumeTapDetector()
         assertEquals(Action.VOLUME, d.onTap(1, 1_000))
         assertEquals(Action.SKIP, d.onTap(1, 1_300))
         assertEquals(Action.NONE, d.onTap(1, 1_350))
         assertEquals(Action.VOLUME, d.onTap(1, 3_000))
-        assertEquals(Action.VOLUME, d.onTap(-1, 3_100)) // direção trocada não é toque duplo
+        assertEquals(Action.VOLUME, d.onTap(-1, 3_100)) // a change of direction is not a double press
         assertEquals(Action.SKIP, d.onTap(-1, 3_300))
     }
 
     @Test
-    fun arrastoValeComUmOuDoisDedos() {
+    fun dragWorksWithOneOrTwoFingers() {
         val s = SwipeTracker(40f)
         s.start(100f, 100f)
         assertNull(s.move(100f, 120f))
         assertEquals(SwipeTracker.Swipe.NEXT, s.move(100f, 150f))
-        assertNull(s.move(100f, 300f)) // uma faixa por gesto
+        assertNull(s.move(100f, 300f)) // one track per gesture
         s.start(100f, 100f)
         assertEquals(SwipeTracker.Swipe.PREVIOUS, s.move(160f, 110f))
         s.start(100f, 100f)
-        s.skipNextDistance() // o segundo dedo encostou longe: o centro saltou, mas ninguém arrastou
+        s.skipNextDistance() // the second finger landed far away: the center jumped, but nobody dragged
         assertNull(s.move(300f, 300f))
         assertEquals(SwipeTracker.Swipe.PREVIOUS, s.move(300f, 240f))
     }
 
     @Test
-    fun realmeJaVemComOGestoCompativel() {
+    fun realmeStartsWithTheCompatibleGesture() {
         assertEquals(GestureMode.PLAYER, AppSettings.defaultGestureMode("realme"))
         assertEquals(GestureMode.SYSTEM, AppSettings.defaultGestureMode("samsung"))
     }

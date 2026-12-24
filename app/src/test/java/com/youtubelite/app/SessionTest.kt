@@ -24,7 +24,7 @@ private class MemoryStore(var cookies: String = "") : SessionStore {
     override var lastRenewalMs = 0L
 }
 
-/** Imita os cookies em memória da biblioteca nativa. */
+/** Imitates the in-memory cookies of the native library. */
 private class JarBridge : FakeBridge() {
     val jar = sortedMapOf<String, String>()
     var refuseUntilSidIs: String? = null
@@ -55,15 +55,15 @@ class SessionTest {
     }, { now++ })
 
     @Test
-    fun sessaoVoltaDepoisDeReiniciar() {
+    fun sessionComesBackAfterRestart() {
         assertTrue(session.connect(LOGIN))
-        bridge.jar.clear() // o processo morreu
+        bridge.jar.clear() // the process died
         session.restore()
         assertEquals("s1", bridge.jar["SID"])
     }
 
     @Test
-    fun loginIncompletoNaoApagaASessaoAtual() {
+    fun incompleteLoginKeepsTheCurrentSession() {
         session.connect(LOGIN)
         assertFalse(session.connect("SAPISID=novo; PREF=x"))
         assertEquals("a1", bridge.jar["SAPISID"])
@@ -71,7 +71,7 @@ class SessionTest {
     }
 
     @Test
-    fun guardaCookiesTrocadosPeloServidor() {
+    fun keepsCookiesRotatedByTheServer() {
         session.connect(LOGIN)
         bridge.jar["SIDCC"] = "c2"
         session.persistRotated()
@@ -79,7 +79,7 @@ class SessionTest {
     }
 
     @Test
-    fun respostaAtrasadaNaoReconectaQuemSaiu() {
+    fun lateAnswerDoesNotReconnect() {
         session.connect(LOGIN)
         session.disconnect()
         bridge.setCookies("youtube", LOGIN)
@@ -88,7 +88,7 @@ class SessionTest {
     }
 
     @Test
-    fun sessaoVencidaRenovaEmSilencioERepeteOPedido() = runTest {
+    fun expiredSessionRenewsSilentlyAndRepeatsTheRequest() = runTest {
         session.connect(LOGIN)
         bridge.refuseUntilSidIs = "s2"
         fresh = "SAPISID=a2; SID=s2"
@@ -99,7 +99,7 @@ class SessionTest {
     }
 
     @Test
-    fun renovacaoQueFalhaMantemASessaoEAvisa() = runTest {
+    fun failedRenewalKeepsTheSessionAndReports() = runTest {
         session.connect(LOGIN)
         bridge.refuseUntilSidIs = "s2"
         val page = session.loadPage(ListSource(ListSource.Kind.LIKED), "")
@@ -108,7 +108,7 @@ class SessionTest {
     }
 
     @Test
-    fun pedidosSimultaneosRenovamUmaVezSo() = runTest {
+    fun simultaneousRequestsRenewOnce() = runTest {
         session.connect(LOGIN)
         fresh = "SAPISID=a2; SID=s2"
         assertEquals(listOf(true, true, true), List(3) { async { session.renew() } }.awaitAll())
@@ -116,7 +116,7 @@ class SessionTest {
     }
 
     @Test
-    fun soRenovaQuandoJaPassouTempo() = runTest {
+    fun renewsOnlyAfterTheInterval() = runTest {
         session.connect(LOGIN)
         fresh = "SAPISID=a2; SID=s2"
         assertFalse(session.renewIfStale())
@@ -125,20 +125,20 @@ class SessionTest {
     }
 
     @Test
-    fun semContaNaoAbreNada() = runTest {
+    fun withoutAccountNothingOpens() = runTest {
         assertFalse(session.renew())
         assertEquals(0, renewals)
     }
 
     @Test
-    fun cookiesSemRepeticaoEComValorContendoIgual() {
+    fun cookiesAreUniqueAndMayContainEquals() {
         assertEquals("a=2; b=x==", CookieCodec.merge("a=1; b=x==", " a=2 ;; =z; c="))
-        assertFalse(CookieCodec.hasLogin("SAPISID=1")) // "SAPISID=" contém "SID=", mas não é o SID
+        assertFalse(CookieCodec.hasLogin("SAPISID=1")) // "SAPISID=" contains "SID=", but it is not the SID
         assertTrue(CookieCodec.hasLogin("__Secure-3PAPISID=1; __Secure-3PSID=2"))
     }
 
     @Test
-    fun soPaginaDoYouTubeConcluiOLogin() {
+    fun onlyAYouTubePageEndsTheLogin() {
         assertTrue(YouTubeCookies.isYouTubePage("https://m.youtube.com/?app=m#x"))
         for (u in listOf(
             null, "", "https://accounts.google.com/x?continue=https://www.youtube.com/",

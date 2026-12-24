@@ -11,7 +11,7 @@ class SearchHistoryTest {
     private fun open() = SearchHistory({ saved }, { saved = it })
 
     @Test
-    fun mostraAsCincoUltimasDaMaisNovaParaAMaisAntiga() {
+    fun showsTheLastFiveNewestFirst() {
         val h = open()
         (1..7).forEach { h.record("m$it") }
         assertEquals(listOf("m7", "m6", "m5", "m4", "m3"), h.recent())
@@ -19,14 +19,14 @@ class SearchHistoryTest {
     }
 
     @Test
-    fun maisPesquisadasPorQuantidadeSemAsUnicas() {
+    fun mostSearchedByCountWithoutSingles() {
         val h = open()
         listOf("rock", "samba", "rock", "samba", "rock", "jazz").forEach(h::record)
         assertEquals(listOf("rock", "samba"), h.mostSearched())
     }
 
     @Test
-    fun juntaMaiusculasEEspacosEIgnoraVazio() {
+    fun mergesCaseAndSpacesAndIgnoresEmpty() {
         val h = open()
         listOf("Legião  Urbana", " legião urbana ", "  ").forEach(h::record)
         assertEquals(listOf("legião urbana"), h.recent())
@@ -34,13 +34,13 @@ class SearchHistoryTest {
     }
 
     @Test
-    fun vozUsaAOpcaoMaisProvavel() {
+    fun voiceUsesTheMostLikelyOption() {
         assertEquals("Legião Urbana", VoiceSearch.bestMatch(listOf(" ", "Legião Urbana.", "legião")))
         assertEquals("", VoiceSearch.bestMatch(null))
     }
 
     @Test
-    fun filtraRemoveELimpa() {
+    fun filtersRemovesAndClears() {
         val h = open()
         listOf("rock", "pop rock", "jazz").forEach(h::record)
         assertEquals(listOf("pop rock", "rock"), h.recent("ROCK"))
@@ -51,7 +51,7 @@ class SearchHistoryTest {
     }
 
     @Test
-    fun arquivoEstragadoNaoDerrubaEHistoricoTemLimite() {
+    fun brokenDataIsIgnoredAndHistoryIsLimited() {
         saved = "{quebrado"
         val h = open()
         assertTrue(h.recent().isEmpty())

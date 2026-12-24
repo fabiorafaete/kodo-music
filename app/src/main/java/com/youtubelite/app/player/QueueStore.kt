@@ -3,7 +3,7 @@ package com.youtubelite.app.player
 import android.content.Context
 import com.youtubelite.app.data.QueueSnapshot
 
-/** Guarda a última fila e a preferência de avançar sozinho. */
+/** Keeps the last queue and the auto-advance preference. */
 class QueueStore(context: Context) {
     private val prefs = context.getSharedPreferences("playback", Context.MODE_PRIVATE)
 

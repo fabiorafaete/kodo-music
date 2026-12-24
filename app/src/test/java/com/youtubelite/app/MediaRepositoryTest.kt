@@ -138,7 +138,7 @@ class MediaRepositoryTest {
     }
 
     @Test
-    fun playlistAbrePeloIdEmVezDeBuscarPeloTitulo() {
+    fun playlistOpensByIdNotByTitle() {
         var asked = ""
         val repo = MediaRepository(object : FakeBridge() {
             override fun ytFeedQuery(feed: String, query: String, cursor: String): String {
@@ -157,7 +157,7 @@ class MediaRepositoryTest {
     }
 
     @Test
-    fun albumAbreComoListaMasNaoEntraNasPlaylistsDaConta() {
+    fun albumOpensAsListButIsNotAnAccountPlaylist() {
         val raw = """{"ok":true,"data":{"items":[
             {"type":"music","id":"","browseId":"MPREb_x","title":"Album","url":"https://music.youtube.com/browse/MPREb_x"}]}}"""
         val item = MediaRepository.parseFeedPage(raw).items.single()
@@ -166,14 +166,14 @@ class MediaRepositoryTest {
     }
 
     @Test
-    fun erroDeSessaoViraAvisoEmPortugues() {
+    fun sessionErrorBecomesAPortugueseMessage() {
         val page = MediaRepository.parseFeedPage("""{"ok":false,"errorCode":10,"error":"session expired"}""")
         assertTrue(page.needsLogin)
         assertEquals("Conecte sua conta para continuar", page.error)
     }
 
     @Test
-    fun idDoVideoSoComOnzeCaracteres() {
+    fun videoIdHasElevenCharacters() {
         assertEquals("dQw4w9WgXcQ", MediaRepository.extractVideoId("https://www.youtube.com/watch?list=PLv=1&v=dQw4w9WgXcQ&t=3"))
         assertEquals("", MediaRepository.extractVideoId("https://www.youtube.com/watch?v=curto"))
     }

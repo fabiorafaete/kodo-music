@@ -1,16 +1,17 @@
 package com.youtubelite.app.data
 
 import com.youtubelite.app.nativebridge.NativeBridge
-import org.json.JSONObject
+import com.youtubelite.app.text.InterfaceText
 import java.util.concurrent.ExecutionException
-import java.util.concurrent.Executors
 import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
+import org.json.JSONObject
 
 /**
- * Única porta para a biblioteca nativa. Toda chamada volta com uma resposta: biblioteca ausente,
- * resposta nula, exceção ou demora viram um erro com código, nunca um fechamento do app.
+ * The only door to the native library. Every call returns an answer: a missing library, a null answer,
+ * an exception or a delay become an error with a code, never a crash of the app.
  */
 class NativeGateway(
     private val native: BridgePort = JniBridge,
@@ -20,7 +21,7 @@ class NativeGateway(
     }
 ) : BridgePort {
 
-    /** A biblioteca já tem limites por pedido de rede; estes cobrem a soma das tentativas dela. */
+    /** The library has limits per network request; these cover the sum of its attempts. */
     data class Limits(val extractMs: Long = 60_000, val listMs: Long = 45_000, val actionMs: Long = 30_000)
 
     fun init(configDir: String, localeTag: String): Boolean =
@@ -48,7 +49,7 @@ class NativeGateway(
     override fun ytLike(videoId: String, action: String) =
         timed(limits.actionMs) { native.ytLike(videoId, action) }
 
-    // Só memória, sem rede: direto, para a ordem entre gravar e ler cookies ser sempre a pedida.
+    // Memory only, no network: called directly, so cookies are written and read in the order asked.
     override fun setCookies(platform: String, rawCookies: String) =
         guarded(0) { native.setCookies(platform, rawCookies) }
 
@@ -62,14 +63,14 @@ class NativeGateway(
         return try {
             running.get(limitMs, TimeUnit.MILLISECONDS)
         } catch (_: TimeoutException) {
-            running.cancel(false) // o código nativo termina sozinho; aqui só paramos de esperar
+            running.cancel(false) // the native code ends by itself; here we only stop waiting
             failure(NativeError.NETWORK_TIMEOUT, "native call timed out")
         } catch (_: ExecutionException) {
             failure(NativeError.INTERNAL, UNAVAILABLE)
         }
     }
 
-    /** `LinkageError` cobre a biblioteca que não carregou ou uma função que ela não tem. */
+    /** `LinkageError` covers a library that did not load or a function it does not have. */
     private fun <T> guarded(fallback: T, call: () -> T): T = try {
         call()
     } catch (_: Exception) {
@@ -79,9 +80,9 @@ class NativeGateway(
     }
 
     companion object {
-        const val UNAVAILABLE = "Função indisponível nesta versão da biblioteca"
+        const val UNAVAILABLE = InterfaceText.LIBRARY_UNAVAILABLE
 
-        /** Mesmos campos nos dois formatos da biblioteca (extração/busca e feeds). */
+        /** Same fields in both formats of the library (extraction/search and feeds). */
         fun failure(code: Int, detail: String): String = JSONObject()
             .put("ok", false).put("errorCode", code).put("errorDetail", detail).put("error", detail)
             .toString()

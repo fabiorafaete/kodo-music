@@ -5,7 +5,7 @@ import com.youtubelite.app.data.QueueSnapshot
 import com.youtubelite.app.data.TrackItem
 import com.youtubelite.app.player.RetryRules
 import com.youtubelite.app.ui.Pager
-import com.youtubelite.app.ui.SpokenTime
+import com.youtubelite.app.text.SpokenTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -17,7 +17,7 @@ class PlaybackRulesTest {
     private fun track(n: Int) = TrackItem("id$n", "T$n", "https://x/$n", "1:00", "C", thumbnail = "https://t/$n")
 
     @Test
-    fun filaGuardadaVoltaIgual() {
+    fun savedQueueComesBackTheSame() {
         val q = QueueSnapshot(listOf(track(1), track(2)), 1, 42_000, source, "CUR")
         assertEquals(q, QueueSnapshot.fromJson(q.toJson()))
         val semOrigem = q.copy(source = null, nextCursor = "")
@@ -25,14 +25,14 @@ class PlaybackRulesTest {
     }
 
     @Test
-    fun filaEstragadaOuVaziaEhIgnorada() {
+    fun brokenOrEmptyQueueIsIgnored() {
         assertNull(QueueSnapshot.fromJson("nada"))
         assertNull(QueueSnapshot.fromJson(QueueSnapshot(emptyList(), 0, 0).toJson()))
         assertEquals(0, QueueSnapshot.fromJson(QueueSnapshot(listOf(track(1)), 9, -5).toJson())!!.index)
     }
 
     @Test
-    fun paginasVaoEVoltam() {
+    fun pagesGoForwardAndBack() {
         val p1 = Pager(source).loaded("B")
         assertNull(p1.previous())
         val p2 = p1.next()!!.loaded("C")
@@ -42,18 +42,18 @@ class PlaybackRulesTest {
         assertEquals("B", p3.previous()!!.cursor)
         assertEquals("", p2.previous()!!.cursor)
         assertFalse(p2.previous()!!.hasPrevious)
-        assertEquals("B", p1.nextCursor) // uma falha não altera a página atual
+        assertEquals("B", p1.nextCursor) // a failure does not change the current page
     }
 
     @Test
-    fun semRedeEsperaCadaVezMaisEDesisteUmaHora() {
+    fun offlineWaitsLongerAndEventuallyGivesUp() {
         assertEquals(listOf(1000L, 2000L, 4000L, 8000L, 15000L, 15000L), (1..6).map { RetryRules.networkDelayMs(it) })
         assertNull(RetryRules.networkDelayMs(RetryRules.MAX_NETWORK_RETRIES + 1))
         assertNull(RetryRules.refusalDelayMs(RetryRules.MAX_REFUSALS + 1))
     }
 
     @Test
-    fun novaTentativaPedeOutroCaminho() {
+    fun retryAsksForAnotherSource() {
         assertEquals("https://y/watch?v=1&ytl_alt=2", RetryRules.retryUrl("https://y/watch?v=1", 2))
         assertEquals("https://y/abc?ytl_alt=9", RetryRules.retryUrl("https://y/abc", 40))
         assertTrue(RetryRules.isRefusal(403) && !RetryRules.isRefusal(500))
@@ -61,7 +61,7 @@ class PlaybackRulesTest {
     }
 
     @Test
-    fun tempoNaTela() {
+    fun timeOnScreen() {
         assertEquals("0:05", SpokenTime.clock(5_900))
         assertEquals("3:57", SpokenTime.clock(237_000))
         assertEquals("1:01:01", SpokenTime.clock(3_661_000))

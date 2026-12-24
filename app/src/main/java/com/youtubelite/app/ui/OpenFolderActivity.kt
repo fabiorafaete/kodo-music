@@ -12,7 +12,7 @@ import com.youtubelite.app.R
 import com.youtubelite.app.YoutubeLiteApp
 import com.youtubelite.app.download.MediaPublisher
 
-/** Sem tela própria: abre a pasta dos downloads no gerenciador de arquivos que o celular tiver. */
+/** No screen of its own: opens the download folder in whatever file manager the phone has. */
 class OpenFolderActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {

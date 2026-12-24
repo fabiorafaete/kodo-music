@@ -1,6 +1,6 @@
 package com.youtubelite.app.nativebridge
 
-/** Declarações JNI puras. O app não chama isto direto: passa por `NativeGateway`. */
+/** Plain JNI declarations. The app never calls this directly: it goes through `NativeGateway`. */
 object NativeBridge {
     init {
         System.loadLibrary("videourl")

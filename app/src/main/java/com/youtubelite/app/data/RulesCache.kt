@@ -3,8 +3,8 @@ package com.youtubelite.app.data
 import java.io.File
 
 /**
- * A biblioteca guarda as regras baixadas e as prefere às embutidas quando a versão é igual ou maior,
- * junto com o endereço de atualização antigo. Depois de atualizar o app, valem as embutidas novas.
+ * The library keeps the downloaded rules and prefers them to the built-in ones when their version is the
+ * same or higher, with the old update address. After an app update, the new built-in ones must win.
  */
 object RulesCache {
     fun dropIfAppChanged(dir: File, appVersion: Long) {

@@ -10,11 +10,11 @@ import androidx.appcompat.widget.AppCompatTextView
 import com.youtubelite.app.R
 
 /**
- * Área do player para trocar de faixa em qualquer aparelho, com ou sem leitor de tela.
+ * Player area that changes tracks on any device, with or without a screen reader.
  *
- * Com o TalkBack ligado, o Android costuma entregar o arrasto de dois dedos ao app como se fosse de um
- * só; por isso aqui vale a direção do arrasto, e não a quantidade de dedos. Além disso, a área se
- * apresenta como um controle ajustável: com o foco nela, os gestos de ajuste do leitor também trocam.
+ * With TalkBack on, Android often delivers a two-finger drag to the app as a one-finger one, so the
+ * direction counts here, not the number of fingers. The area also presents itself as an adjustable
+ * control: with the focus on it, the adjust gestures of the screen reader change tracks as well.
  */
 class GesturePad @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) :
     AppCompatTextView(context, attrs) {
@@ -24,7 +24,7 @@ class GesturePad @JvmOverloads constructor(context: Context, attrs: AttributeSet
 
     private val swipe = SwipeTracker(minDistancePx = 40 * resources.displayMetrics.density)
 
-    @SuppressLint("ClickableViewAccessibility") // não é um botão; o leitor usa as ações abaixo
+    @SuppressLint("ClickableViewAccessibility") // not a button; the screen reader uses the actions below
     override fun onTouchEvent(event: MotionEvent): Boolean {
         val x = (0 until event.pointerCount).map(event::getX).average().toFloat()
         val y = (0 until event.pointerCount).map(event::getY).average().toFloat()
@@ -33,7 +33,7 @@ class GesturePad @JvmOverloads constructor(context: Context, attrs: AttributeSet
                 parent?.requestDisallowInterceptTouchEvent(true)
                 swipe.start(x, y)
             }
-            // O centro entre os dedos salta quando um deles entra ou sai: recomeça a medir dali.
+            // The center between the fingers jumps when one comes or goes: measure again from there.
             MotionEvent.ACTION_POINTER_DOWN, MotionEvent.ACTION_POINTER_UP -> swipe.skipNextDistance()
             MotionEvent.ACTION_MOVE -> when (swipe.move(x, y)) {
                 SwipeTracker.Swipe.NEXT -> onNext()
@@ -50,7 +50,7 @@ class GesturePad @JvmOverloads constructor(context: Context, attrs: AttributeSet
         info.rangeInfo = AccessibilityNodeInfo.RangeInfo.obtain(
             AccessibilityNodeInfo.RangeInfo.RANGE_TYPE_INT, 0f, 2f, 1f
         )
-        // Sem isto o leitor falaria "50 por cento".
+        // Without this the screen reader would say "50 percent".
         info.stateDescription = context.getString(R.string.gesture_pad_hint)
         info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_FORWARD)
         info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_BACKWARD)
@@ -77,7 +77,7 @@ class GesturePad @JvmOverloads constructor(context: Context, attrs: AttributeSet
     }
 }
 
-/** Reconhece um arrasto: para baixo ou para a esquerda avança; para cima ou para a direita volta. */
+/** Recognizes a drag: down or left goes forward; up or right goes back. */
 class SwipeTracker(private val minDistancePx: Float) {
     enum class Swipe { NEXT, PREVIOUS }
 
@@ -97,7 +97,7 @@ class SwipeTracker(private val minDistancePx: Float) {
         restart = true
     }
 
-    /** Devolve a direção uma única vez por toque. */
+    /** Returns the direction only once per touch. */
     fun move(x: Float, y: Float): Swipe? {
         if (done) return null
         if (restart) {

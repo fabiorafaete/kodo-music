@@ -2,7 +2,7 @@ package com.youtubelite.app.ui
 
 import com.youtubelite.app.data.ListSource
 
-/** Onde a pessoa está numa lista paginada. É imutável: ir para outra página devolve um novo. */
+/** Where the person is in a paged list. Immutable: going to another page returns a new one. */
 data class Pager(
     val source: ListSource? = null,
     val cursor: String = "",

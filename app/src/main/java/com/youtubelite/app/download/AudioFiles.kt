@@ -1,5 +1,6 @@
 package com.youtubelite.app.download
 
+import com.youtubelite.app.text.InterfaceText
 import java.io.File
 
 data class AudioType(val extension: String, val mime: String)
@@ -11,10 +12,10 @@ object AudioFiles {
             .trim()
             .take(80)
             .trimEnd('.', ' ')
-        return cleaned.ifBlank { "musica_${System.currentTimeMillis()}" }
+        return cleaned.ifBlank { "${InterfaceText.FALLBACK_FILE_NAME}_${System.currentTimeMillis()}" }
     }
 
-    /** O tipo vem do conteúdo, não do que o servidor diz: uma página de erro não vira música. */
+    /** The type comes from the content, not from the server: an error page never becomes a song. */
     fun detect(file: File): AudioType? {
         val head = ByteArray(12)
         val read = file.inputStream().use { it.read(head) }

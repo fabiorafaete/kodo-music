@@ -2,7 +2,7 @@ package com.youtubelite.app.data
 
 import android.content.Context
 
-/** Onde a sessão fica guardada entre uma abertura e outra (inclusive depois de reiniciar o celular). */
+/** Where the session is kept between launches (also after the phone restarts). */
 interface SessionStore {
     fun save(cookies: String)
     fun load(): String

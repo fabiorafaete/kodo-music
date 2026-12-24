@@ -3,6 +3,7 @@ package com.youtubelite.app.ui
 import android.content.ComponentName
 import android.content.Context
 import android.os.Bundle
+import androidx.core.content.ContextCompat
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
@@ -13,11 +14,11 @@ import com.youtubelite.app.data.TrackItem
 import com.youtubelite.app.player.PlaybackService
 import com.youtubelite.app.player.TrackDuration
 import com.youtubelite.app.player.TrackMediaItems
-import androidx.core.content.ContextCompat
+import com.youtubelite.app.text.InterfaceText
 
 data class NowPlaying(
     val track: TrackItem? = null,
-    /** A pessoa quer ouvir: verdadeiro também enquanto o áudio ainda carrega. */
+    /** The person wants to listen: also true while the audio is still loading. */
     val playing: Boolean = false,
     val buffering: Boolean = false,
     val error: String = ""
@@ -27,11 +28,11 @@ data class Timeline(
     val positionMs: Long = 0,
     val durationMs: Long = 0,
     val bufferedMs: Long = 0,
-    /** Falso até o player medir a música: antes disso um salto cairia no lugar errado. */
+    /** False until the player measures the song: before that a seek would land in the wrong place. */
     val seekable: Boolean = false
 )
 
-/** Ligação da tela com o serviço de música. Fechar a tela só desfaz a ligação; a música segue. */
+/** Connection between the screen and the music service. Closing the screen only ends it; the music goes on. */
 class PlayerConnection(private val context: Context, private val onChange: (NowPlaying) -> Unit) {
 
     private val future: ListenableFuture<MediaController> = MediaController.Builder(
@@ -41,7 +42,7 @@ class PlayerConnection(private val context: Context, private val onChange: (NowP
     private var released = false
     private val waiting = mutableListOf<(MediaController) -> Unit>()
 
-    /** Em milissegundos, como o player informa. */
+    /** In milliseconds, as the player reports. */
     val timeline: Timeline
         get() {
             val c = controller ?: return Timeline()
@@ -111,7 +112,7 @@ class PlayerConnection(private val context: Context, private val onChange: (NowP
         controller?.let(action) ?: waiting.add(action)
     }
 
-    /** Depois de parar ou de um erro o player precisa ser preparado de novo antes de tocar. */
+    /** After a stop or an error the player has to be prepared again before playing. */
     private fun resume(c: MediaController) {
         if (c.playbackState == Player.STATE_IDLE) c.prepare()
         c.play()
@@ -132,5 +133,5 @@ class PlayerConnection(private val context: Context, private val onChange: (NowP
     private fun describe(error: PlaybackException): String =
         if (error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED ||
             error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT
-        ) "Sem conexão com a internet" else "Não foi possível tocar esta música"
+        ) InterfaceText.NO_CONNECTION else InterfaceText.CANNOT_PLAY
 }
