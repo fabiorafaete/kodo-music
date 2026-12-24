@@ -89,7 +89,7 @@ object FeedParser {
                                 isPlaylist = opensList,
                                 browseId = browseId,
                                 thumbnail = o.optString("thumbnail", "").ifBlank { thumbnailFor(id) },
-                                live = o.optBoolean("live", false)
+                                live = o.optBoolean("live", false) || LiveCatalog.hasAudience(o.optString("channel"))
                             )
                         )
                     }

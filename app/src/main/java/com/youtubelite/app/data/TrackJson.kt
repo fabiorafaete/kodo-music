@@ -18,7 +18,8 @@ object TrackJson {
         duration = j.optString("duration"),
         channel = j.optString("channel"),
         thumbnail = j.optString("thumb"),
-        live = j.optBoolean("live")
+        // Older versions saved broadcasts as songs.
+        live = j.optBoolean("live") || LiveCatalog.hasAudience(j.optString("channel"))
     )
 }
 

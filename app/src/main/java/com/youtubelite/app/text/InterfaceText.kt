@@ -36,7 +36,7 @@ object InterfaceText {
 
     /** What each page of the "Ao vivo" tab looks for before the person searches. */
     val LIVE_SUBJECTS = listOf(
-        "rádio música ao vivo 24 horas", "show ao vivo agora", "estação sertanejo ao vivo", "forró piseiro ao vivo",
+        "estação sertanejo ao vivo", "rádio música ao vivo 24 horas", "show ao vivo agora", "forró piseiro ao vivo",
         "pagode samba ao vivo", "louvor gospel ao vivo", "rock ao vivo 24/7", "pop hits live radio", "mpb ao vivo",
         "funk rap ao vivo", "eletrônica house live radio", "lofi hip hop radio", "jazz live radio"
     )

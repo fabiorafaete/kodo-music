@@ -34,6 +34,19 @@ class PlaybackRulesTest {
     }
 
     @Test
+    fun broadcastsSavedByOlderVersionsLeaveTheQueue() {
+        val old = track(2).copy(channel = "Ana • 45 assistindo")
+        fun reopened(index: Int, vararg tracks: TrackItem) =
+            QueueSnapshot.fromJson(QueueSnapshot(tracks.toList(), index, 9_000).toJson())!!.withoutLive()
+        val onSong = reopened(2, track(1), old, track(3))!!
+        assertEquals(listOf("T1", "T3") to 1, onSong.tracks.map { it.title } to onSong.index)
+        assertEquals(9_000, onSong.positionMs)
+        val onLive = reopened(1, track(1), old)!!
+        assertEquals("the moment was of the broadcast", 0 to 0L, onLive.index to onLive.positionMs)
+        assertNull(reopened(0, old))
+    }
+
+    @Test
     fun pagesGoForwardAndBack() {
         val p1 = Pager(source).loaded("B")
         assertNull(p1.previous())

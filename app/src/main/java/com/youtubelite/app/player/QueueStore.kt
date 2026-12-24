@@ -11,9 +11,9 @@ class QueueStore(context: Context) {
         get() = prefs.getBoolean("auto_next", true)
         set(value) = prefs.edit().putBoolean("auto_next", value).apply()
 
-    val hasQueue: Boolean get() = prefs.contains("queue")
+    val hasQueue: Boolean get() = load() != null
 
     fun save(snapshot: QueueSnapshot) = prefs.edit().putString("queue", snapshot.toJson()).apply()
 
-    fun load(): QueueSnapshot? = prefs.getString("queue", null)?.let(QueueSnapshot::fromJson)
+    fun load(): QueueSnapshot? = prefs.getString("queue", null)?.let(QueueSnapshot::fromJson)?.withoutLive()
 }

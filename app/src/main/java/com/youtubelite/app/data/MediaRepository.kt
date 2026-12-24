@@ -21,6 +21,7 @@ interface BridgePort {
 }
 
 class MediaRepository(private val bridge: BridgePort) {
+    private val live = LiveCatalog(bridge)
 
     fun searchMusic(query: String, cursor: String = "", limit: Int = 25): SearchPage {
         val raw = bridge.searchVideos("youtube", query, limit, cursor)
@@ -73,31 +74,6 @@ class MediaRepository(private val bridge: BridgePort) {
         return FeedParser.parseFeedPage(raw, onlyPlaylists = false)
     }
 
-    /**
-     * Broadcasts happening now, of YouTube and of YouTube Music, where artists keep their stations. Without a query,
-     * each page brings another subject: radios, concerts and then the kinds of music.
-     */
-    fun searchLive(query: String, cursor: String = ""): SearchPage {
-        if (query.isNotBlank()) return liveAbout(query, cursor)
-        val subjects = InterfaceText.LIVE_SUBJECTS
-        val at = (cursor.toIntOrNull() ?: 0).coerceIn(subjects.indices)
-        val page = liveAbout(subjects[at], "")
-        val more = at < subjects.lastIndex
-        return page.copy(hasMore = page.ok && more, nextCursor = if (more) "${at + 1}" else "")
-    }
-
-    private fun liveAbout(query: String, cursor: String): SearchPage {
-        fun search(feed: String) = FeedParser.parseFeedPage(bridge.ytFeedQuery(feed, query, cursor))
-            .let { page -> page.copy(items = page.items.filter { it.live && it.hasVideoId }) }
-        if (cursor.isNotBlank()) return search("live_search")
-        val stations = CompletableFuture.supplyAsync { search("music_search_videos") }
-        val broadcasts = search("live_search")
-        val found = runCatching { stations.get(EXTRA_WAIT_MS, TimeUnit.MILLISECONDS) }.getOrNull()
-            ?.takeIf { it.ok }?.items.orEmpty()
-        if (!broadcasts.ok && found.isEmpty()) return broadcasts
-        return broadcasts.copy(ok = true, items = (found + broadcasts.items).distinctBy { it.id })
-    }
-
     /** Songs of a playlist, album or artist. */
     fun loadCollection(browseId: String, cursor: String = ""): SearchPage {
         val target = if (browseId.startsWith("PL")) "VL$browseId" else browseId
@@ -105,10 +81,10 @@ class MediaRepository(private val bridge: BridgePort) {
         return page.copy(items = page.items.filter { it.isPlayable })
     }
 
-    /** Broadcasts have their own list. Among songs they only stay where the person put them: liked and playlists. */
+    /** Broadcasts have their own tab: no list of songs has one, not even the playlists of the person. */
     fun loadPage(source: ListSource, cursor: String): SearchPage {
         val page = fetchPage(source, cursor)
-        return if (source.kind in WITHOUT_LIVE) page.copy(items = page.items.filterNot { it.live }) else page
+        return if (source.kind == ListSource.Kind.LIVE) page else live.takeFrom(page, source.kind)
     }
 
     private fun fetchPage(source: ListSource, cursor: String): SearchPage = when (source.kind) {
@@ -119,7 +95,7 @@ class MediaRepository(private val bridge: BridgePort) {
         ListSource.Kind.MUSIC_SEARCH -> searchYouTubeMusic(source.arg, cursor)
         ListSource.Kind.PLAYLISTS -> searchPlaylists(source.arg, cursor)
         ListSource.Kind.COLLECTION -> loadCollection(source.arg, cursor)
-        ListSource.Kind.LIVE -> searchLive(source.arg, cursor)
+        ListSource.Kind.LIVE -> live.search(source.arg, cursor)
         ListSource.Kind.DOWNLOADED -> error("answered by DownloadLibrary")
     }
 
@@ -220,9 +196,6 @@ class MediaRepository(private val bridge: BridgePort) {
     }
 
     private companion object {
-        private val WITHOUT_LIVE = setOf(
-            ListSource.Kind.HOME, ListSource.Kind.SEARCH, ListSource.Kind.SEARCH_ALL, ListSource.Kind.MUSIC_SEARCH
-        )
         const val SONGS_BEFORE_PLAYLISTS = 5
         const val MAX_MIXED_PLAYLISTS = 5
         const val EXTRA_WAIT_MS = 6_000L
