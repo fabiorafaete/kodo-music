@@ -40,6 +40,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.io.IOException
 import java.net.ServerSocket
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
@@ -241,6 +242,27 @@ class DownloadTest {
             folder, tmp.root).fetch(DownloadTask(track(2))) { _, _ -> }
         assertEquals(listOf("https://x/2", "https://x/2?ytl_alt=1"), asked)
         assertArrayEquals(audio, folder.files["T2.m4a"])
+    }
+
+    @Test
+    fun lowQualityIsOnlyTheLastResort() = runBlocking {
+        val low = MediaServer(audio + byteArrayOf(1))
+        val lowUrl = low.url.replace("itag=140", "itag=139")
+        val good = MediaServer(audio)
+        val folder = Folder()
+        val asked = mutableListOf<String>()
+        suspend fun fetch(n: Int, second: () -> ExtractResult) =
+            TrackFetcher({ asked += it; if ("ytl_alt" in it) second() else found(lowUrl) }, folder, tmp.root)
+                .fetch(DownloadTask(track(n))) { _, _ -> }
+        fetch(1) { found(good.url) }
+        assertArrayEquals("128 kbps instead of 48", audio, folder.files["T1.m4a"])
+        fetch(2) { found(lowUrl) }
+        fetch(3) { found("", "http://127.0.0.1:1/video") }
+        fetch(4) { throw IOException("offline") }
+        (2..4).forEach { assertEquals("better than nothing", audio.size + 1, folder.files["T$it.m4a"]!!.size) }
+        asked.clear()
+        TrackFetcher({ asked += it; found(good.url) }, folder, tmp.root).fetch(DownloadTask(track(5))) { _, _ -> }
+        assertEquals("the usual one asks once", 1, asked.size)
     }
 
     // --- Queue ---
