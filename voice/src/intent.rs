@@ -64,6 +64,8 @@ pub struct Command {
     pub artist: String,
     /// Position, times, seconds or percent, as the action says.
     pub number: u32,
+    /// The name of the assistant was written, or a word it is often taken for, followed by a clear order.
+    pub named: bool,
 }
 
 impl Command {
@@ -75,6 +77,7 @@ impl Command {
             title: String::new(),
             artist: String::new(),
             number: 0,
+            named: false,
         }
     }
 
@@ -87,19 +90,25 @@ impl Command {
 }
 
 /// The recognizer gives several readings, the most likely first. Another one only wins when the first is a loose keyword
-/// and the other is a command: "próxima" is often written as a similar name.
+/// and the other is a command: "próxima" is often written as a similar name. The name counts in any of them.
 pub fn parse_best<S: AsRef<str>>(readings: &[S]) -> Command {
-    let mut parsed = readings.iter().map(|r| parse_with_verb(r.as_ref()));
-    let Some((first, said_verb)) = parsed.next() else {
-        return Command::new(Action::None);
+    let parsed: Vec<_> = readings
+        .iter()
+        .map(|r| parse_with_verb(r.as_ref()))
+        .collect();
+    let named = parsed.iter().any(|(c, _)| c.named);
+    let loose = |a: Action| matches!(a, Action::Play | Action::None);
+    let best = match parsed.first() {
+        None => Command::new(Action::None),
+        Some((first, said_verb)) if !loose(first.action) || *said_verb => first.clone(),
+        Some((first, _)) => parsed
+            .iter()
+            .map(|(c, _)| c)
+            .find(|c| !loose(c.action))
+            .unwrap_or(first)
+            .clone(),
     };
-    if !matches!(first.action, Action::Play | Action::None) || said_verb {
-        return first;
-    }
-    parsed
-        .map(|(c, _)| c)
-        .find(|c| !matches!(c.action, Action::Play | Action::None))
-        .unwrap_or(first)
+    Command { named, ..best }
 }
 
 pub fn parse(text: &str) -> Command {
@@ -110,17 +119,39 @@ pub fn parse(text: &str) -> Command {
 fn parse_with_verb(text: &str) -> (Command, bool) {
     let all = words(text);
     let said = without_name(&all);
+    let order = |said: &[Word], named: bool| {
+        let (command, clear) = parse_said(without_courtesy(said));
+        (Command { named, ..command }, clear)
+    };
+    let is_name = |w: &Word| NAMES.contains(&w.key.as_str());
+    let removed = &all[..all.len() - said.len()];
+    if removed.iter().any(is_name) {
+        return order(said, true);
+    }
+    // "e quando", "ei todo": it was the name if what comes next is clearly an order.
+    if removed.len() == 2 {
+        let (command, clear) = order(said, false);
+        let named = clear && !said.is_empty();
+        return (Command { named, ..command }, clear);
+    }
     // The name alone at the beginning may be written as a real word, which may also begin a song: "Todo Azul do Mar".
     // It is the name when nothing comes next, or when what comes next is clearly an order.
     if let Some((first, rest)) = said.split_first() {
-        if said.len() == all.len() && MISHEARD_ALONE.contains(&first.key.as_str()) {
-            let (order, clear) = parse_said(without_courtesy(rest));
+        if removed.is_empty() && MISHEARD_ALONE.contains(&first.key.as_str()) {
+            let (command, clear) = order(rest, !rest.is_empty());
             if rest.is_empty() || clear {
-                return (order, clear);
+                return (command, clear);
             }
         }
     }
-    parse_said(without_courtesy(said))
+    let (command, clear) = order(said, false);
+    // With music on, the recognizer may write some of the lyrics before the name.
+    if !clear {
+        if let Some(at) = said.iter().rposition(is_name) {
+            return order(&said[at + 1..], true);
+        }
+    }
+    (command, clear)
 }
 
 fn parse_said(said: &[Word]) -> (Command, bool) {
@@ -496,8 +527,8 @@ fn fixed(keys: &[&str]) -> Option<Command> {
         | "avanca uma" | "passa" | "toca proxima" | "vai proxima" | "pula proxima"
         | "passa proxima" | "avanca proxima" | "coloca proxima" | "seguinte" | "outra"
         | "toca outra" | "coloca outra" | "muda" | "vai frente" | "next" => Next,
-        "anterior" | "anteriores" | "volta" | "volta uma" | "toca anterior"
-        | "volta anterior" | "vai anterior" | "coloca anterior" | "retorna" => Previous,
+        "anterior" | "anteriores" | "volta" | "volta uma" | "toca anterior" | "volta anterior"
+        | "vai anterior" | "coloca anterior" | "retorna" => Previous,
         "proxima playlist"
         | "toca proxima playlist"
         | "pula playlist"
@@ -518,9 +549,20 @@ fn fixed(keys: &[&str]) -> Option<Command> {
         | "vai playlist anterior" => PreviousPlaylist,
         "pausa" | "da pausa" | "da uma pausa" | "da pause" | "espera" | "para" | "para toca"
         | "para som" | "para com" => Pause,
-        "continua" | "volta toca" | "continua tocando" | "continua toca" | "despausa" | "play"
-        | "da play" | "solta som" | "solta" | "toca" | "toca onde parou"
-        | "continua onde parou" | "segue" | "segue tocando" => Resume,
+        "continua"
+        | "volta toca"
+        | "continua tocando"
+        | "continua toca"
+        | "despausa"
+        | "play"
+        | "da play"
+        | "solta som"
+        | "solta"
+        | "toca"
+        | "toca onde parou"
+        | "continua onde parou"
+        | "segue"
+        | "segue tocando" => Resume,
         "encerra" | "encerra tudo" | "para tudo" | "para vez" | "desliga" | "desliga som"
         | "encerra player" | "encerra reproducao" | "stop" => Stop,
         "recomeca" | "repete" | "toca novo" | "toca novamente" | "comeca novo" | "volta comeco"
@@ -1214,7 +1256,13 @@ mod tests {
         assert_eq!(parse("para sempre vou te amar").action, Action::None);
         assert_eq!(parse("pausa o vídeo").action, Action::Pause);
         assert_eq!(parse("para a reprodução").action, Action::Pause);
-        for phrase in ["próximo", "próximas", "pula uma", "vai pra frente", "troca de música"] {
+        for phrase in [
+            "próximo",
+            "próximas",
+            "pula uma",
+            "vai pra frente",
+            "troca de música",
+        ] {
             assert_eq!(parse(phrase).action, Action::Next, "{phrase}");
         }
         for phrase in ["voltar", "volta a música", "volta uma", "anteriores"] {
@@ -1286,7 +1334,10 @@ mod tests {
                 "como próxima",
             ],
         );
-        all(Action::None, &["Kodo", "todo", "quando", "Código", "Todo Azul do Mar"]);
+        all(
+            Action::None,
+            &["Kodo", "todo", "quando", "Código", "Todo Azul do Mar"],
+        );
         for (text, query) in [
             ("todo toca Evidências", "Evidências"),
             ("Kodo toca Todo Azul do Mar", "Todo Azul do Mar"),
@@ -1321,11 +1372,48 @@ mod tests {
     }
 
     #[test]
+    fn the_name_confirms_a_doubtful_call() {
+        for said in [
+            "Kodo",
+            "ei Kodo",
+            "codo próxima",
+            "todo próxima",
+            "e quando pausa",
+            "ei todo toca Djavan",
+        ] {
+            assert!(parse(said).named, "{said}");
+        }
+        for lyrics in [
+            "",
+            "todo",
+            "todo o meu amor",
+            "quando a gente ama",
+            "e quando",
+            "volta",
+            "toca a próxima",
+            "ei amor",
+        ] {
+            assert!(!parse(lyrics).named, "{lyrics}");
+        }
+        let late = parse("não vá embora Kodo próxima");
+        assert_eq!((late.action, late.named), (Action::Next, true));
+        assert!(parse_best(&["próxima", "Kodo próxima"]).named);
+        assert!(!parse_best::<&str>(&[]).named);
+        // An order that is already clear is not cut by a word that looks like the name.
+        assert_eq!(parse("toca Koda").query, "Koda");
+    }
+
+    #[test]
     fn natural_stop_and_pause_phrases_work() {
         for phrase in ["para", "pare", "para já", "para com isso", "pausa aí"] {
             assert_eq!(parse(phrase).action, Action::Pause, "{phrase}");
         }
-        for phrase in ["para tudo", "para de vez", "desliga a música", "encerra tudo"] {
+        for phrase in [
+            "para tudo",
+            "para de vez",
+            "desliga a música",
+            "encerra tudo",
+        ] {
             assert_eq!(parse(phrase).action, Action::Stop, "{phrase}");
         }
         assert_eq!(parse("cômodo pausa").action, Action::Pause);

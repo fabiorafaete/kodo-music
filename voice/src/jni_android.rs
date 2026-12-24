@@ -1,7 +1,7 @@
 //! The functions of `VoiceBridge.kt`. A handle is a number of a table and not an address: a call after the end finds
 //! nothing instead of touching freed memory. No panic crosses to Java.
 
-use crate::engine::Engine;
+use crate::engine::{Call, Engine};
 use crate::intent::parse_best;
 use crate::mel::STEP;
 use crate::rank::{rank, Request};
@@ -66,7 +66,7 @@ pub extern "system" fn Java_com_youtubelite_app_voice_VoiceBridge_create(
     })
 }
 
-/// 1 when the name was called, 0 when not, -1 on failure.
+/// 1 when the name was called, 2 when perhaps, 0 when not, -1 on failure.
 #[no_mangle]
 pub extern "system" fn Java_com_youtubelite_app_voice_VoiceBridge_push(
     env: JNIEnv,
@@ -78,7 +78,11 @@ pub extern "system" fn Java_com_youtubelite_app_voice_VoiceBridge_push(
         let step: &[i16; STEP] = (&*samples(&env, &sound, STEP)?).try_into().ok()?;
         let engine = engine(handle)?;
         let called = unpoisoned(&engine).push(step);
-        Some(called as jint)
+        Some(match called {
+            Call::No => 0,
+            Call::Sure => 1,
+            Call::Perhaps => 2,
+        })
     })
 }
 

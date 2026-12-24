@@ -8,7 +8,7 @@ object OrderTiming {
         VoiceAction.SHUFFLE_ON, VoiceAction.SHUFFLE_OFF -> 150L
         VoiceAction.PREVIOUS_PLAYLIST, VoiceAction.NEXT_PLAYLIST, VoiceAction.LIKE, VoiceAction.DOWNLOAD,
         VoiceAction.NOW_PLAYING, VoiceAction.HELP -> 250L
-        // "próxima playlist", "aumenta o volume para 50"
+        // "next" may become "next playlist", and "volume up" may get a number.
         VoiceAction.NEXT, VoiceAction.PREVIOUS, VoiceAction.VOLUME_UP, VoiceAction.VOLUME_DOWN -> 550L
         else -> null
     }

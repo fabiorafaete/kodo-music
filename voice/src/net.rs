@@ -166,8 +166,9 @@ impl Layer {
                         }
                     }
                     if !self.linear {
-                        sum.iter_mut()
-                            .for_each(|v| *v = (if *v < 0.0 { *v * 0.2 } else { *v }).max(self.floor));
+                        sum.iter_mut().for_each(|v| {
+                            *v = (if *v < 0.0 { *v * 0.2 } else { *v }).max(self.floor)
+                        });
                     }
                 }
             }
@@ -183,8 +184,9 @@ impl Layer {
                         add_products(sum, &frames[tap][band * input..][..input], weights);
                     }
                     if !self.linear {
-                        sum.iter_mut()
-                            .for_each(|v| *v = (if *v < 0.0 { *v * 0.2 } else { *v }).max(self.floor));
+                        sum.iter_mut().for_each(|v| {
+                            *v = (if *v < 0.0 { *v * 0.2 } else { *v }).max(self.floor)
+                        });
                     }
                 }
             }
@@ -201,8 +203,9 @@ impl Layer {
                         }
                     }
                     if !self.linear {
-                        sum.iter_mut()
-                            .for_each(|v| *v = (if *v < 0.0 { *v * 0.2 } else { *v }).max(self.floor));
+                        sum.iter_mut().for_each(|v| {
+                            *v = (if *v < 0.0 { *v * 0.2 } else { *v }).max(self.floor)
+                        });
                     }
                 }
             }
@@ -210,8 +213,9 @@ impl Layer {
                 self.out.clear();
                 if time {
                     let older = &self.past[0];
-                    for (pair_cur, pair_old) in
-                        frame.chunks_exact(2 * channels).zip(older.chunks_exact(2 * channels))
+                    for (pair_cur, pair_old) in frame
+                        .chunks_exact(2 * channels)
+                        .zip(older.chunks_exact(2 * channels))
                     {
                         let (a, b) = pair_cur.split_at(channels);
                         let (c, d) = pair_old.split_at(channels);

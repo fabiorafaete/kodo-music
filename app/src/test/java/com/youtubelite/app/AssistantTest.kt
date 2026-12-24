@@ -8,6 +8,7 @@ import com.youtubelite.app.player.Ducking
 import com.youtubelite.app.text.InterfaceText
 import com.youtubelite.app.voice.AssistantSession
 import com.youtubelite.app.voice.AssistantSurroundings
+import com.youtubelite.app.voice.Call
 import com.youtubelite.app.voice.Candidate
 import com.youtubelite.app.voice.Found
 import com.youtubelite.app.voice.MusicControl
@@ -45,9 +46,9 @@ class AssistantTest {
         val log = mutableListOf<String>()
         private val answers = heard.toMutableList()
         override fun lowerMusic(low: Boolean) { log += if (low) "low" else "normal" }
-        override suspend fun listen(afterName: Boolean): List<String> {
+        override suspend fun listen(afterName: Boolean, confirms: ((List<String>) -> Boolean)?): List<String> {
             log += if (afterName) "with name" else "window"
-            return answers.removeAt(0)
+            return answers.removeAt(0).also { confirms?.invoke(it) }
         }
         override suspend fun signalReady() { log += "ready" }
         override suspend fun signalEnd() { log += "end" }
@@ -61,43 +62,69 @@ class AssistantTest {
     @Test
     fun anOrderSaidWithTheNameIsDoneAtOnce() = runTest {
         val around = Around(listOf("rock"))
-        session(around) { around.log += "do ${it.query}"; "" }.run()
+        session(around) { around.log += "do ${it.query}"; "" }.run(Call.NAME)
         assertEquals(listOf("low", "with name", "do rock", "normal"), around.log)
     }
 
     @Test
     fun onlyTheNameOpensAWindow() = runTest {
         val around = Around(emptyList(), listOf("rock"))
-        session(around) { "pronto" }.run()
+        session(around) { "pronto" }.run(Call.NAME)
         assertEquals(listOf("low", "with name", "ready", "window", "say pronto", "normal"), around.log)
     }
 
     @Test
     fun silenceEndsWithoutDoingAnything() = runTest {
         val around = Around(emptyList(), emptyList())
-        session(around) { error("nothing was asked") }.run()
+        session(around) { error("nothing was asked") }.run(Call.NAME)
         assertEquals(listOf("low", "with name", "ready", "window", "end", "normal"), around.log)
     }
 
     @Test
     fun theMusicComesBackAfterAFailureAndWhenTurnedOff() = runTest {
         val failed = Around(listOf("rock"))
-        runCatching { session(failed) { error("broken") }.run() }
+        runCatching { session(failed) { error("broken") }.run(Call.NAME) }
         assertEquals("normal", failed.log.last())
         val ended = Around(listOf("rock"))
-        val job = launch { session(ended) { awaitCancellation() }.run() }
+        val job = launch { session(ended) { awaitCancellation() }.run(Call.NAME) }
         advanceUntilIdle()
         job.cancel()
         advanceUntilIdle()
         assertEquals("normal", ended.log.last())
     }
 
+    /** As the native library: the name is taken out of what was said. */
+    private fun doubt(around: Around) = AssistantSession(around, { r ->
+        val said = r.firstOrNull().orEmpty()
+        val order = said.removePrefix("Kodo").trim()
+        VoiceCommand(if (order.isEmpty()) VoiceAction.NONE else VoiceAction.PLAY, query = order, named = said.startsWith("Kodo"))
+    }, { around.log += "do ${it.query}"; "" })
+
+    @Test
+    fun aDoubtWithoutTheNameChangesNothing() = runTest {
+        for (heard in listOf(emptyList(), listOf("toca meu coração"))) {
+            val around = Around(heard)
+            doubt(around).run(Call.PERHAPS)
+            assertEquals("the music stays as it was", listOf("with name"), around.log)
+        }
+    }
+
+    @Test
+    fun aDoubtWithTheNameIsACall() = runTest {
+        val together = Around(listOf("Kodo rock"))
+        doubt(together).run(Call.PERHAPS)
+        assertEquals(listOf("with name", "low", "do rock", "normal"), together.log)
+        val alone = Around(listOf("Kodo"), listOf("rock"))
+        doubt(alone).run(Call.PERHAPS)
+        assertEquals(listOf("with name", "low", "ready", "window", "do rock", "normal"), alone.log)
+    }
+
     // --- What crosses to the native library ---
 
     @Test
     fun commandsOfTheNativeLibraryAreRead() {
-        val json = """{"action":"play_item","kind":"playlist","query":"a","title":"b","artist":"c","number":4294967295}"""
-        assertEquals(VoiceCommand(VoiceAction.PLAY_ITEM, VoiceKind.PLAYLIST, "a", "b", "c", Int.MAX_VALUE), VoiceJson.command(json))
+        val json = """{"action":"play_item","kind":"playlist","query":"a","title":"b","artist":"c","number":4294967295,"named":true}"""
+        assertEquals(VoiceCommand(VoiceAction.PLAY_ITEM, VoiceKind.PLAYLIST, "a", "b", "c", Int.MAX_VALUE, true), VoiceJson.command(json))
         listOf("", "[]", "{}", """{"action":"fly"}""").forEach {
             assertEquals(it, VoiceAction.NONE, VoiceJson.command(it).action)
         }

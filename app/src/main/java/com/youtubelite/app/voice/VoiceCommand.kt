@@ -22,7 +22,9 @@ data class VoiceCommand(
     val title: String = "",
     val artist: String = "",
     /** Position, times, seconds or percent, as the action says. */
-    val number: Int = 0
+    val number: Int = 0,
+    /** The name of the assistant is in what was heard. */
+    val named: Boolean = false
 )
 
 /** Something that can be played, as the ranking sees it. */
@@ -43,7 +45,8 @@ object VoiceJson {
             query = o.optString("query"),
             title = o.optString("title"),
             artist = o.optString("artist"),
-            number = o.optLong("number").coerceIn(0, Int.MAX_VALUE.toLong()).toInt()
+            number = o.optLong("number").coerceIn(0, Int.MAX_VALUE.toLong()).toInt(),
+            named = o.optBoolean("named")
         )
     } catch (_: JSONException) {
         VoiceCommand(VoiceAction.NONE)

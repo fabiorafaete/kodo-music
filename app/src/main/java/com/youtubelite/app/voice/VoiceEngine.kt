@@ -9,9 +9,13 @@ import java.nio.ByteOrder
 class NameDetector private constructor(private val handle: Long) : Closeable {
     private var closed = false
 
-    /** True when the 80 ms in [sound] complete the name. */
+    /** How the person called, if the 80 ms in [sound] complete the name. */
     @Synchronized
-    fun push(sound: ByteBuffer): Boolean = !closed && VoiceBridge.push(handle, sound) == 1
+    fun push(sound: ByteBuffer): Call? = when (if (closed) 0 else VoiceBridge.push(handle, sound)) {
+        1 -> Call.NAME
+        2 -> Call.PERHAPS
+        else -> null
+    }
 
     /** The last [samples], so that nothing said right after the name is lost. */
     @Synchronized

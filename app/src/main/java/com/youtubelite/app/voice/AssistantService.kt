@@ -103,21 +103,21 @@ class AssistantService : Service() {
             return
         }
         if (session?.isActive == true) return
-        val detector = parts?.detector ?: return
-        if (detector.push(sound)) {
-            // Made here, and not in the main thread, so that not one step is lost.
-            order = if (OrderListener.takesSound) SoundPipe(detector.recent(NAME_SAMPLES)) else null
-            scope.launch { answer() }
-        }
+        val parts = parts ?: return
+        val call = parts.detector.push(sound) ?: return
+        if (call == Call.PERHAPS && !parts.listener.canConfirm) return
+        // Made here, and not in the main thread, so that not one step is lost.
+        order = if (OrderListener.takesSound) SoundPipe(parts.detector.recent(NAME_SAMPLES)) else null
+        scope.launch { answer(call) }
     }
 
-    private fun answer() {
+    private fun answer(call: Call) {
         val parts = parts ?: return
         if (session?.isActive == true) return
-        Log.i(TAG, "called")
+        Log.i(TAG, "called: $call")
         session = scope.launch {
             try {
-                AssistantSession(Surroundings(parts), NativeVoiceLanguage::parse, parts.actions::execute).run()
+                AssistantSession(Surroundings(parts), NativeVoiceLanguage::parse, parts.actions::execute).run(call)
             } finally {
                 closeOrder()
                 parts.detector.reset()
@@ -134,7 +134,7 @@ class AssistantService : Service() {
         override fun lowerMusic(low: Boolean) = parts.player.lowerVolume(low)
 
         @Suppress("MissingPermission")
-        override suspend fun listen(afterName: Boolean): List<String> {
+        override suspend fun listen(afterName: Boolean, confirms: ((List<String>) -> Boolean)?): List<String> {
             if (!OrderListener.takesSound) {
                 // Before Android 13 the recognizer uses the microphone by itself, and only one app can have it.
                 parts.microphone.closeAndWait()
@@ -146,7 +146,7 @@ class AssistantService : Service() {
             }
             if (!afterName) order = SoundPipe(ByteArray(0))
             return try {
-                parts.listener.listen(order, ::earlyEndMs, ::endOfSpeechWaitMs)
+                parts.listener.listen(order, ::earlyEndMs, ::endOfSpeechWaitMs, confirms)
             } finally {
                 closeOrder()
             }
@@ -216,8 +216,8 @@ class AssistantService : Service() {
         private const val ACTION_OFF = "com.youtubelite.app.ASSISTANT_OFF"
         private const val PENDING_FLAGS = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
 
-        /** The name and what came with it: 1.3 seconds. */
-        private const val NAME_SAMPLES = Microphone.SAMPLE_RATE * 13 / 10
+        /** The name and what came with it: 1.5 seconds, because a doubt is told a little later. */
+        private const val NAME_SAMPLES = Microphone.SAMPLE_RATE * 15 / 10
 
         private val running = MutableStateFlow(false)
 

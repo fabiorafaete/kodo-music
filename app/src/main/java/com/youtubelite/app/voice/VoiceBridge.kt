@@ -11,7 +11,7 @@ internal object VoiceBridge {
     /** [model] is a direct buffer. Returns a handle, or 0 if the model cannot be read. */
     external fun create(model: ByteBuffer): Long
 
-    /** 80 ms of sound in a direct buffer. 1 when the name was called, 0 when not, -1 on failure. */
+    /** 80 ms of sound in a direct buffer. 1 when the name was called, 2 when perhaps, 0 when not, -1 on failure. */
     external fun push(handle: Long, sound: ByteBuffer): Int
 
     /** Copies the last [count] samples to a direct buffer. Returns how many, or -1. */

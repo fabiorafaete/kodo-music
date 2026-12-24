@@ -19,27 +19,38 @@ import kotlinx.coroutines.withTimeoutOrNull
  * internet and the voice stays there. Everything here runs in the main thread, as Android asks.
  */
 class OrderListener(private val context: Context) {
+    @Volatile
     private var insidePhone = Build.VERSION.SDK_INT >= 31 && SpeechRecognizer.isOnDeviceRecognitionAvailable(context)
+
+    /** Whether a doubtful call can be checked: only inside the phone, because perhaps nobody called. */
+    val canConfirm: Boolean get() = takesSound && insidePhone
 
     val available: Boolean get() = insidePhone || SpeechRecognizer.isRecognitionAvailable(context)
 
     /**
      * The possible readings, the most likely first; empty if nothing was said. With [sound], it does not use the
      * microphone. [earlyEndMs] can return a settle delay on partial results to execute complete control commands
-     * without waiting for the recognizer's full silence timeout.
+     * without waiting for the recognizer's full silence timeout. With [confirms], it ends after [DOUBT_MS] if no
+     * reading confirmed the call.
      */
     suspend fun listen(
         sound: SoundPipe?,
         earlyEndMs: (List<String>) -> Long?,
-        endOfSpeechWaitMs: (List<String>) -> Long
+        endOfSpeechWaitMs: (List<String>) -> Long,
+        confirms: ((List<String>) -> Boolean)? = null
     ): List<String> {
         var heard = listOf<String>()
+        var confirmed = confirms == null
         withTimeoutOrNull(LIMIT_MS) {
             recognize(
                 sound,
-                onReading = { heard = it },
+                onReading = {
+                    heard = it
+                    if (confirms?.invoke(it) == true) confirmed = true
+                },
                 earlyEndMs = { earlyEndMs(heard) },
-                waitAtTheEnd = { endOfSpeechWaitMs(heard) }
+                waitAtTheEnd = { endOfSpeechWaitMs(heard) },
+                isDoubtful = { !confirmed }
             )
         }
         return heard
@@ -49,7 +60,8 @@ class OrderListener(private val context: Context) {
         sound: SoundPipe?,
         onReading: (List<String>) -> Unit,
         earlyEndMs: () -> Long?,
-        waitAtTheEnd: () -> Long
+        waitAtTheEnd: () -> Long,
+        isDoubtful: () -> Boolean
     ) = suspendCancellableCoroutine { waiting ->
         val recognizer = create()
         val main = Handler(Looper.getMainLooper())
@@ -84,6 +96,7 @@ class OrderListener(private val context: Context) {
                 end()
             }
         })
+        if (isDoubtful()) main.postDelayed({ if (isDoubtful()) end() }, DOUBT_MS)
         recognizer.startListening(request(sound))
         waiting.invokeOnCancellation { main.post(::end) }
     }
@@ -129,6 +142,7 @@ class OrderListener(private val context: Context) {
         private const val LANGUAGE = "pt-BR"
         private const val MAX_READINGS = 5
         private const val LIMIT_MS = 10_000L
+        private const val DOUBT_MS = 4_000L
         private const val SILENCE_COMPLETE_MS = 1_100L
         private const val SILENCE_POSSIBLE_MS = 900L
         private val LANGUAGE_MISSING = setOf(12, 13) // ERROR_LANGUAGE_NOT_SUPPORTED and ERROR_LANGUAGE_UNAVAILABLE
