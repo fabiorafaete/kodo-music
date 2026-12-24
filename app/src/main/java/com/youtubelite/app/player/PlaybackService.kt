@@ -1,29 +1,17 @@
 package com.youtubelite.app.player
 
 import android.app.PendingIntent
-import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
+import android.net.Uri
 import android.os.Bundle
 import androidx.annotation.OptIn
-import androidx.media3.common.AudioAttributes
-import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
-import androidx.media3.common.TrackSelectionParameters
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.datasource.DefaultDataSource
-import androidx.media3.datasource.DefaultHttpDataSource
-import androidx.media3.datasource.ResolvingDataSource
-import androidx.media3.exoplayer.DefaultLoadControl
-import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.exoplayer.audio.AudioSink
-import androidx.media3.exoplayer.audio.DefaultAudioSink
-import androidx.media3.exoplayer.audio.DefaultAudioTrackBufferSizeProvider
-import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaButtonReceiver
 import androidx.media3.session.MediaSession
@@ -36,13 +24,11 @@ import com.youtubelite.app.R
 import com.youtubelite.app.YoutubeLiteApp
 import com.youtubelite.app.data.ListSource
 import com.youtubelite.app.data.NativeError
-import com.youtubelite.app.data.QueueSnapshot
 import com.youtubelite.app.settings.AppSettings
 import com.youtubelite.app.settings.GestureMode
 import com.youtubelite.app.ui.MainActivity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
@@ -50,7 +36,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * Owner of the queue. Nothing here depends on the screen, so the music goes on (and advances) with the
+ * Keeps the player and its [PlayQueue]. Nothing here depends on the screen, so the music goes on (and advances) with the
  * phone locked or the app closed, until the person pauses or stops it.
  */
 @OptIn(UnstableApi::class)
@@ -61,12 +47,10 @@ class PlaybackService : MediaSessionService() {
     private val resolver by lazy { StreamResolver(app.library::localUri, app.repo::extractDirectUrl) }
 
     private lateinit var player: ExoPlayer
+    private lateinit var queue: PlayQueue
     private var mediaSession: MediaSession? = null
     private lateinit var speakerSound: SpeakerSound
 
-    private var source: ListSource? = null
-    private var nextCursor = ""
-    private var extendJob: Job? = null
     private var failuresInARow = 0
     private var lastReported: String? = null
 
@@ -79,11 +63,12 @@ class PlaybackService : MediaSessionService() {
 
     override fun onCreate() {
         super.onCreate()
-        player = buildPlayer()
+        player = createMusicPlayer(this, resolver, app.queueStore.autoNext)
+        queue = PlayQueue(player, app.queueStore, scope, app::loadPage)
         player.addListener(PlayerEvents())
         speakerSound = SpeakerSound(this) { app.settings.speakerSound }
         speakerSound.attach(player.audioSessionId)
-        restoreQueue()
+        queue.restore()?.let(::warmUp)
 
         val openApp = PendingIntent.getActivity(
             this, 0,
@@ -103,58 +88,15 @@ class PlaybackService : MediaSessionService() {
     private fun sessionPlayer(): Player =
         if (app.settings.gestureMode == GestureMode.VOLUME) VolumeKeyPlayer(player, this) else player
 
-    private fun buildPlayer(): ExoPlayer {
-        val audioAttrs = AudioAttributes.Builder()
-            .setUsage(C.USAGE_MEDIA)
-            .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
-            .build()
-
-        // Starts with little and then keeps up to 90 s (about 1.5 MB), enough for a tunnel or an elevator.
-        val loadControl = DefaultLoadControl.Builder()
-            .setBufferDurationsMs(30_000, 90_000, 700, 1_500)
-            .setPrioritizeTimeOverSizeThresholds(true)
-            .build()
-
-        val http = DefaultHttpDataSource.Factory()
-            .setAllowCrossProtocolRedirects(true)
-            .setConnectTimeoutMs(8_000)
-            .setReadTimeoutMs(12_000)
-        val sources = DefaultMediaSourceFactory(
-            ResolvingDataSource.Factory(DefaultDataSource.Factory(this, http), resolver)
-        )
-            .setLoadErrorHandlingPolicy(StreamErrorPolicy(resolver::onRefused))
-
-        return ExoPlayer.Builder(this, SteadyAudioRenderers(this))
-            .setMediaSourceFactory(sources)
-            .setAudioAttributes(audioAttrs, true)
-            .setLoadControl(loadControl)
-            .setHandleAudioBecomingNoisy(true)
-            .setWakeMode(C.WAKE_MODE_NETWORK)
-            // "Previous" always goes back one track instead of restarting the current one.
-            .setMaxSeekToPreviousPositionMs(Long.MAX_VALUE)
-            .build()
-            .apply {
-                // Force audio-only track selection so video frames are never decoded
-                trackSelectionParameters = TrackSelectionParameters.Builder(this@PlaybackService)
-                    .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, true)
-                    .build()
-                // The start of the next song is ready before it is needed: skipping is immediate.
-                preloadConfiguration = ExoPlayer.PreloadConfiguration(PRELOAD_US)
-                repeatMode = Player.REPEAT_MODE_ALL
-                pauseAtEndOfMediaItems = !app.queueStore.autoNext
-            }
-    }
-
     private inner class PlayerEvents : Player.Listener {
         override fun onIsPlayingChanged(isPlaying: Boolean) {
-            if (isPlaying) onPlaying() else saveQueue()
+            if (isPlaying) onPlaying() else queue.save()
         }
 
         override fun onAudioSessionIdChanged(audioSessionId: Int) = speakerSound.attach(audioSessionId)
 
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-            saveQueue()
-            extendQueueIfNeeded()
+            queue.onTrackChanged()
             if (player.isPlaying) onPlaying()
         }
 
@@ -198,56 +140,16 @@ class PlaybackService : MediaSessionService() {
         }
     }
 
-    /** Near the end of the list, fetches the next page of the same source. */
-    private fun extendQueueIfNeeded() {
-        val from = source ?: return
-        val cursor = nextCursor
-        if (cursor.isBlank() || extendJob?.isActive == true) return
-        if (player.mediaItemCount - player.currentMediaItemIndex > EXTEND_WHEN_LEFT) return
-        if (player.mediaItemCount >= MAX_QUEUE) return
-        extendJob = scope.launch {
-            val page = withContext(Dispatchers.IO) { app.loadPage(from, cursor) }
-            if (!page.ok || source != from || nextCursor != cursor) return@launch
-            nextCursor = if (page.hasMore) page.nextCursor else ""
-            val known = (0 until player.mediaItemCount).mapTo(HashSet()) { player.getMediaItemAt(it).mediaId }
-            player.addMediaItems(
-                page.items.filter { it.isPlayable }.map(TrackMediaItems::toMediaItem)
-                    .filter { known.add(it.mediaId) }
-            )
-            saveQueue()
-        }
-    }
-
-    private fun saveQueue() {
-        val count = player.mediaItemCount
-        if (count == 0) return
-        app.queueStore.save(
-            QueueSnapshot(
-                tracks = (0 until count).map { TrackMediaItems.toTrack(player.getMediaItemAt(it)) },
-                index = player.currentMediaItemIndex,
-                positionMs = player.currentPosition,
-                source = source,
-                nextCursor = nextCursor
-            )
-        )
-    }
-
-    /** Leaves the last queue ready without playing: "play" continues from where it stopped. */
-    private fun restoreQueue() {
-        val saved = app.queueStore.load() ?: return
-        source = saved.source
-        nextCursor = saved.nextCursor
-        player.setMediaItems(saved.tracks.map(TrackMediaItems::toMediaItem), saved.index, saved.positionMs)
-        val address = player.currentMediaItem?.localConfiguration?.uri ?: return
+    /** Finds the address of the restored song in advance, unless a button already started it. */
+    private fun warmUp(address: Uri) {
         scope.launch {
             delay(WARM_UP_AFTER_MS)
-            // Finds the address in advance, unless a button already started the song.
             if (player.playbackState == Player.STATE_IDLE) withContext(Dispatchers.IO) { resolver.warmUp(address) }
         }
     }
 
     private fun stopPlayback() {
-        saveQueue()
+        queue.save()
         player.pause()
         player.stop() // without an active player the notification goes away
         stopSelf()
@@ -288,12 +190,8 @@ class PlaybackService : MediaSessionService() {
                     player.pauseAtEndOfMediaItems = !enabled
                 }
                 COMMAND_SOURCE -> {
-                    source = ListSource.of(args.getString(ARG_KIND).orEmpty(), args.getString(ARG_QUERY).orEmpty())
-                    nextCursor = args.getString(ARG_CURSOR).orEmpty()
-                    extendJob?.cancel()
-                    extendJob = null
-                    saveQueue()
-                    extendQueueIfNeeded()
+                    val source = ListSource.of(args.getString(ARG_KIND).orEmpty(), args.getString(ARG_QUERY).orEmpty())
+                    queue.setSource(source, args.getString(ARG_CURSOR).orEmpty())
                 }
             }
             return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
@@ -310,7 +208,7 @@ class PlaybackService : MediaSessionService() {
     }
 
     override fun onDestroy() {
-        saveQueue()
+        queue.save()
         app.settings.removeListener(settingsListener)
         scope.cancel()
         speakerSound.release()
@@ -321,10 +219,7 @@ class PlaybackService : MediaSessionService() {
     }
 
     companion object {
-        private const val EXTEND_WHEN_LEFT = 3
-        private const val MAX_QUEUE = 500
         private const val MAX_SKIPS = 3
-        private const val PRELOAD_US = 10_000_000L
         private const val WARM_UP_AFTER_MS = 800L
 
         val COMMAND_STOP = SessionCommand("com.youtubelite.app.STOP", Bundle.EMPTY)
@@ -335,25 +230,6 @@ class PlaybackService : MediaSessionService() {
         const val ARG_QUERY = "query"
         const val ARG_CURSOR = "cursor"
     }
-}
-
-/** Half a second of sound ready at the output: busy moments of the phone do not cut Bluetooth. */
-@OptIn(UnstableApi::class)
-private class SteadyAudioRenderers(context: Context) : DefaultRenderersFactory(context) {
-    override fun buildAudioSink(
-        context: Context,
-        enableFloatOutput: Boolean,
-        enableAudioTrackPlaybackParams: Boolean
-    ): AudioSink = DefaultAudioSink.Builder(context)
-        .setEnableFloatOutput(enableFloatOutput)
-        .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
-        .setAudioTrackBufferSizeProvider(
-            DefaultAudioTrackBufferSizeProvider.Builder()
-                .setMinPcmBufferDurationUs(500_000)
-                .setMaxPcmBufferDurationUs(1_000_000)
-                .build()
-        )
-        .build()
 }
 
 /** Headset or Bluetooth button with the app closed: only wakes the service if there is something to play. */

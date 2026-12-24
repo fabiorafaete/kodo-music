@@ -5,10 +5,8 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.youtubelite.app.YoutubeLiteApp
 import com.youtubelite.app.data.ListSource
-import com.youtubelite.app.data.PlaylistSummary
 import com.youtubelite.app.data.SearchPage
 import com.youtubelite.app.data.TrackItem
-import com.youtubelite.app.download.DownloadProgress
 import com.youtubelite.app.download.DownloadTask
 import com.youtubelite.app.library.DownloadLibrary
 import com.youtubelite.app.text.InterfaceText
@@ -21,41 +19,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-enum class AppTab { HOME, MUSIC, LIKED, PLAYLISTS, DOWNLOADED }
-
-enum class SearchFilter(val kind: ListSource.Kind) {
-    ALL(ListSource.Kind.SEARCH_ALL),
-    MUSIC(ListSource.Kind.SEARCH),
-    PLAYLISTS(ListSource.Kind.PLAYLISTS),
-    YOUTUBE_MUSIC(ListSource.Kind.MUSIC_SEARCH)
-}
-
-data class MainUiState(
-    val connected: Boolean = false,
-    /** There is a saved account, but the server no longer accepts it. */
-    val sessionExpired: Boolean = false,
-    val tab: AppTab = AppTab.HOME,
-    val query: String = "",
-    val items: List<TrackItem> = emptyList(),
-    val nowPlaying: NowPlaying = NowPlaying(),
-    val autoNext: Boolean = true,
-    val canPrevPage: Boolean = false,
-    val canNextPage: Boolean = false,
-    val statusText: String = InterfaceText.READY,
-    val loading: Boolean = false,
-    val userPlaylists: List<PlaylistSummary> = emptyList(),
-    val selectionMode: Boolean = false,
-    /** Keeps the whole song: the selection survives a page change. */
-    val selected: Map<String, TrackItem> = emptyMap(),
-    /** The open playlist, album or artist; null on ordinary lists. */
-    val collection: TrackItem? = null,
-    val filter: SearchFilter = SearchFilter.ALL,
-    val showYouTubeMusic: Boolean = false,
-    val downloadProgress: DownloadProgress = DownloadProgress()
-) {
-    val showFilters: Boolean get() = tab == AppTab.MUSIC && query.isNotBlank() && collection == null
-}
-
 class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private val app = YoutubeLiteApp.from(application)
@@ -66,6 +29,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _state = MutableStateFlow(MainUiState(autoNext = app.queueStore.autoNext, showYouTubeMusic = app.settings.youtubeMusicSearch))
     val state: StateFlow<MainUiState> = _state.asStateFlow()
 
+    private val account = AccountActions(repo, viewModelScope, _state)
     private val player = PlayerConnection(application) { now -> _state.update { it.copy(nowPlaying = now) } }
 
     /** Position in the current list. Only changes when the page arrives, so a failure keeps the place. */
@@ -325,30 +289,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     // --- Selection and downloads ---
 
-    /** Leaves the selection and the open playlist: used whenever the list changes its subject. */
-    private fun MainUiState.withoutSelection() =
-        copy(selectionMode = false, selected = emptyMap(), collection = null)
-
-    fun toggleSelectionMode() {
-        _state.update { it.copy(selectionMode = !it.selectionMode, selected = emptyMap()) }
-    }
-
-    fun enterSelectionWith(item: TrackItem) {
-        if (!item.isPlayable) return
-        _state.update { it.copy(selectionMode = true, selected = it.selected + (item.url to item)) }
-    }
-
-    fun toggleSelectItem(item: TrackItem) {
-        if (!item.isPlayable) return
-        _state.update { s ->
-            s.copy(selected = if (item.url in s.selected) s.selected - item.url else s.selected + (item.url to item))
-        }
-    }
-
-    /** Selects the ones on this page, adding to those selected on others. */
-    fun selectAll() = _state.update { s ->
-        s.copy(selected = s.selected + s.items.filter { it.isPlayable }.associateBy { it.url })
-    }
+    fun toggleSelectionMode() = _state.update { it.toggleSelectionMode() }
+    fun enterSelectionWith(item: TrackItem) = _state.update { it.selecting(item) }
+    fun toggleSelectItem(item: TrackItem) = _state.update { it.toggling(item) }
+    fun selectAll() = _state.update { it.selectingAll() }
 
     fun downloadTrackOrPlaylist(item: TrackItem) {
         if (item.isPlaylist) downloadPlaylist(item)
@@ -391,51 +335,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun removePendingDownloads() = downloads.removeUnfinished()
     fun dismissDownloads() = downloads.clearFinished()
 
-    fun likeCurrentTrack(onDone: (Boolean, String) -> Unit) {
-        val item = _state.value.nowPlaying.track
-        if (item == null || !item.hasVideoId) {
-            onDone(false, InterfaceText.NO_VALID_SONG)
-            return
-        }
-        viewModelScope.launch {
-            val res = withContext(Dispatchers.IO) { repo.likeTrack(item.id) }
-            if (res.ok) {
-                _state.update { it.copy(statusText = InterfaceText.liked(item.title)) }
-                onDone(true, InterfaceText.LIKED)
-            } else {
-                onDone(false, res.error.ifBlank { InterfaceText.CONNECT_TO_LIKE })
-            }
-        }
-    }
+    // --- Account ---
 
-    fun createPlaylist(title: String, onDone: (Boolean, String) -> Unit) {
-        viewModelScope.launch {
-            val res = withContext(Dispatchers.IO) { repo.createPlaylist(title) }
-            if (res.ok) {
-                val pls = withContext(Dispatchers.IO) { repo.loadUserPlaylists() }
-                _state.update { it.copy(userPlaylists = pls, statusText = InterfaceText.playlistCreated(title)) }
-                onDone(true, res.playlistId)
-            } else {
-                onDone(false, res.error.ifBlank { InterfaceText.CONNECT_FIRST })
-            }
-        }
-    }
-
-    fun addTrackToPlaylist(playlistId: String, track: TrackItem, onDone: (Boolean, String) -> Unit) {
-        if (!track.hasVideoId) {
-            onDone(false, InterfaceText.INVALID_ID)
-            return
-        }
-        viewModelScope.launch {
-            val res = withContext(Dispatchers.IO) { repo.addTrackToPlaylist(playlistId, track.id) }
-            if (res.ok) {
-                _state.update { it.copy(statusText = InterfaceText.addedToPlaylist(track.title)) }
-                onDone(true, InterfaceText.ADDED)
-            } else {
-                onDone(false, res.error.ifBlank { InterfaceText.ADD_FAILED })
-            }
-        }
-    }
+    fun likeCurrentTrack(onDone: (Boolean, String) -> Unit) = account.like(_state.value.nowPlaying.track, onDone)
+    fun createPlaylist(title: String, onDone: (Boolean, String) -> Unit) = account.createPlaylist(title, onDone)
+    fun addTrackToPlaylist(playlistId: String, track: TrackItem, onDone: (Boolean, String) -> Unit) =
+        account.addToPlaylist(playlistId, track, onDone)
 
     private companion object {
         val SEARCHES = setOf(
