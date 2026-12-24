@@ -17,6 +17,8 @@ The notes that the app shows, in Portuguese, are in [release-notes/pt-BR](releas
 - Live broadcasts no longer appear in any list of songs, nor in the queue saved by older versions. The ones found in the
   home list, the liked songs and the playlists come first in the "Ao vivo" tab.
 - The tabs have icons, broadcasts have their own badge, and the player shows a drawing while there is no cover.
+- Going back to a tab shows its list at once for five minutes. Tapping the open tab loads it again, and so do likes,
+  changes to playlists and another account.
 - Gestures work without being set up: two fingers on any phone, and the gesture area on Realme, Oppo and OnePlus or
   whenever a screen reader is on.
 - Live broadcasts cannot be selected or downloaded and are not kept as the last queue.

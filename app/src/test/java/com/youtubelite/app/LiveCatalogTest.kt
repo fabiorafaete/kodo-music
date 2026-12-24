@@ -4,6 +4,7 @@ import com.youtubelite.app.data.FeedParser
 import com.youtubelite.app.data.ListSource
 import com.youtubelite.app.data.LiveCatalog
 import com.youtubelite.app.data.MediaRepository
+import com.youtubelite.app.data.RecentPages
 import com.youtubelite.app.text.InterfaceText
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -27,7 +28,7 @@ class LiveCatalogTest {
         override fun ytFeedQuery(feed: String, query: String, cursor: String) =
             (if (feed == "music_search_videos") stations else others).also { asked += "$feed|$query|$cursor" }
     }
-    private val repo = MediaRepository(bridge)
+    private val repo = MediaRepository(bridge, RecentPages(keepMs = 0))
     private fun load(kind: ListSource.Kind, query: String = "x", cursor: String = "") =
         repo.loadPage(ListSource(kind, query), cursor)
     private fun titles(kind: ListSource.Kind, query: String = "x") = load(kind, query).items.map { it.title }

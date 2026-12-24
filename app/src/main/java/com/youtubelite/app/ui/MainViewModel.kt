@@ -106,7 +106,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     // --- Lists ---
 
+    /** The tab that is already open loads again; the others show what was loaded in the last minutes. */
     fun selectTab(tab: AppTab) {
+        val current = _state.value
+        if (tab == current.tab && current.collection == null) repo.forgetRecent()
         _state.update { it.copy(tab = tab).withoutSelection() }
         loadTab(tab)
     }

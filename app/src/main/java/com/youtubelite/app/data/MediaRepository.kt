@@ -20,7 +20,10 @@ interface BridgePort {
     fun ytLike(videoId: String, action: String): String
 }
 
-class MediaRepository(private val bridge: BridgePort) {
+class MediaRepository(
+    private val bridge: BridgePort,
+    private val recent: RecentPages = RecentPages()
+) {
     private val live = LiveCatalog(bridge)
 
     fun searchMusic(query: String, cursor: String = "", limit: Int = 25): SearchPage {
@@ -82,10 +85,13 @@ class MediaRepository(private val bridge: BridgePort) {
     }
 
     /** Broadcasts have their own tab: no list of songs has one, not even the playlists of the person. */
-    fun loadPage(source: ListSource, cursor: String): SearchPage {
+    fun loadPage(source: ListSource, cursor: String): SearchPage = recent.get(source, cursor) {
         val page = fetchPage(source, cursor)
-        return if (source.kind == ListSource.Kind.LIVE) page else live.takeFrom(page, source.kind)
+        if (source.kind == ListSource.Kind.LIVE) page else live.takeFrom(page, source.kind)
     }
+
+    /** The next lists come from YouTube again. */
+    fun forgetRecent() = recent.forget()
 
     private fun fetchPage(source: ListSource, cursor: String): SearchPage = when (source.kind) {
         ListSource.Kind.HOME -> loadHomeFeed(cursor)
@@ -102,6 +108,7 @@ class MediaRepository(private val bridge: BridgePort) {
     fun likeTrack(videoId: String): PlaylistActionResult {
         if (videoId.length != 11) return PlaylistActionResult(false, error = InterfaceText.INVALID_ID)
         val raw = bridge.ytLike(videoId, "like")
+        forgetRecent()
         val j = runCatching { JSONObject(raw) }.getOrNull()
             ?: return PlaylistActionResult(false, error = InterfaceText.INVALID_ANSWER)
         return PlaylistActionResult(
@@ -149,6 +156,7 @@ class MediaRepository(private val bridge: BridgePort) {
 
     fun createPlaylist(title: String, privacy: String = "PRIVATE"): PlaylistActionResult {
         val raw = bridge.ytCreatePlaylist(title, privacy, "")
+        forgetRecent()
         val j = runCatching { JSONObject(raw) }.getOrNull()
             ?: return PlaylistActionResult(false, error = InterfaceText.INVALID_ANSWER)
         val ok = j.optBoolean("ok", false)
@@ -162,6 +170,7 @@ class MediaRepository(private val bridge: BridgePort) {
 
     fun addTrackToPlaylist(playlistId: String, videoId: String): PlaylistActionResult {
         val raw = bridge.ytPlaylistAdd(playlistId, videoId)
+        forgetRecent()
         val j = runCatching { JSONObject(raw) }.getOrNull()
             ?: return PlaylistActionResult(false, error = InterfaceText.INVALID_ANSWER)
         return PlaylistActionResult(
@@ -181,10 +190,11 @@ class MediaRepository(private val bridge: BridgePort) {
         )
     }
 
-    fun setCookies(rawCookies: String): Int = bridge.setCookies("youtube", rawCookies)
+    fun setCookies(rawCookies: String): Int = bridge.setCookies("youtube", rawCookies).also { forgetRecent() }
 
     fun clearCookies() {
         bridge.clearCookies("youtube")
+        forgetRecent()
     }
 
     fun getCookies(): String = bridge.getCookies("youtube")

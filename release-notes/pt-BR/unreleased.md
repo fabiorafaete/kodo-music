@@ -8,6 +8,7 @@
 
 - As transmissões ao vivo ficam só na guia Ao vivo, e não mais misturadas com as músicas, as curtidas e as playlists. As que estavam entre as suas aparecem primeiro na guia.
 - As guias têm ícones e as transmissões têm um selo próprio, mais fácil de ver. Os nomes lidos pelo leitor de tela continuam os mesmos.
+- Voltar para uma guia mostra a lista na hora, sem carregar tudo de novo. Para atualizar, toque outra vez na guia que já está aberta.
 - Os gestos funcionam sem configurar nada: dois dedos em qualquer celular, e a área de gestos em aparelhos Realme, Oppo e OnePlus ou sempre que o leitor de tela estiver ligado.
 - Transmissões ao vivo não têm o botão Baixar e não ficam guardadas: ao abrir o app de novo, voltam as suas últimas músicas.
 
