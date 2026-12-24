@@ -50,7 +50,7 @@ class Microphone(private val context: Context, private val onSound: (ByteBuffer)
 
     @SuppressLint("MissingPermission") // start() asks for it
     private fun listen(on: () -> Boolean) {
-        Process.setThreadPriority(Process.THREAD_PRIORITY_AUDIO)
+        Process.setThreadPriority(PRIORITY)
         val sound = NameDetector.soundBuffer(STEP)
         while (on()) {
             val recorder = open()
@@ -100,7 +100,13 @@ class Microphone(private val context: Context, private val onSound: (ByteBuffer)
 
         /** 80 ms, what the native library takes at a time. */
         const val STEP = 1_280
-        private const val BUFFERED_STEPS = 8
+
+        /**
+         * Hearing the name is heavy work and must never compete with the threads that play the music. When it is late,
+         * the sound waits in the buffer.
+         */
+        internal const val PRIORITY = Process.THREAD_PRIORITY_DEFAULT
+        internal const val BUFFERED_STEPS = 16
         private const val RETRY_MS = 1_000L
         private const val WAIT_RELEASE_MS = 250L
     }
