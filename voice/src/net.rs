@@ -72,8 +72,11 @@ struct Layer {
     /// `[tap][input][output]`, so that the inner loop walks over neighbours. A square has 3 x 3 taps.
     weights: Vec<f32>,
     bias: Vec<f32>,
-    /// The last frames in time, the oldest first.
+    /// Pre-allocated history slots, the oldest first.
     past: Vec<Vec<f32>>,
+    past_len: usize,
+    /// Pre-allocated output scratch buffer so steady-state inference does zero heap allocations.
+    out: Vec<f32>,
     /// The last layer has no activation.
     linear: bool,
     floor: f32,
@@ -93,11 +96,18 @@ impl Extractor {
                 Square(i, o) => (9, i, o),
                 Pool { .. } => (0, 0, 0),
             };
+            let needed = match *step {
+                Along(..) | Square(..) => 2,
+                Pool { time: true, .. } => 1,
+                _ => 0,
+            };
             layers.push(Layer {
                 step: *step,
                 weights: from.floats(taps * input * output)?,
                 bias: from.floats(output)?,
-                past: Vec::new(),
+                past: vec![Vec::new(); needed],
+                past_len: 0,
+                out: Vec::new(),
                 linear: i == LAYERS.len() - 1,
                 floor,
             });
@@ -106,89 +116,128 @@ impl Extractor {
     }
 
     pub fn reset(&mut self) {
-        self.layers.iter_mut().for_each(|l| l.past.clear());
+        self.layers.iter_mut().for_each(|l| l.past_len = 0);
     }
 
     /// The features of the 760 ms that end here, once there is that much.
     pub fn step(&mut self, chunk: &Chunk) -> Option<[f32; FEATURES]> {
-        let mut last = None;
+        let mut out = None;
         for frame in chunk {
-            let mut x = Some(frame.to_vec());
-            for layer in &mut self.layers {
-                x = x.and_then(|frame| layer.push(frame));
+            if let Some(features) = self.step_frame(frame) {
+                out = Some(features);
             }
-            last = x.or(last);
         }
-        last.and_then(|x| x.try_into().ok())
+        out
+    }
+
+    fn step_frame(&mut self, frame: &[f32; BANDS]) -> Option<[f32; FEATURES]> {
+        for i in 0..self.layers.len() {
+            let (prev, rest) = self.layers.split_at_mut(i);
+            let input: &[f32] = if i == 0 { frame } else { &prev[i - 1].out };
+            if !rest[0].push(input) {
+                return None;
+            }
+        }
+        self.layers.last()?.out.as_slice().try_into().ok()
     }
 }
 
 impl Layer {
-    fn push(&mut self, frame: Vec<f32>) -> Option<Vec<f32>> {
-        let needed = match self.step {
-            Along(..) | Square(..) => 2,
-            Pool { time: true, .. } => 1,
-            _ => 0,
-        };
-        if self.past.len() < needed {
-            self.past.push(frame);
-            return None;
+    fn push(&mut self, frame: &[f32]) -> bool {
+        let needed = self.past.len();
+        if self.past_len < needed {
+            let slot = &mut self.past[self.past_len];
+            slot.clear();
+            slot.extend_from_slice(frame);
+            self.past_len += 1;
+            return false;
         }
-        let out = match self.step {
+        match self.step {
             Across(input, output) => {
                 let bands = frame.len() / input;
-                self.convolve(bands, output, input, |tap, band| {
-                    let at = (band + tap).checked_sub(1).filter(|b| *b < bands)?;
-                    Some(&frame[at * input..][..input])
-                })
-            }
-            Along(input, output) => {
-                let frames = [&self.past[0], &self.past[1], &frame];
-                self.convolve(frame.len() / input, output, input, |tap, band| {
-                    Some(&frames[tap][band * input..][..input])
-                })
-            }
-            Square(input, output) => {
-                let frames = [&self.past[0], &self.past[1], &frame];
-                self.convolve(BANDS, output, input, |tap, band| {
-                    let at = (band + tap % 3).checked_sub(1).filter(|b| *b < BANDS)?;
-                    Some(&frames[tap / 3][at * input..][..input])
-                })
-            }
-            Pool { channels, time } => {
-                let older = if time { self.past.pop() } else { None };
-                return Some(pool(frame, older, channels));
-            }
-        };
-        if needed > 0 {
-            self.past.rotate_left(1);
-            self.past[needed - 1] = frame;
-        }
-        Some(out)
-    }
-
-    fn convolve<'a>(
-        &self,
-        bands: usize,
-        output: usize,
-        input: usize,
-        at: impl Fn(usize, usize) -> Option<&'a [f32]>,
-    ) -> Vec<f32> {
-        let mut out = vec![0.0; bands * output];
-        let per_tap = input * output;
-        for (band, sum) in out.chunks_exact_mut(output).enumerate() {
-            sum.copy_from_slice(&self.bias);
-            for (tap, weights) in self.weights.chunks_exact(per_tap).enumerate() {
-                if let Some(x) = at(tap, band) {
-                    add_products(sum, x, weights);
+                let out_len = bands * output;
+                self.out.resize(out_len, 0.0);
+                let per_tap = input * output;
+                for (band, sum) in self.out.chunks_exact_mut(output).enumerate() {
+                    sum.copy_from_slice(&self.bias);
+                    for (tap, weights) in self.weights.chunks_exact(per_tap).enumerate() {
+                        if let Some(at) = (band + tap).checked_sub(1).filter(|b| *b < bands) {
+                            add_products(sum, &frame[at * input..][..input], weights);
+                        }
+                    }
+                    if !self.linear {
+                        sum.iter_mut()
+                            .for_each(|v| *v = (if *v < 0.0 { *v * 0.2 } else { *v }).max(self.floor));
+                    }
                 }
             }
-            if !self.linear {
-                sum.iter_mut()
-                    .for_each(|v| *v = (if *v < 0.0 { *v * 0.2 } else { *v }).max(self.floor));
+            Along(input, output) => {
+                let bands = frame.len() / input;
+                let out_len = bands * output;
+                self.out.resize(out_len, 0.0);
+                let per_tap = input * output;
+                let frames = [self.past[0].as_slice(), self.past[1].as_slice(), frame];
+                for (band, sum) in self.out.chunks_exact_mut(output).enumerate() {
+                    sum.copy_from_slice(&self.bias);
+                    for (tap, weights) in self.weights.chunks_exact(per_tap).enumerate() {
+                        add_products(sum, &frames[tap][band * input..][..input], weights);
+                    }
+                    if !self.linear {
+                        sum.iter_mut()
+                            .for_each(|v| *v = (if *v < 0.0 { *v * 0.2 } else { *v }).max(self.floor));
+                    }
+                }
+            }
+            Square(input, output) => {
+                let out_len = BANDS * output;
+                self.out.resize(out_len, 0.0);
+                let per_tap = input * output;
+                let frames = [self.past[0].as_slice(), self.past[1].as_slice(), frame];
+                for (band, sum) in self.out.chunks_exact_mut(output).enumerate() {
+                    sum.copy_from_slice(&self.bias);
+                    for (tap, weights) in self.weights.chunks_exact(per_tap).enumerate() {
+                        if let Some(at) = (band + tap % 3).checked_sub(1).filter(|b| *b < BANDS) {
+                            add_products(sum, &frames[tap / 3][at * input..][..input], weights);
+                        }
+                    }
+                    if !self.linear {
+                        sum.iter_mut()
+                            .for_each(|v| *v = (if *v < 0.0 { *v * 0.2 } else { *v }).max(self.floor));
+                    }
+                }
+            }
+            Pool { channels, time } => {
+                self.out.clear();
+                if time {
+                    let older = &self.past[0];
+                    for (pair_cur, pair_old) in
+                        frame.chunks_exact(2 * channels).zip(older.chunks_exact(2 * channels))
+                    {
+                        let (a, b) = pair_cur.split_at(channels);
+                        let (c, d) = pair_old.split_at(channels);
+                        for i in 0..channels {
+                            self.out.push(a[i].max(b[i]).max(c[i]).max(d[i]));
+                        }
+                    }
+                    self.past_len = 0;
+                } else {
+                    for pair in frame.chunks_exact(2 * channels) {
+                        let (a, b) = pair.split_at(channels);
+                        for i in 0..channels {
+                            self.out.push(a[i].max(b[i]));
+                        }
+                    }
+                }
+                return true;
             }
         }
-        out
+        if needed > 0 {
+            self.past.rotate_left(1);
+            let slot = &mut self.past[needed - 1];
+            slot.clear();
+            slot.extend_from_slice(frame);
+        }
+        true
     }
 }
 
@@ -224,16 +273,4 @@ fn fused(a: f32, b: f32, c: f32) -> f32 {
     } else {
         a * b + c
     }
-}
-
-fn pool(mut frame: Vec<f32>, older: Option<Vec<f32>>, channels: usize) -> Vec<f32> {
-    if let Some(older) = older {
-        frame.iter_mut().zip(older).for_each(|(a, b)| *a = a.max(b));
-    }
-    let mut out = Vec::with_capacity(frame.len() / 2);
-    for pair in frame.chunks_exact(2 * channels) {
-        let (a, b) = pair.split_at(channels);
-        out.extend(a.iter().zip(b).map(|(a, b)| a.max(*b)));
-    }
-    out
 }

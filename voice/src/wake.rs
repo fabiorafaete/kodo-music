@@ -14,6 +14,8 @@ pub struct Classifier {
     scale: Vec<f32>,
     layers: [Dense; 3],
     recent: VecDeque<[f32; FEATURES]>,
+    buf_a: Vec<f32>,
+    buf_b: Vec<f32>,
 }
 
 struct Dense {
@@ -29,10 +31,10 @@ impl Dense {
         })
     }
 
-    fn apply(&self, x: &[f32]) -> Vec<f32> {
-        let mut out = self.bias.clone();
-        add_products(&mut out, x, &self.weights);
-        out
+    fn apply_into(&self, x: &[f32], out: &mut Vec<f32>) {
+        out.clear();
+        out.extend_from_slice(&self.bias);
+        add_products(out, x, &self.weights);
     }
 }
 
@@ -48,6 +50,8 @@ impl Classifier {
                 Dense::read(from, HIDDEN, 1)?,
             ],
             recent: VecDeque::with_capacity(STEPS),
+            buf_a: Vec::with_capacity(STEPS * FEATURES),
+            buf_b: Vec::with_capacity(HIDDEN),
         })
     }
 
@@ -68,13 +72,15 @@ impl Classifier {
         if self.recent.len() < STEPS {
             return 0.0;
         }
-        let mut x: Vec<f32> = self.recent.iter().flatten().copied().collect();
-        for (i, layer) in self.layers.iter().enumerate() {
-            x = layer.apply(&x);
-            if i + 1 < self.layers.len() {
-                x.iter_mut().for_each(|v| *v = v.max(0.0));
-            }
+        self.buf_a.clear();
+        for frame in &self.recent {
+            self.buf_a.extend_from_slice(frame);
         }
-        1.0 / (1.0 + (-x[0]).exp())
+        self.layers[0].apply_into(&self.buf_a, &mut self.buf_b);
+        self.buf_b.iter_mut().for_each(|v| *v = v.max(0.0));
+        self.layers[1].apply_into(&self.buf_b, &mut self.buf_a);
+        self.buf_a.iter_mut().for_each(|v| *v = v.max(0.0));
+        self.layers[2].apply_into(&self.buf_a, &mut self.buf_b);
+        1.0 / (1.0 + (-self.buf_b[0]).exp())
     }
 }
