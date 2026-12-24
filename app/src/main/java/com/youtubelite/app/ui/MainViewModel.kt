@@ -110,7 +110,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun search(rawQuery: String) {
         val query = rawQuery.trim()
-        val tab = if (_state.value.tab == AppTab.PLAYLISTS) AppTab.PLAYLISTS else AppTab.MUSIC
+        val tab = _state.value.tab.takeIf { it == AppTab.PLAYLISTS || it == AppTab.LIVE } ?: AppTab.MUSIC
         if (query.isEmpty() && tab == AppTab.MUSIC) {
             _state.update { it.copy(statusText = InterfaceText.TYPE_A_SONG) }
             return
@@ -158,6 +158,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     showEmpty(InterfaceText.CONNECT_FOR_PLAYLISTS)
                 }
             AppTab.DOWNLOADED -> load(Pager(ListSource(ListSource.Kind.DOWNLOADED)), ::showDownloadedStatus)
+            AppTab.LIVE -> load(Pager(ListSource(ListSource.Kind.LIVE, query)), ::showLiveStatus)
         }
     }
 
@@ -205,6 +206,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun showPageStatus(page: SearchPage) =
         say(if (page.items.isEmpty()) InterfaceText.NOTHING_FOUND else InterfaceText.items(page.items.size))
+
+    private fun showLiveStatus(page: SearchPage) =
+        say(if (page.items.isEmpty()) InterfaceText.NOTHING_LIVE else InterfaceText.liveNow(page.items.size))
 
     private fun showDownloadedStatus(page: SearchPage) = say(
         if (page.items.isEmpty()) InterfaceText.NOTHING_DOWNLOADED
@@ -270,7 +274,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             return
         }
         if (!item.isPlayable) return
-        val tracks = list.filter { it.isPlayable }
+        val tracks = list.filter { it.isPlayable && it.live == item.live }
         player.play(tracks, tracks.indexOf(item), pager.source, pager.nextCursor)
     }
 
@@ -358,7 +362,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private companion object {
         val SEARCHES = setOf(
-            ListSource.Kind.SEARCH, ListSource.Kind.SEARCH_ALL, ListSource.Kind.MUSIC_SEARCH
+            ListSource.Kind.SEARCH, ListSource.Kind.SEARCH_ALL, ListSource.Kind.MUSIC_SEARCH, ListSource.Kind.LIVE
         )
     }
 }

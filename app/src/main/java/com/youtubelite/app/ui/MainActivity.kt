@@ -253,7 +253,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun submitSearch() {
         val query = binding.etSearch.text.toString()
-        if (query.isBlank() && vm.state.value.tab != AppTab.PLAYLISTS) {
+        if (query.isBlank() && vm.state.value.tab !in setOf(AppTab.PLAYLISTS, AppTab.LIVE)) {
             vm.search(query) // only says that something must be typed
             binding.etSearch.requestFocus()
             return

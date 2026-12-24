@@ -29,9 +29,9 @@
         <item name="android:textColor">@color/tab_text</item>
         <item name="backgroundTint">@color/tab_background</item>
         <item name="android:minWidth">48dp</item>
-        <item name="android:paddingStart">7dp</item>
-        <item name="android:paddingEnd">7dp</item>
-        <item name="android:textSize">13sp</item>
+        <item name="android:paddingStart">4dp</item>
+        <item name="android:paddingEnd">4dp</item>
+        <item name="android:textSize">12sp</item>
         <item name="android:letterSpacing">0</item>
     </style>
 

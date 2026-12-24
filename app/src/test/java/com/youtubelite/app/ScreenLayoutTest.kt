@@ -78,13 +78,16 @@ class ScreenLayoutTest : ScreenTestBase() {
         shot(a, "downloaded-songs")
     }
 
-    /** Baixadas is the last tab: it was once hidden beyond the edge, waiting for a scroll. */
+    /** The last tab was once hidden beyond the edge, waiting for a scroll. */
     @Test @Config(qualifiers = "w360dp-h760dp-xxhdpi")
     fun everyTabIsOnTheScreen() {
         val a = open { it }
-        val tabs = listOf(R.id.btnTabHome, R.id.btnTabMusic, R.id.btnTabLiked, R.id.btnTabPlaylists, R.id.btnTabDownloaded)
+        val tabs = listOf(R.id.btnTabHome, R.id.btnTabMusic, R.id.btnTabLiked, R.id.btnTabPlaylists, R.id.btnTabDownloaded,
+            R.id.btnTabLive)
             .map { a.findViewById<View>(it) }
         val row = a.findViewById<View>(R.id.rowTabs)
+        shot(a, "tabs")
+        checkTargets(row)
         tabs.forEach { assertTrue(it.isShown && it.width > 0 && it.left >= 0 && it.right <= row.width) }
         assertEquals("one row on an ordinary phone", 1, tabs.map { it.top }.distinct().size)
     }

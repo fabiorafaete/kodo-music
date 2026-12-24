@@ -114,9 +114,9 @@
         <androidx.constraintlayout.helper.widget.Flow
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            app:constraint_referenced_ids="btnTabHome,btnTabMusic,btnTabLiked,btnTabPlaylists,btnTabDownloaded"
+            app:constraint_referenced_ids="btnTabHome,btnTabMusic,btnTabLiked,btnTabPlaylists,btnTabDownloaded,btnTabLive"
             app:flow_horizontalBias="0"
-            app:flow_horizontalGap="4dp"
+            app:flow_horizontalGap="2dp"
             app:flow_horizontalStyle="packed"
             app:flow_verticalGap="4dp"
             app:flow_wrapMode="chain"
@@ -158,6 +158,13 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/tab_downloaded" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnTabLive"
+            style="@style/Button.Tab"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/tab_live" />
     </androidx.constraintlayout.widget.ConstraintLayout>
 
     <HorizontalScrollView

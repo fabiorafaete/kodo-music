@@ -7,8 +7,13 @@ The notes that the app shows, in Portuguese, are in [release-notes/pt-BR](releas
 
 ## [Unreleased]
 
+### Added
+
+- "Ao vivo" tab with what YouTube is broadcasting now. The search finds broadcasts while this tab is open.
+
 ### Changed
 
+- Live broadcasts no longer appear among the songs of the home list and of the searches.
 - Live broadcasts cannot be selected or downloaded and are not kept as the last queue.
 
 ### Fixed
