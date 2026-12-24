@@ -34,9 +34,9 @@ import com.youtubelite.app.update.UpdateState
 import org.robolectric.shadows.ShadowDialog
 import com.youtubelite.app.ui.AppTab
 import com.youtubelite.app.ui.GesturePad
-import com.youtubelite.app.ui.NowPlaying
+import com.youtubelite.app.player.NowPlaying
 import com.youtubelite.app.ui.SettingsActivity
-import com.youtubelite.app.ui.Timeline
+import com.youtubelite.app.player.Timeline
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull

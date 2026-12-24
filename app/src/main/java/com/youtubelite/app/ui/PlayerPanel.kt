@@ -13,6 +13,8 @@ import androidx.core.view.isVisible
 import coil.load
 import com.youtubelite.app.R
 import com.youtubelite.app.databinding.ActivityMainBinding
+import com.youtubelite.app.player.NowPlaying
+import com.youtubelite.app.player.Timeline
 import com.youtubelite.app.text.SpokenTime
 import kotlin.math.abs
 

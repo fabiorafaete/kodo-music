@@ -14,7 +14,7 @@ import com.youtubelite.app.ui.MainActivity
 import com.youtubelite.app.ui.MainUiState
 import com.youtubelite.app.ui.MainViewModel
 import com.youtubelite.app.ui.AppTab
-import com.youtubelite.app.ui.NowPlaying
+import com.youtubelite.app.player.NowPlaying
 import androidx.lifecycle.ViewModelProvider
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertTrue

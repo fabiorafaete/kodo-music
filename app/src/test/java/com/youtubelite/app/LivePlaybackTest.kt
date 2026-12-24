@@ -21,7 +21,7 @@ import com.youtubelite.app.player.StreamUnavailableException
 import com.youtubelite.app.player.TrackMediaItems
 import com.youtubelite.app.player.createMusicPlayer
 import com.youtubelite.app.text.InterfaceText
-import com.youtubelite.app.ui.playbackReason
+import com.youtubelite.app.player.playbackReason
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals

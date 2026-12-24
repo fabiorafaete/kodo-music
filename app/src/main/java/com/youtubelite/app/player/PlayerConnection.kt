@@ -1,4 +1,4 @@
-package com.youtubelite.app.ui
+package com.youtubelite.app.player
 
 import android.content.ComponentName
 import android.content.Context
@@ -12,9 +12,6 @@ import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
 import com.youtubelite.app.data.ListSource
 import com.youtubelite.app.data.TrackItem
-import com.youtubelite.app.player.PlaybackService
-import com.youtubelite.app.player.TrackDuration
-import com.youtubelite.app.player.TrackMediaItems
 import com.youtubelite.app.text.InterfaceText
 
 data class NowPlaying(
