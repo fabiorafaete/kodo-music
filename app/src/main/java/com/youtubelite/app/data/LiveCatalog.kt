@@ -22,10 +22,12 @@ class LiveCatalog(private val bridge: BridgePort) {
 
     /** Without a query, the broadcasts of the person come first and each page brings another subject. */
     fun search(query: String, cursor: String = ""): SearchPage {
-        if (query.isNotBlank()) return about(query, cursor)
+        if (query.isNotBlank()) return about(query, query, cursor)
         val subjects = InterfaceText.LIVE_SUBJECTS
         val at = (cursor.toIntOrNull() ?: 0).coerceIn(subjects.indices)
-        val page = if (at == 0) withThoseOfThePerson { about(subjects[0], "") } else about(subjects[at], "")
+        val (broadcasts, stations) = subjects[at]
+        val load = { about(broadcasts, stations, "") }
+        val page = if (at == 0) withThoseOfThePerson(load) else load()
         val more = page.ok && at < subjects.lastIndex
         return page.copy(hasMore = more, nextCursor = if (more) "${at + 1}" else "")
     }
@@ -39,12 +41,12 @@ class LiveCatalog(private val bridge: BridgePort) {
         return if (kept.isEmpty()) page else page.copy(ok = true, items = (kept + page.items).distinctBy { it.id })
     }
 
-    private fun about(query: String, cursor: String): SearchPage {
-        fun ask(feed: String) = FeedParser.parseFeedPage(bridge.ytFeedQuery(feed, query, cursor))
+    private fun about(query: String, ofArtists: String, cursor: String): SearchPage {
+        fun ask(feed: String, query: String) = FeedParser.parseFeedPage(bridge.ytFeedQuery(feed, query, cursor))
             .let { page -> page.copy(items = page.items.filter { it.live && it.hasVideoId }) }
-        if (cursor.isNotBlank()) return ask("live_search")
-        val stations = later { ask("music_search_videos") }
-        val broadcasts = ask("live_search")
+        if (cursor.isNotBlank()) return ask("live_search", query)
+        val stations = later { ask("music_search_videos", ofArtists) }
+        val broadcasts = ask("live_search", query)
         val ofMusic = stations.whenReady()?.items.orEmpty()
         if (!broadcasts.ok && ofMusic.isEmpty()) return broadcasts
         return broadcasts.copy(ok = true, items = (ofMusic + broadcasts.items).distinctBy { it.id })

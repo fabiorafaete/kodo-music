@@ -34,11 +34,24 @@ object InterfaceText {
     const val EMPTY_PLAYLIST = "Playlist vazia ou indisponível"
     const val DISCONNECTED = "Desconectado"
 
-    /** What each page of the "Ao vivo" tab looks for before the person searches. */
-    val LIVE_SUBJECTS = listOf(
-        "estação sertanejo ao vivo", "rádio música ao vivo 24 horas", "show ao vivo agora", "forró piseiro ao vivo",
-        "pagode samba ao vivo", "louvor gospel ao vivo", "rock ao vivo 24/7", "pop hits live radio", "mpb ao vivo",
-        "funk rap ao vivo", "eletrônica house live radio", "lofi hip hop radio", "jazz live radio"
+    /**
+     * What each page of the "Ao vivo" tab looks for before the person searches: first in YouTube, then in YouTube Music.
+     * The filter of YouTube finds nothing with long sentences, and the stations of artists need the word "estação".
+     */
+    val LIVE_SUBJECTS: List<Pair<String, String>> = listOf(
+        "sertanejo 24h" to "estação sertanejo ao vivo",
+        "rádio música ao vivo 24 horas" to "rádio música ao vivo 24 horas",
+        "show ao vivo agora" to "show ao vivo agora",
+        "forró 24h" to "estação forró ao vivo",
+        "rádio pagode 24h" to "rádio pagode 24h",
+        "louvor gospel ao vivo" to "louvor gospel ao vivo",
+        "rock ao vivo 24/7" to "rock ao vivo 24/7",
+        "pop hits live radio" to "pop hits live radio",
+        "mpb ao vivo" to "estação mpb ao vivo",
+        "funk rap ao vivo" to "estação funk ao vivo",
+        "eletrônica house live radio" to "eletrônica house live radio",
+        "lofi hip hop radio" to "lofi hip hop radio",
+        "jazz live radio" to "jazz live radio"
     )
     const val NOTHING_LIVE = "Nenhuma transmissão ao vivo encontrada agora"
     /** The reasons that say what the person can do. The others are technical. */

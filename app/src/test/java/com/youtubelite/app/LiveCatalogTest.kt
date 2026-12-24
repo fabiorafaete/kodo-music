@@ -71,7 +71,9 @@ class LiveCatalogTest {
         assertEquals("1", load(ListSource.Kind.LIVE, "").nextCursor)
         bridge.asked.clear()
         assertEquals("2", load(ListSource.Kind.LIVE, "", "1").nextCursor)
-        assertTrue("live_search|${subjects[1]}|" in bridge.asked)
+        assertEquals(
+            setOf("live_search|${subjects[1].first}|", "music_search_videos|${subjects[1].second}|"), bridge.asked.toSet()
+        )
         val last = load(ListSource.Kind.LIVE, "", "${subjects.lastIndex}")
         assertTrue(last.ok && !last.hasMore && last.nextCursor.isEmpty())
     }
