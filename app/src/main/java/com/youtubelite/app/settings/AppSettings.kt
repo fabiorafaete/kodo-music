@@ -3,18 +3,20 @@ package com.youtubelite.app.settings
 import android.content.SharedPreferences
 import android.net.Uri
 import android.os.Build
+import com.youtubelite.app.BuildConfig
+import com.youtubelite.app.update.UpdateChannel
 
 enum class AudioQuality { BALANCED, ECONOMY, MAXIMUM }
 
-/** Como trocar de faixa por gesto. Botões e ações do leitor de tela funcionam em todos os modos. */
+/** How to change tracks by gesture. Buttons and screen reader actions work in every mode. */
 enum class GestureMode { SYSTEM, PLAYER, VOLUME }
 
-/** O que a biblioteca nativa instalada sabe fazer. Mude aqui quando ela ganhar a função. */
+/** What the installed native library can do. Change it here when the library gains the feature. */
 object NativeFeatures {
-    /** A biblioteca devolve um único áudio (AAC de ~128 kbps); ainda não aceita escolher outro. */
+    /** The library returns a single audio (AAC, ~128 kbps); it cannot choose another one yet. */
     const val QUALITY_SELECTION = false
 
-    /** Feeds `music_search` e `music_browse`. */
+    /** Feeds `music_search` and `music_browse`. */
     const val YOUTUBE_MUSIC_SEARCH = true
 }
 
@@ -42,7 +44,24 @@ class AppSettings(
         get() = enum(KEY_GESTURES, defaultGestureMode(manufacturer))
         set(value) = prefs.edit().putString(KEY_GESTURES, value.name).apply()
 
-    /** Pasta escolhida pela pessoa; nulo = Music/Music Lite. */
+    /** Adjusts the sound for Bluetooth speakers and TVs. Off = always as recorded. */
+    var speakerSound: Boolean
+        get() = prefs.getBoolean(KEY_SPEAKER_SOUND, true)
+        set(value) = prefs.edit().putBoolean(KEY_SPEAKER_SOUND, value).apply()
+
+    var updateChannel: UpdateChannel
+        get() = enum("update_channel", UpdateChannel.defaultFor(BuildConfig.VERSION_NAME))
+        set(value) = prefs.edit().putString("update_channel", value.name).apply()
+
+    var skippedVersion: String
+        get() = prefs.getString("skipped_version", "").orEmpty()
+        set(value) = prefs.edit().putString("skipped_version", value).apply()
+
+    var lastUpdateCheckMs: Long
+        get() = prefs.getLong("last_update_check", 0L)
+        set(value) = prefs.edit().putLong("last_update_check", value).apply()
+
+    /** Folder chosen by the person; null = Music/Music Lite. */
     var downloadFolder: Uri?
         get() = prefs.getString("folder", null)?.let(Uri::parse)
         set(value) = prefs.edit().putString("folder", value?.toString()).apply()
@@ -58,8 +77,9 @@ class AppSettings(
 
     companion object {
         const val KEY_GESTURES = "gestures"
+        const val KEY_SPEAKER_SOUND = "speaker_sound"
 
-        /** Nestas marcas o gesto de dois dedos não chega inteiro ao app com o leitor de tela ligado. */
+        /** On these brands the two-finger gesture does not reach the app whole with a screen reader on. */
         fun defaultGestureMode(manufacturer: String): GestureMode =
             if (manufacturer.lowercase() in setOf("realme", "oppo")) GestureMode.PLAYER else GestureMode.SYSTEM
     }

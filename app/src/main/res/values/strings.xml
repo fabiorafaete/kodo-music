@@ -13,6 +13,7 @@
     <string name="tab_music">Músicas</string>
     <string name="tab_liked">Curtidas</string>
     <string name="tab_playlists">Playlists</string>
+    <string name="tab_downloaded">Baixadas</string>
     <string name="create_playlist_btn">Nova playlist</string>
     <string name="select_mode_btn">Selecionar</string>
     <string name="select_cancel_btn">Cancelar seleção</string>
@@ -65,7 +66,7 @@
     <string name="connect_loading">Carregando a página de login</string>
     <string name="connect_failed">Não foi possível abrir a página. Verifique a internet.</string>
     <string name="retry">Tentar de novo</string>
-    <!-- Tipos de resultado -->
+    <!-- Kinds of result -->
     <string name="kind_music">Música</string>
     <string name="kind_playlist">Playlist</string>
     <string name="kind_album">Álbum</string>
@@ -77,12 +78,12 @@
     <string name="filter_youtube_music">YouTube Music</string>
     <string name="selected_state">Selecionada</string>
     <string name="not_selected_state">Não selecionada</string>
-    <!-- Tela da playlist -->
+    <!-- Playlist screen -->
     <string name="back">Voltar</string>
     <string name="play_all">Tocar todas</string>
     <string name="download_all">Baixar todas</string>
     <string name="select_all">Selecionar todas</string>
-    <!-- Ações no menu do leitor de tela -->
+    <!-- Actions in the screen reader menu -->
     <string name="a11y_next_song">Próxima música</string>
     <string name="a11y_previous_song">Música anterior</string>
     <string name="gesture_pad">Área de gestos</string>
@@ -105,7 +106,7 @@
     <string name="remove_all_pending">Remover todas</string>
     <string name="remove_download">Remover</string>
     <string name="paused_item">parada</string>
-    <!-- Configurações -->
+    <!-- Settings -->
     <string name="settings">Configurações</string>
     <string name="settings_gestures">Gestos</string>
     <string name="gesture_system">Gesto do sistema</string>
@@ -130,6 +131,30 @@
     <string name="folder_unavailable">Este celular não tem um seletor de pastas</string>
     <string name="settings_search">Busca</string>
     <string name="show_youtube_music">Mostrar o filtro YouTube Music</string>
+    <string name="settings_sound">Som</string>
+    <string name="speaker_sound">Ajustar o som para caixas e TV</string>
+    <string name="speaker_sound_help">Em caixa Bluetooth, TV ou cabo, reforça um pouco os graves e os agudos e evita distorção no volume alto. No alto-falante do celular nada muda.</string>
+    <!-- App update -->
+    <string name="settings_updates">Atualizações</string>
+    <string name="app_version">Versão instalada: %1$s</string>
+    <string name="update_check">Verificar atualizações</string>
+    <string name="update_channel">Canal de atualização</string>
+    <string name="channel_stable">Estável</string>
+    <string name="channel_alpha">Testes: recebe as novidades antes, com possíveis erros</string>
+    <string name="update_title">Atualização do Music Lite</string>
+    <string name="update_available">Atualização disponível</string>
+    <string name="update_versions">Versão nova: %1$s. A sua: %2$s.</string>
+    <string name="update_alpha_warning">É uma versão de testes e pode ter erros.</string>
+    <string name="update_no_notes">As notas desta versão não foram publicadas.</string>
+    <string name="update_install">Baixar e instalar</string>
+    <string name="update_later">Agora não</string>
+    <string name="update_skip">Pular esta versão</string>
+    <string name="update_progress">Progresso da atualização</string>
+    <string name="update_permission_title">Permitir atualizações</string>
+    <string name="update_permission_text">O Android pede sua permissão para o Music Lite instalar as próprias atualizações. Na próxima tela, ative a permissão e volte.</string>
+    <string name="update_permission_open">Abrir permissão</string>
+    <string name="updated_title">Music Lite atualizado para %1$s</string>
+    <string name="updated_text">Toque para abrir</string>
     <plurals name="seconds">
         <item quantity="one">%d segundo</item>
         <item quantity="other">%d segundos</item>

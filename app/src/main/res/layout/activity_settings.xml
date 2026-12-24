@@ -75,6 +75,19 @@
 
             <TextView
                 style="@style/SettingsHeading"
+                android:text="@string/settings_sound" />
+
+            <com.google.android.material.materialswitch.MaterialSwitch
+                android:id="@+id/swSpeakerSound"
+                style="@style/SettingsOption"
+                android:text="@string/speaker_sound" />
+
+            <TextView
+                style="@style/SettingsHelp"
+                android:text="@string/speaker_sound_help" />
+
+            <TextView
+                style="@style/SettingsHeading"
                 android:text="@string/settings_quality" />
 
             <RadioGroup
@@ -172,6 +185,39 @@
                 android:id="@+id/swYouTubeMusic"
                 style="@style/SettingsOption"
                 android:text="@string/show_youtube_music" />
+
+            <TextView
+                style="@style/SettingsHeading"
+                android:text="@string/settings_updates" />
+
+            <TextView
+                android:id="@+id/tvVersion"
+                style="@style/SettingsHelp" />
+
+            <RadioGroup
+                android:id="@+id/groupChannel"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:contentDescription="@string/update_channel">
+
+                <RadioButton
+                    android:id="@+id/rbChannelStable"
+                    style="@style/SettingsOption"
+                    android:text="@string/channel_stable" />
+
+                <RadioButton
+                    android:id="@+id/rbChannelAlpha"
+                    style="@style/SettingsOption"
+                    android:text="@string/channel_alpha" />
+            </RadioGroup>
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnCheckUpdate"
+                style="@style/Button.Tonal"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="@string/update_check" />
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 </androidx.constraintlayout.widget.ConstraintLayout>

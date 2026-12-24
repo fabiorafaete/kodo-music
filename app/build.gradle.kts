@@ -5,10 +5,17 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
-// Chave de assinatura: fica fora do código. Sem o arquivo (no GitHub, por exemplo), o APK sai sem assinar.
+// Signing key: kept outside the code. Without it the APK is built unsigned.
 val signing = Properties().apply {
     rootProject.file("keystore.properties").takeIf { it.exists() }?.inputStream()?.use(::load)
 }
+
+// 1.4.0 -> 1040099 and 1.4.0-alpha.1 -> 1040001: a final version always replaces its test versions.
+val appVersion = property("appVersion").toString()
+val appVersionCode = Regex("""(\d+)\.(\d{1,2})\.(\d{1,2})(?:-alpha\.(\d{1,2}))?""").matchEntire(appVersion)
+    ?.groupValues?.drop(1)?.map { it.toIntOrNull() }
+    ?.let { (major, minor, patch, alpha) -> major!! * 1_000_000 + minor!! * 10_000 + patch!! * 100 + (alpha ?: 99) }
+    ?: error("appVersion is \"$appVersion\": use 1.4.0 or 1.4.0-alpha.1")
 
 android {
     namespace = "com.youtubelite.app"
@@ -18,8 +25,12 @@ android {
         applicationId = "com.youtubelite.app"
         minSdk = 30 // Android 11
         targetSdk = 36 // Android 16
-        versionCode = 4
-        versionName = "1.3.0"
+        versionCode = appVersionCode
+        versionName = appVersion
+
+        // Where the app looks for updates. On GitHub Actions, the repository that is building it.
+        val repository = System.getenv("GITHUB_REPOSITORY") ?: property("updateRepository").toString()
+        buildConfigField("String", "UPDATE_REPOSITORY", "\"$repository\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -65,6 +76,7 @@ android {
 
     buildFeatures {
         viewBinding = true
+        buildConfig = true
     }
 
     testOptions {
@@ -94,7 +106,7 @@ dependencies {
     implementation("androidx.media3:media3-exoplayer-hls:$media3Version")
     implementation("androidx.media3:media3-session:$media3Version")
 
-    // Capas das músicas
+    // Cover art
     implementation("io.coil-kt:coil:2.7.0")
 
     // Unit tests
