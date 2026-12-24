@@ -143,6 +143,23 @@ class ScreenTest : ScreenTestBase() {
     }
 
     @Test
+    fun topShowsTheNameOfTheAccount() {
+        val a = open { it.copy(connected = true, accountName = "Maria Aparecida de Albuquerque Cavalcanti") }
+        val button = a.findViewById<TextView>(R.id.btnConnect)
+        assertEquals("Maria Aparecida de Albuquerque Cavalcanti", button.text.toString())
+        assertEquals("Conta conectada: Maria Aparecida de Albuquerque Cavalcanti. Toque para desconectar",
+            button.contentDescription.toString())
+        assertTrue("a long name keeps one row and leaves the title", button.lineCount == 1 &&
+            button.left >= a.findViewById<View>(R.id.tvAppTitle).let { it.left + (it as TextView).layout.getLineWidth(0) })
+        checkTargets(a.findViewById(R.id.rootContainer))
+        shot(a, "account")
+        set(a) { it.copy(accountName = "") }
+        assertEquals("Conectado", button.text.toString())
+        set(a) { it.copy(connected = false) }
+        assertEquals("Conectar" to "Conectar conta", button.text.toString() to button.contentDescription.toString())
+    }
+
+    @Test
     fun downloadedTabListsPlaylistsAndOpensWithoutNetwork() {
         val a = open { it }
         // The simulator gives the view models the application of the first test, not of this one.

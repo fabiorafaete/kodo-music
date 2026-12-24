@@ -16,11 +16,26 @@ class SessionManager(
     private val repo: MediaRepository,
     private val store: SessionStore,
     private val renewer: CookieRenewer,
+    private val accounts: AccountNames,
     private val clock: () -> Long = System::currentTimeMillis
 ) {
     private val renewLock = Mutex()
 
     val isConnected: Boolean get() = repo.getSessionStatus().connected
+
+    /** The last known name; empty if there is none. */
+    val accountName: String get() = store.accountName
+
+    /** Asks for the name again. A failure keeps the known one. */
+    fun refreshAccountName(): String {
+        val cookies = store.load()
+        if (cookies.isBlank()) return ""
+        val name = accounts.nameOf(cookies)
+        // Check again: the person may have changed the account while waiting.
+        val sameAccount = CookieCodec.accountKey(store.load()) == CookieCodec.accountKey(cookies)
+        if (name.isNotBlank() && sameAccount) store.accountName = name
+        return store.accountName
+    }
 
     fun restore() {
         val saved = store.load()
@@ -31,6 +46,7 @@ class SessionManager(
     fun connect(cookies: String): Boolean {
         if (!CookieCodec.hasLogin(cookies)) return false
         repo.clearCookies()
+        store.accountName = "" // it may be another account
         apply(cookies)
         return true
     }

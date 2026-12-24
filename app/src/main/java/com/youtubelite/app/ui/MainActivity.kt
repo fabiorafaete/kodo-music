@@ -264,7 +264,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun confirmDisconnect() {
         MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.app_name)
+            .setTitle(vm.state.value.accountName.ifBlank { getString(R.string.app_name) })
             .setMessage(R.string.disconnect_question)
             .setPositiveButton(R.string.disconnect_confirm) { _, _ -> vm.disconnect() }
             .setNegativeButton(R.string.cancel, null)
@@ -296,12 +296,14 @@ class MainActivity : AppCompatActivity() {
 
     private fun renderSession(s: MainUiState) {
         val (label, description) = when {
-            s.sessionExpired -> R.string.reconnect_btn to R.string.reconnect_desc
-            s.connected -> R.string.connected_btn to R.string.connected_desc
-            else -> R.string.connect_btn to R.string.connect_title
+            s.sessionExpired -> getString(R.string.reconnect_btn) to getString(R.string.reconnect_desc)
+            s.connected && s.accountName.isNotBlank() ->
+                s.accountName to getString(R.string.connected_as_desc, s.accountName)
+            s.connected -> getString(R.string.connected_btn) to getString(R.string.connected_desc)
+            else -> getString(R.string.connect_btn) to getString(R.string.connect_title)
         }
-        binding.btnConnect.setTextIfChanged(getString(label))
-        binding.btnConnect.contentDescription = getString(description)
+        binding.btnConnect.setTextIfChanged(label)
+        binding.btnConnect.contentDescription = description
     }
 
     private fun toast(message: String) = Toast.makeText(this, message, Toast.LENGTH_SHORT).show()

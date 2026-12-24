@@ -17,6 +17,8 @@ enum class SearchFilter(val kind: ListSource.Kind) {
 
 data class MainUiState(
     val connected: Boolean = false,
+    /** Empty until YouTube tells it. */
+    val accountName: String = "",
     /** There is a saved account, but the server no longer accepts it. */
     val sessionExpired: Boolean = false,
     val tab: AppTab = AppTab.HOME,

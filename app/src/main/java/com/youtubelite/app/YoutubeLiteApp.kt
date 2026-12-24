@@ -3,6 +3,7 @@ package com.youtubelite.app
 import android.app.Application
 import android.content.Context
 import android.webkit.CookieManager
+import com.youtubelite.app.data.AccountReader
 import com.youtubelite.app.data.CookieStorage
 import com.youtubelite.app.data.ListSource
 import com.youtubelite.app.data.MediaRepository
@@ -45,7 +46,7 @@ class YoutubeLiteApp : Application() {
     private val native = NativeGateway()
     val repo = MediaRepository(native)
     val settings by lazy { AppSettings(getSharedPreferences("settings", MODE_PRIVATE)) }
-    val session by lazy { SessionManager(repo, CookieStorage(this), WebViewCookieRenewer(this)) }
+    val session by lazy { SessionManager(repo, CookieStorage(this), WebViewCookieRenewer(this), AccountReader()) }
     val library by lazy {
         val files = PhoneFiles(this)
         DownloadLibrary(File(filesDir, "library.json"), files::exists, files::downloadedByOlderVersions)

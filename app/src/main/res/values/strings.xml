@@ -5,6 +5,7 @@
     <string name="connected_btn">Conectado</string>
     <string name="reconnect_btn">Reconectar</string>
     <string name="connected_desc">Conta conectada. Toque para desconectar</string>
+    <string name="connected_as_desc">Conta conectada: %1$s. Toque para desconectar</string>
     <string name="reconnect_desc">A sessão venceu. Toque para conectar de novo</string>
     <string name="connect_title">Conectar conta</string>
     <string name="search_hint">Buscar música ou playlist</string>

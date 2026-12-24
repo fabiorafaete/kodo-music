@@ -20,7 +20,8 @@ private const val LOGIN = "SAPISID=a1; SID=s1; SIDCC=c1"
 private class MemoryStore(var cookies: String = "") : SessionStore {
     override fun save(cookies: String) { this.cookies = cookies }
     override fun load() = cookies
-    override fun clear() { cookies = ""; lastRenewalMs = 0 }
+    override fun clear() { cookies = ""; lastRenewalMs = 0; accountName = "" }
+    override var accountName = ""
     override var lastRenewalMs = 0L
 }
 
@@ -52,7 +53,23 @@ class SessionTest {
         renewals++
         delay(10)
         fresh
-    }, { now++ })
+    }, { askedName(it) }, { now++ })
+    private var askedName: (String) -> String = { "" }
+
+    @Test
+    fun accountNameIsKeptAndLeavesWithTheAccount() {
+        assertEquals("not connected", "", session.refreshAccountName())
+        session.connect(LOGIN)
+        askedName = { "Ana Lima" }
+        assertEquals("Ana Lima", session.refreshAccountName())
+        askedName = { "" } // no network
+        assertEquals("Ana Lima", session.refreshAccountName())
+        session.connect("SAPISID=a2; SID=s2")
+        assertEquals("another account", "", session.accountName)
+        askedName = { session.disconnect(); "Ana Lima" }
+        assertEquals("disconnected while asking", "", session.refreshAccountName())
+        assertEquals("", session.accountName)
+    }
 
     @Test
     fun sessionComesBackAfterRestart() {

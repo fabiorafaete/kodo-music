@@ -21,6 +21,10 @@ object CookieCodec {
 
     fun hasLogin(header: String): Boolean = hasLogin(parseHeader(header))
 
+    /** Stays the same while the account is the same; the other cookies change all the time. */
+    fun accountKey(header: String): String =
+        parseHeader(header).let { it["SAPISID"] ?: it["__Secure-3PAPISID"].orEmpty() }
+
     private fun parse(parts: List<String>, separator: Char): Map<String, String> = buildMap {
         for (part in parts) {
             val at = part.indexOf(separator)

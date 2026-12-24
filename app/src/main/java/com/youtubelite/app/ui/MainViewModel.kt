@@ -69,8 +69,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun refreshSession() {
         viewModelScope.launch {
             val connected = withContext(Dispatchers.IO) { session.isConnected }
-            _state.update { it.copy(connected = connected, sessionExpired = false) }
+            _state.update { it.copy(connected = connected, accountName = session.accountName, sessionExpired = false) }
             if (!connected) return@launch
+            launch {
+                val name = withContext(Dispatchers.IO) { session.refreshAccountName() }
+                _state.update { if (it.connected) it.copy(accountName = name) else it }
+            }
             val playlists = withContext(Dispatchers.IO) { repo.loadUserPlaylists() }
             _state.update { it.copy(userPlaylists = playlists) }
         }
@@ -88,6 +92,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _state.update {
             it.copy(
                 connected = false,
+                accountName = "",
                 sessionExpired = false,
                 userPlaylists = emptyList(),
                 statusText = InterfaceText.DISCONNECTED

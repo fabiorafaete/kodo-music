@@ -22,6 +22,7 @@ First public version. Before it, the app was called Music Lite and had private v
 - Downloads that resume, retry and continue in the background, and a choice of folder.
 - Settings for gestures, simultaneous downloads and Wi-Fi only.
 - Gesture area for phones that do not deliver the two-finger gesture.
+- The name of the connected account at the top of the screen.
 
 ### Changed
 
