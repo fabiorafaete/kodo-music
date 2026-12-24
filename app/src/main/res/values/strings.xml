@@ -109,6 +109,7 @@
     <string name="remove_from_phone">Remover do celular</string>
     <string name="remove_from_phone_question">Remover do celular?</string>
     <string name="rename_playlist">Renomear playlist</string>
+    <string name="clear_name">Limpar o nome</string>
     <string name="rename">Renomear</string>
     <string name="paused_item">parada</string>
     <!-- Settings -->

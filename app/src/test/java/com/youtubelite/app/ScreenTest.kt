@@ -214,7 +214,11 @@ class ScreenTest : ScreenTestBase() {
         a.findViewById<View>(R.id.btnRenamePlaylist).performClick()
         ShadowDialog.getLatestDialog().findViewById<TextView>(R.id.etPlaylistName).let {
             assertEquals("Rock nacional", it.text.toString())
+            val save = (ShadowDialog.getLatestDialog() as AlertDialog).getButton(DialogInterface.BUTTON_POSITIVE)
+            it.text = "  "
+            assertTrue("a blank name cannot be saved", !save.isEnabled)
             it.text = "Para dormir"
+            assertTrue(save.isEnabled)
         }
         answer()
         val limit = System.currentTimeMillis() + 5_000
