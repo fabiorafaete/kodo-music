@@ -194,6 +194,24 @@ class ScreenTest : ScreenTestBase() {
     }
 
     @Test
+    fun emptySearchBoxEndsTheSearchWhenChangingTabs() {
+        val a = open { it.copy(connected = false, tab = AppTab.MUSIC, query = "rock") }
+        val vm = ViewModelProvider(a)[MainViewModel::class.java]
+        val box = a.findViewById<TextView>(R.id.etSearch)
+        box.text = "rock"
+        a.findViewById<View>(R.id.btnTabPlaylists).performClick()
+        assertEquals("rock", vm.state.value.query)
+        box.text = ""
+        a.findViewById<View>(R.id.btnTabMusic).performClick()
+        idle()
+        assertEquals("" to "Digite o nome da música para buscar", vm.state.value.query to vm.state.value.statusText)
+        set(a) { it.copy(connected = true) }
+        a.findViewById<View>(R.id.btnTabMusic).performClick()
+        assertTrue("with an account, loads instead of asking to type", vm.state.value.loading)
+        assertTrue(!vm.state.value.showFilters)
+    }
+
+    @Test
     fun downloadedTabListsPlaylistsAndOpensWithoutNetwork() {
         val a = open { it }
         // The simulator gives the view models the application of the first test, not of this one.
