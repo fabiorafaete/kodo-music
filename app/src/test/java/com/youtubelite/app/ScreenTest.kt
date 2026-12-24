@@ -196,8 +196,39 @@ class ScreenTest : ScreenTestBase() {
         assertTrue(!a.findViewById<View>(R.id.btnDownloadPlaylist).isShown)
         assertTrue(!rows.findViewHolderForAdapterPosition(0)!!.itemView.findViewById<View>(R.id.btnDownloadItem).isShown)
         shot(a, "downloaded-open")
+
+        fun button(i: Int, id: Int) = rows.findViewHolderForAdapterPosition(i)!!.itemView.findViewById<View>(id)
+        assertTrue(!button(0, R.id.btnAddPlaylist).isShown)
+        assertEquals("Remover do celular: Música número 1", button(0, R.id.btnRemoveItem).contentDescription)
+        fun answer() {
+            val limit = System.currentTimeMillis() + 5_000
+            while (ShadowDialog.getLatestDialog()?.isShowing != true && System.currentTimeMillis() < limit) { Thread.sleep(10); idle() }
+            (ShadowDialog.getLatestDialog() as AlertDialog).getButton(DialogInterface.BUTTON_POSITIVE).performClick()
+        }
+        button(0, R.id.btnRemoveItem).performClick()
+        answer()
+        waitFor(5)
+        assertTrue("the file is gone", !File(YoutubeLiteApp.instance.filesDir, songs[0].id).exists())
+        idle()
+        assertEquals("Removida: Música número 1", a.findViewById<TextView>(R.id.tvStatus).text.toString())
+
+        a.findViewById<View>(R.id.btnRenamePlaylist).performClick()
+        ShadowDialog.getLatestDialog().findViewById<TextView>(R.id.etPlaylistName).let {
+            assertEquals("Rock nacional", it.text.toString())
+            it.text = "Para dormir"
+        }
+        answer()
+        val limit = System.currentTimeMillis() + 5_000
+        val name = a.findViewById<TextView>(R.id.tvCollectionTitle)
+        while (name.text.toString() != "Para dormir" && System.currentTimeMillis() < limit) { Thread.sleep(10); idle() }
+        assertEquals("Para dormir", name.text.toString())
         a.findViewById<View>(R.id.btnBack).performClick()
         waitFor(1)
+        while (!body(0).contentDescription.startsWith("Para dormir") && System.currentTimeMillis() < limit) { Thread.sleep(10); idle() }
+        assertEquals("Para dormir, Playlist, 5 de 7 músicas", body(0).contentDescription.toString())
+        assertEquals("Renomear playlist: Para dormir", button(0, R.id.btnRenameItem).contentDescription)
+        assertTrue(!button(0, R.id.btnRemoveItem).isShown)
+        checkTargets(a.findViewById(R.id.rootContainer))
     }
 
     @Test
@@ -251,6 +282,7 @@ class SongFiles : ContentProvider() {
     override fun query(uri: Uri, p: Array<String>?, s: String?, a: Array<String>?, o: String?): Cursor? = null
     override fun getType(uri: Uri): String? = null
     override fun insert(uri: Uri, values: ContentValues?): Uri? = null
-    override fun delete(uri: Uri, s: String?, a: Array<String>?) = 0
+    override fun delete(uri: Uri, s: String?, a: Array<String>?) =
+        if (File(context!!.filesDir, uri.lastPathSegment!!).delete()) 1 else 0
     override fun update(uri: Uri, values: ContentValues?, s: String?, a: Array<String>?) = 0
 }

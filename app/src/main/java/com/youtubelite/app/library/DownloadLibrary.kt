@@ -25,9 +25,22 @@ class DownloadLibrary(
     /** Whether the address of a saved file still opens. */
     private val exists: (String) -> Boolean,
     /** Songs downloaded by versions without a library, read once. */
-    private val findOlder: () -> List<TrackItem> = { emptyList() }
+    private val findOlder: () -> List<TrackItem> = { emptyList() },
+    /** Deletes a saved file. False when Android refuses. */
+    private val delete: (String) -> Boolean = { false }
 ) {
-    private class Playlist(val id: String, val title: String, val thumbnail: String, val songs: LinkedHashSet<String>)
+    private class Playlist(
+        val id: String,
+        val title: String,
+        val thumbnail: String,
+        val songs: LinkedHashSet<String>,
+        /** The name the person chose; the original one stays in [title]. */
+        val customName: String = ""
+    ) {
+        val name: String get() = customName.ifBlank { title }
+
+        fun renamed(name: String) = Playlist(id, title, thumbnail, songs, name.takeIf { it != title }.orEmpty())
+    }
     private class Saved(val track: TrackItem, val uri: String)
 
     private val songs = LinkedHashMap<String, Saved>()
@@ -45,7 +58,8 @@ class DownloadLibrary(
         // Downloaded again: back to the end, which is the top of the list on the screen.
         val old = playlists.remove(id)
         playlists[id] = Playlist(id, playlist.title, playlist.thumbnail.ifBlank { old?.thumbnail.orEmpty() },
-            LinkedHashSet<String>().apply { old?.let { addAll(it.songs) }; tracks.forEach { add(keyOf(it.url)) } })
+            LinkedHashSet<String>().apply { old?.let { addAll(it.songs) }; tracks.forEach { add(keyOf(it.url)) } },
+            old?.customName.orEmpty())
         save()
     }
 
@@ -54,6 +68,42 @@ class DownloadLibrary(
         load()
         songs[keyOf(track.url)] = Saved(track, uri)
         save()
+    }
+
+    /** Changes the name of a downloaded playlist only on the phone. False for a blank name or an unknown list. */
+    @Synchronized
+    fun rename(list: TrackItem, name: String): Boolean {
+        load()
+        val old = playlists[idOf(list)] ?: return false
+        if (name.isBlank()) return false
+        playlists[old.id] = old.renamed(name.trim()) // same key: the position does not change
+        save()
+        return true
+    }
+
+    /** Names of the other downloaded playlists with this song: they need its file. */
+    @Synchronized
+    fun otherPlaylistsWith(track: TrackItem, list: TrackItem): List<String> {
+        load()
+        return playlists.values.filter { it.id != idOf(list) && keyOf(track.url) in it.songs }.map { it.name }
+    }
+
+    /**
+     * Takes the song out of the list and deletes its file, unless another playlist uses it. False when the
+     * file could not be deleted: then nothing changes.
+     */
+    @Synchronized
+    fun remove(track: TrackItem, list: TrackItem): Boolean {
+        load()
+        val key = keyOf(track.url)
+        if (otherPlaylistsWith(track, list).isEmpty()) {
+            val uri = songs[key]?.uri
+            if (uri != null && exists(uri) && !delete(uri)) return false
+            songs.remove(key)
+        }
+        playlists[idOf(list)]?.let { it.songs.remove(key); if (it.songs.isEmpty()) playlists.remove(it.id) }
+        save()
+        return true
     }
 
     /** Address of the file of this song, if it is on the phone and opens. */
@@ -78,7 +128,7 @@ class DownloadLibrary(
         return all.mapNotNull { p ->
             val count = p.songs.count { it in available }
             if (count == 0) null
-            else item(p.id, p.title, InterfaceText.downloadedSongs(count, p.songs.size), p.thumbnail)
+            else item(p.id, p.name, InterfaceText.downloadedSongs(count, p.songs.size), p.thumbnail)
         } + single.count { it in available }.let { count ->
             if (count == 0) emptyList()
             else listOf(item(SINGLE, InterfaceText.SINGLE_SONGS, InterfaceText.songs(count), ""))
@@ -145,7 +195,8 @@ class DownloadLibrary(
                 val keys = p.getJSONArray("songs")
                 playlists[p.getString("id")] = Playlist(
                     p.getString("id"), p.getString("title"), p.optString("thumb"),
-                    (0 until keys.length()).mapTo(LinkedHashSet()) { keys.getString(it) }
+                    (0 until keys.length()).mapTo(LinkedHashSet()) { keys.getString(it) },
+                    p.optString("name")
                 )
             }
         }
@@ -156,7 +207,7 @@ class DownloadLibrary(
             .put("songs", JSONArray(songs.values.map { TrackJson.encode(it.track).put("uri", it.uri) }))
             .put("playlists", JSONArray(playlists.values.map {
                 JSONObject().put("id", it.id).put("title", it.title).put("thumb", it.thumbnail)
-                    .put("songs", JSONArray(it.songs))
+                    .put("songs", JSONArray(it.songs)).put("name", it.customName)
             }))
         try {
             file.replaceText(root.toString())
@@ -173,6 +224,9 @@ class DownloadLibrary(
 
         /** `browseId` of the list of songs downloaded one by one. */
         const val SINGLE_LIST = TrackItem.DOWNLOADED_PREFIX + SINGLE
+
+        /** The list of single songs is of the app and keeps its name. */
+        fun canRename(list: TrackItem): Boolean = list.isDownloadedList && list.browseId != SINGLE_LIST
 
         fun idOf(playlist: TrackItem): String =
             playlist.browseId.removePrefix(TrackItem.DOWNLOADED_PREFIX).ifBlank { playlist.id }

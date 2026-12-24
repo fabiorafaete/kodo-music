@@ -6,6 +6,7 @@ import androidx.core.view.isVisible
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.youtubelite.app.R
 import com.youtubelite.app.databinding.ActivityMainBinding
+import com.youtubelite.app.library.DownloadLibrary
 
 /** The list of the main screen: tabs, filters, rows, actions over them and pages. */
 class ListPanel(
@@ -22,7 +23,9 @@ class ListPanel(
         onItemLongClick = { track -> vm.enterSelectionWith(track) },
         onToggleSelect = { track -> vm.toggleSelectItem(track) },
         onDownloadClick = { track -> vm.downloadTrackOrPlaylist(track) },
-        onAddPlaylistClick = { track -> dialogs.add(track) }
+        onAddPlaylistClick = { track -> dialogs.add(track) },
+        onRemoveClick = { track -> dialogs.removeFromPhone(track) },
+        onRenameClick = { list -> dialogs.rename(list) }
     )
     /** The tabs take two rows: an open playlist needs that space, and "back" returns to them. */
     private val largeText = context.resources.configuration.fontScale > 1.15f
@@ -45,6 +48,7 @@ class ListPanel(
         b.btnDownloadPlaylist.setOnClickListener { vm.downloadCurrentPlaylist() }
         b.btnSelectAll.setOnClickListener { vm.selectAll() }
         b.btnPlayAll.setOnClickListener { vm.playFirst() }
+        b.btnRenamePlaylist.setOnClickListener { vm.state.value.collection?.let(dialogs::rename) }
         b.btnBack.setOnClickListener { vm.closePlaylist() }
         b.groupFilters.setOnCheckedStateChangeListener { _, ids ->
             FILTER_CHIPS[ids.firstOrNull()]?.let(vm::setFilter)
@@ -104,6 +108,7 @@ class ListPanel(
         val playlistReady = s.collection != null && !s.selectionMode && s.items.isNotEmpty()
         b.btnPlayAll.isVisible = playlistReady
         b.btnDownloadPlaylist.isVisible = playlistReady && !onPhone
+        b.btnRenamePlaylist.isVisible = s.collection?.let(DownloadLibrary::canRename) == true
         b.btnSelectAll.isVisible = s.selectionMode
         b.btnCreatePlaylist.isVisible = s.connected && !s.selectionMode && s.collection == null && s.tab != AppTab.DOWNLOADED
     }

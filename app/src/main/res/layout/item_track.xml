@@ -102,4 +102,18 @@
         style="@style/Button.Icon"
         app:icon="@drawable/ic_playlist_add"
         app:iconTint="@color/text_secondary" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnRemoveItem"
+        style="@style/Button.Icon"
+        android:visibility="gone"
+        app:icon="@drawable/ic_delete"
+        app:iconTint="@color/text_secondary" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnRenameItem"
+        style="@style/Button.Icon"
+        android:visibility="gone"
+        app:icon="@drawable/ic_edit"
+        app:iconTint="@color/text_secondary" />
 </LinearLayout>

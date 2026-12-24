@@ -2,6 +2,7 @@ package com.youtubelite.app.library
 
 import android.content.Context
 import android.net.Uri
+import android.provider.DocumentsContract
 import android.provider.MediaStore
 import com.youtubelite.app.data.TrackItem
 import com.youtubelite.app.download.MediaPublisher
@@ -13,6 +14,16 @@ class PhoneFiles(private val context: Context) {
     fun exists(uri: String): Boolean = runCatching {
         context.contentResolver.openFileDescriptor(Uri.parse(uri), "r")?.use { true }
     }.getOrNull() ?: false
+
+    /** False when Android refuses, as with a file of another installation of the app. */
+    fun delete(uri: String): Boolean = runCatching {
+        val address = Uri.parse(uri)
+        if (DocumentsContract.isDocumentUri(context, address)) {
+            DocumentsContract.deleteDocument(context.contentResolver, address)
+        } else {
+            context.contentResolver.delete(address, null, null) > 0
+        }
+    }.getOrDefault(false)
 
     /** Songs this app put in its folder, with the current name of the app or the old one. Android shows an app its own files without permission. */
     fun downloadedByOlderVersions(): List<TrackItem> = runCatching {

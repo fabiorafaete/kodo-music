@@ -44,6 +44,13 @@ object InterfaceText {
     fun downloadedSongs(available: Int, wanted: Int) =
         if (available >= wanted) songs(available) else "$available de ${songs(wanted)}"
 
+    const val REMOVE_FAILED = "O Android não deixou apagar o arquivo. A música continua no celular"
+    fun songRemoved(title: String) = "Removida: $title"
+    fun playlistRenamed(name: String) = "Playlist renomeada: $name"
+    fun removeSong(title: String) = "$title vai ser apagada do celular."
+    fun removeFromListOnly(title: String, others: List<String>) =
+        "$title sai desta playlist, mas o arquivo continua no celular, porque também está em ${others.joinToString(", ")}."
+
     // Account actions
     const val NO_VALID_SONG = "Nenhuma música válida tocando"
     const val LIKED = "Música curtida"

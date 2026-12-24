@@ -23,7 +23,9 @@ class TrackAdapter(
     private val onItemLongClick: (TrackItem) -> Unit,
     private val onToggleSelect: (TrackItem) -> Unit,
     private val onDownloadClick: (TrackItem) -> Unit,
-    private val onAddPlaylistClick: (TrackItem) -> Unit
+    private val onAddPlaylistClick: (TrackItem) -> Unit,
+    private val onRemoveClick: (TrackItem) -> Unit,
+    private val onRenameClick: (TrackItem) -> Unit
 ) : ListAdapter<TrackItem, TrackAdapter.TrackVH>(DIFF) {
 
     /** The list on the screen is of songs already on the phone. Set it before the rows. */
@@ -162,10 +164,18 @@ class TrackAdapter(
             b.btnDownloadItem.setOnClickListener { onDownloadClick(item) }
 
             b.btnAddPlaylist.visibility =
-                if (selectionMode || item.isPlaylist || !item.hasVideoId) View.GONE else View.VISIBLE
+                if (selectionMode || onPhone || item.isPlaylist || !item.hasVideoId) View.GONE else View.VISIBLE
             b.btnAddPlaylist.contentDescription =
                 ctx.getString(R.string.add_to_playlist) + ": ${item.title}"
             b.btnAddPlaylist.setOnClickListener { onAddPlaylistClick(item) }
+
+            b.btnRemoveItem.visibility = if (onPhone && item.isPlayable) View.VISIBLE else View.GONE
+            b.btnRemoveItem.contentDescription = ctx.getString(R.string.remove_from_phone) + ": ${item.title}"
+            b.btnRemoveItem.setOnClickListener { onRemoveClick(item) }
+
+            b.btnRenameItem.visibility = if (DownloadLibrary.canRename(item)) View.VISIBLE else View.GONE
+            b.btnRenameItem.contentDescription = ctx.getString(R.string.rename_playlist) + ": ${item.title}"
+            b.btnRenameItem.setOnClickListener { onRenameClick(item) }
         }
     }
 
@@ -183,10 +193,13 @@ class TrackAdapter(
 
         private val DIFF = object : DiffUtil.ItemCallback<TrackItem>() {
             override fun areItemsTheSame(oldItem: TrackItem, newItem: TrackItem): Boolean =
-                oldItem.url == newItem.url && oldItem.title == newItem.title
+                if (oldItem.browseId.isNotBlank()) oldItem.browseId == newItem.browseId // a renamed playlist is the same
+                else oldItem.url == newItem.url && oldItem.title == newItem.title
 
             override fun areContentsTheSame(oldItem: TrackItem, newItem: TrackItem): Boolean =
                 oldItem == newItem
+
+            override fun getChangePayload(oldItem: TrackItem, newItem: TrackItem): Any = REFRESH
         }
     }
 }

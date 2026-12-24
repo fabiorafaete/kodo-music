@@ -49,7 +49,7 @@ class YoutubeLiteApp : Application() {
     val session by lazy { SessionManager(repo, CookieStorage(this), WebViewCookieRenewer(this), AccountReader()) }
     val library by lazy {
         val files = PhoneFiles(this)
-        DownloadLibrary(File(filesDir, "library.json"), files::exists, files::downloadedByOlderVersions)
+        DownloadLibrary(File(filesDir, "library.json"), files::exists, files::downloadedByOlderVersions, files::delete)
     }
     val updater by lazy {
         AppUpdater(

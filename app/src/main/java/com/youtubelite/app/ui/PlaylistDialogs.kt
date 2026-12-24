@@ -5,8 +5,9 @@ import android.widget.EditText
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.youtubelite.app.R
 import com.youtubelite.app.data.TrackItem
+import com.youtubelite.app.text.InterfaceText
 
-/** Creating playlists in the account and adding songs to them. */
+/** Creating playlists in the account and adding songs to them; renaming and emptying the downloaded ones. */
 class PlaylistDialogs(private val context: Context, private val vm: MainViewModel, private val say: (String) -> Unit) {
 
     fun create() = askPlaylistName(R.string.create_playlist_btn, R.string.create) { name ->
@@ -32,8 +33,29 @@ class PlaylistDialogs(private val context: Context, private val vm: MainViewMode
             .show()
     }
 
-    private fun askPlaylistName(title: Int, confirm: Int, onName: (String) -> Unit) {
-        val input = EditText(context).apply { setHint(R.string.playlist_name_hint) }
+    fun rename(list: TrackItem) =
+        askPlaylistName(R.string.rename_playlist, R.string.rename, list.title) { name -> vm.downloaded.rename(list, name) }
+
+    fun removeFromPhone(track: TrackItem) = vm.downloaded.findOtherPlaylists(track) { others ->
+        MaterialAlertDialogBuilder(context)
+            .setTitle(R.string.remove_from_phone_question)
+            .setMessage(
+                if (others.isEmpty()) InterfaceText.removeSong(track.title)
+                else InterfaceText.removeFromListOnly(track.title, others)
+            )
+            .setPositiveButton(R.string.remove_download) { _, _ -> vm.downloaded.remove(track) }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun askPlaylistName(title: Int, confirm: Int, current: String = "", onName: (String) -> Unit) {
+        val input = EditText(context).apply {
+            id = R.id.etPlaylistName
+            setHint(R.string.playlist_name_hint)
+            setSingleLine()
+            setText(current)
+            setSelection(text.length)
+        }
         MaterialAlertDialogBuilder(context)
             .setTitle(title)
             .setView(input)
