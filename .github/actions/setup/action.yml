@@ -31,6 +31,7 @@ runs:
       if: steps.native.outputs.cache-hit != 'true'
       shell: bash
       run: |
-        yes | sdkmanager "ndk;27.2.12479018" > /dev/null
+        # Not "yes |": it ends with a broken pipe, which this shell takes as a failure.
+        sdkmanager "ndk;27.2.12479018" < <(yes 2> /dev/null) > /dev/null
         cargo install cargo-ndk --locked
         ANDROID_NDK_HOME="$ANDROID_HOME/ndk/27.2.12479018" python3 tools/build_native.py
