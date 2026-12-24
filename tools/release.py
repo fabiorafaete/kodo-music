@@ -3,7 +3,7 @@
     python tools/release.py check [tag]     the version is valid, has notes and matches the tag
     python tools/release.py pack <folder>   checks the signed APK and writes the release files in a new folder
 
-A release has MusicLite.apk, for people and for the updater, and SHA256SUMS. See docs/updates.md.
+A release has KodoMusic.apk, for people and for the updater, and SHA256SUMS. See docs/updates.md.
 """
 import hashlib
 import os
@@ -15,7 +15,7 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 APK = ROOT / "app/build/outputs/apk/release/app-release.apk"
-APK_NAME = "MusicLite.apk"          # installed versions look for this name
+APK_NAME = "KodoMusic.apk"          # installed versions look for this name
 
 
 def properties() -> dict[str, str]:
@@ -92,9 +92,9 @@ def pack(out: pathlib.Path) -> list[str]:
     out.mkdir(parents=True)
     shutil.copyfile(APK, out / APK_NAME)
     digest = hashlib.sha256(APK.read_bytes()).hexdigest()
-    (out / "SHA256SUMS").write_text(f"# MusicLite {version()}\n{digest}  {APK_NAME}\n", encoding="utf-8", newline="\n")
+    (out / "SHA256SUMS").write_text(f"# KodoMusic {version()}\n{digest}  {APK_NAME}\n", encoding="utf-8", newline="\n")
     (out / "release-notes.md").write_text(notes_file().read_text(encoding="utf-8"), encoding="utf-8", newline="\n")
-    print(f"Music Lite {version()}: {APK_NAME} and SHA256SUMS in {out}")
+    print(f"Kodo Music {version()}: {APK_NAME} and SHA256SUMS in {out}")
     return []
 
 

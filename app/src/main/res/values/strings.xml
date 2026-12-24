@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Music Lite</string>
+    <string name="app_name">Kodo Music</string>
     <string name="connect_btn">Conectar</string>
     <string name="connected_btn">Conectado</string>
     <string name="reconnect_btn">Reconectar</string>
@@ -125,7 +125,7 @@
     <string name="settings_parallel">Downloads ao mesmo tempo</string>
     <string name="wifi_only">Baixar playlists só no Wi-Fi</string>
     <string name="settings_folder">Pasta dos downloads</string>
-    <string name="folder_default">Music/Music Lite</string>
+    <string name="folder_default">Music/Kodo Music</string>
     <string name="folder_choose">Escolher outra pasta</string>
     <string name="folder_reset">Usar a pasta padrão</string>
     <string name="folder_unavailable">Este celular não tem um seletor de pastas</string>
@@ -141,7 +141,7 @@
     <string name="update_channel">Canal de atualização</string>
     <string name="channel_stable">Estável</string>
     <string name="channel_alpha">Testes: recebe as novidades antes, com possíveis erros</string>
-    <string name="update_title">Atualização do Music Lite</string>
+    <string name="update_title">Atualização do Kodo Music</string>
     <string name="update_available">Atualização disponível</string>
     <string name="update_versions">Versão nova: %1$s. A sua: %2$s.</string>
     <string name="update_alpha_warning">É uma versão de testes e pode ter erros.</string>
@@ -151,9 +151,9 @@
     <string name="update_skip">Pular esta versão</string>
     <string name="update_progress">Progresso da atualização</string>
     <string name="update_permission_title">Permitir atualizações</string>
-    <string name="update_permission_text">O Android pede sua permissão para o Music Lite instalar as próprias atualizações. Na próxima tela, ative a permissão e volte.</string>
+    <string name="update_permission_text">O Android pede sua permissão para o Kodo Music instalar as próprias atualizações. Na próxima tela, ative a permissão e volte.</string>
     <string name="update_permission_open">Abrir permissão</string>
-    <string name="updated_title">Music Lite atualizado para %1$s</string>
+    <string name="updated_title">Kodo Music atualizado para %1$s</string>
     <string name="updated_text">Toque para abrir</string>
     <plurals name="seconds">
         <item quantity="one">%d segundo</item>

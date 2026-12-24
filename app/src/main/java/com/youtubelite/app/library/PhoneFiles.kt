@@ -14,15 +14,16 @@ class PhoneFiles(private val context: Context) {
         context.contentResolver.openFileDescriptor(Uri.parse(uri), "r")?.use { true }
     }.getOrNull() ?: false
 
-    /** Songs this app put in the default folder. Android shows an app its own files without permission. */
+    /** Songs this app put in its folder, with the current name of the app or the old one. Android shows an app its own files without permission. */
     fun downloadedByOlderVersions(): List<TrackItem> = runCatching {
         val columns = arrayOf(
             MediaStore.Audio.Media._ID, MediaStore.Audio.Media.DISPLAY_NAME, MediaStore.Audio.Media.DURATION
         )
         context.contentResolver.query(
             MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, columns,
-            "${MediaStore.Audio.Media.RELATIVE_PATH} LIKE ? AND ${MediaStore.Audio.Media.OWNER_PACKAGE_NAME} = ?",
-            arrayOf("%/${MediaPublisher.DEFAULT_FOLDER}/%", context.packageName),
+            "(${MediaStore.Audio.Media.RELATIVE_PATH} LIKE ? OR ${MediaStore.Audio.Media.RELATIVE_PATH} LIKE ?) AND " +
+                "${MediaStore.Audio.Media.OWNER_PACKAGE_NAME} = ?",
+            arrayOf("%/${MediaPublisher.DEFAULT_FOLDER}/%", "%/${MediaPublisher.OLD_FOLDER}/%", context.packageName),
             MediaStore.Audio.Media.DATE_ADDED
         )?.use { rows ->
             buildList {

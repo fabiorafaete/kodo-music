@@ -1,6 +1,6 @@
 # Publishing versions and self-update
 
-Music Lite looks for new versions in GitHub Releases, downloads the APK, checks it and hands it to Android, which
+Kodo Music looks for new versions in GitHub Releases, downloads the APK, checks it and hands it to Android, which
 replaces the app keeping its data.
 
 ## Why nothing is renamed
@@ -46,12 +46,12 @@ installed copies can never update. Keep a copy in a safe place outside the compu
 1. Push the commit of `native.lock` to the videourl repository: the release builds the library from it.
 2. Create the public repository and push:
    ```
-   gh repo create music-lite --public --source . --push
+   gh repo create kodo-music --public --source . --push
    ```
    With another name, change `updateRepository` in `gradle.properties`.
 3. Send the signing key to its secrets:
    ```
-   python tools/setup_github_secrets.py <owner>/music-lite
+   python tools/setup_github_secrets.py <owner>/kodo-music
    ```
 
 ## Each version

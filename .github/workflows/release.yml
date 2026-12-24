@@ -52,9 +52,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          options=(--draft --notes-file dist/release-notes.md --title "Music Lite ${GITHUB_REF_NAME#v}")
+          options=(--draft --notes-file dist/release-notes.md --title "Kodo Music ${GITHUB_REF_NAME#v}")
           latest=(--latest)
           case "$GITHUB_REF_NAME" in *-*) options+=(--prerelease); latest=() ;; esac
           gh release create "$GITHUB_REF_NAME" "${options[@]}"
-          gh release upload "$GITHUB_REF_NAME" dist/MusicLite.apk dist/SHA256SUMS
+          gh release upload "$GITHUB_REF_NAME" dist/KodoMusic.apk dist/SHA256SUMS
           gh release edit "$GITHUB_REF_NAME" --draft=false "${latest[@]}"

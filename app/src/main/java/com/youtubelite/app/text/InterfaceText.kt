@@ -102,7 +102,7 @@ object InterfaceText {
     const val UPDATE_INCOMPLETE = "Esta versão ainda não foi publicada por completo. Tente mais tarde"
     const val UPDATE_NOT_TRUSTED = "O arquivo baixado não é uma versão oficial do app e foi apagado"
     const val UPDATE_REFUSED = "O Android não instalou a atualização. A versão atual continua funcionando"
-    const val UPDATE_NEEDS_PERMISSION = "Falta permitir que o Music Lite instale atualizações"
+    const val UPDATE_NEEDS_PERMISSION = "Falta permitir que o Kodo Music instale atualizações"
     fun updateProgress(percent: Int) = "Baixando atualização: $percent%"
     fun updateSize(received: Long, total: Long) = "${megabytes(received)} de ${megabytes(total)} MB"
     private fun megabytes(bytes: Long) = "${bytes / 1_000_000},${bytes / 100_000 % 10}"

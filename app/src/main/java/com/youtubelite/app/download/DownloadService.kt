@@ -72,7 +72,7 @@ class DownloadService : Service() {
 
     private fun keepAwake(on: Boolean) {
         val held = wakeLock ?: getSystemService(PowerManager::class.java)
-            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "MusicLite:download")
+            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "KodoMusic:download")
             .apply { setReferenceCounted(false) }
             .also { wakeLock = it }
         if (on) held.acquire(WAKE_LIMIT_MS) else if (held.isHeld) held.release()

@@ -17,7 +17,7 @@ data class Release(
     val isComplete: Boolean get() = apkUrl.isNotBlank() && checksumsUrl.isNotBlank()
 
     companion object {
-        const val APK_NAME = "MusicLite.apk"
+        const val APK_NAME = "KodoMusic.apk"
         const val CHECKSUMS_NAME = "SHA256SUMS"
 
         /** Drafts and tags that are not versions are left out. */
@@ -67,7 +67,7 @@ class GitHubReleases(private val repository: String, private val baseUrl: String
             conn.connectTimeout = TIMEOUT_MS
             conn.readTimeout = TIMEOUT_MS
             conn.setRequestProperty("Accept", accept)
-            conn.setRequestProperty("User-Agent", "MusicLite")
+            conn.setRequestProperty("User-Agent", "KodoMusic")
             if (conn.responseCode != 200) throw IOException("GitHub answered ${conn.responseCode}")
             return conn.inputStream.bufferedReader().use { it.readText() }
         } finally {
@@ -80,13 +80,13 @@ class GitHubReleases(private val repository: String, private val baseUrl: String
     }
 }
 
-/** `SHA256SUMS`: the first line is `# MusicLite 1.4.0`, the others are `hash  file`. */
+/** `SHA256SUMS`: the first line is `# KodoMusic 1.4.0`, the others are `hash  file`. */
 data class Checksums(val version: String, val hashes: Map<String, String>) {
     companion object {
         fun parse(text: String): Checksums {
             val lines = text.lines().map { it.trim().split(Regex("\\s+")) }
             return Checksums(
-                version = lines.firstOrNull { it.size == 3 && it[0] == "#" && it[1] == "MusicLite" }?.get(2).orEmpty(),
+                version = lines.firstOrNull { it.size == 3 && it[0] == "#" && it[1] == "KodoMusic" }?.get(2).orEmpty(),
                 hashes = lines.filter { it.size == 2 && it[0].matches(Regex("[0-9a-fA-F]{64}")) }
                     .associate { it[1].removePrefix("*") to it[0].lowercase() }
             )

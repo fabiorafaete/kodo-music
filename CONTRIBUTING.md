@@ -1,4 +1,4 @@
-# Contributing to Music Lite
+# Contributing to Kodo Music
 
 Issues and pull requests are welcome in English or Portuguese.
 

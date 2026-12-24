@@ -11,7 +11,7 @@ import android.provider.MediaStore
 import java.io.File
 import java.io.IOException
 
-/** Puts the song in the chosen folder or, without one (or if it is gone), in Music/Music Lite. */
+/** Puts the song in the chosen folder or, without one (or if it is gone), in Music/Kodo Music. */
 class MediaPublisher(private val context: Context, private val folder: () -> Uri?) : Publisher {
 
     override fun isPlayable(file: File, expectedSec: Long): Boolean {
@@ -80,6 +80,9 @@ class MediaPublisher(private val context: Context, private val folder: () -> Uri
     }
 
     companion object {
-        const val DEFAULT_FOLDER = "Music Lite"
+        const val DEFAULT_FOLDER = "Kodo Music"
+
+        /** The folder when the app was called Music Lite. Its songs stay there. */
+        const val OLD_FOLDER = "Music Lite"
     }
 }

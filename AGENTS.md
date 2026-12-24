@@ -26,8 +26,8 @@ The person using this app may be blind. Every screen must work with TalkBack alo
   code without a `Context` builds the sentence.
 - Release notes (`docs/changelog`) are for the person: Portuguese, saying what they can do now.
 - Never rename what is saved or seen from outside: `com.youtubelite.app`, keys of preferences, fields of the JSON files,
-  names of `ListSource.Kind`, session commands, JNI functions, `Music/Music Lite`, `MusicLite.apk`. It breaks installed
-  copies.
+  names of `ListSource.Kind`, session commands, JNI functions, `Music/Kodo Music`, `KodoMusic.apk`. It breaks installed
+  copies. The app was called Music Lite: `MediaPublisher.OLD_FOLDER` still finds its songs.
 
 ## 3. Architecture
 

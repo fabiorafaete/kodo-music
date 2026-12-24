@@ -1,4 +1,4 @@
-# Music Lite
+# Kodo Music
 
 Accessible music player for Android 11 to 16, made to be used with TalkBack. It searches and plays YouTube and YouTube
 Music, downloads playlists to listen offline, and keeps playing with the screen off.

@@ -61,7 +61,7 @@ class AppSettings(
         get() = prefs.getLong("last_update_check", 0L)
         set(value) = prefs.edit().putLong("last_update_check", value).apply()
 
-    /** Folder chosen by the person; null = Music/Music Lite. */
+    /** Folder chosen by the person; null = Music/Kodo Music. */
     var downloadFolder: Uri?
         get() = prefs.getString("folder", null)?.let(Uri::parse)
         set(value) = prefs.edit().putString("folder", value?.toString()).apply()

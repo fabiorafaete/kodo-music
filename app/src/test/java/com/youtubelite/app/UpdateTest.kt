@@ -101,11 +101,11 @@ class UpdateTest {
         val hash = MessageDigest.getInstance("SHA-256").digest(apk).joinToString("") { "%02x".format(it) }
         server.files["/repos/me/app/releases"] = versions.joinToString(",", "[", "]") { v ->
             """{"tag_name":"v$v","draft":false,"prerelease":${'-' in v},"body":"## [$v]\n\n### Novo\n\n- **Aba** Baixadas",
-              "assets":[{"name":"MusicLite.apk","browser_download_url":"${server.base}/apk"},
+              "assets":[{"name":"KodoMusic.apk","browser_download_url":"${server.base}/apk"},
                         {"name":"SHA256SUMS","browser_download_url":"${server.base}/sums"}]}"""
         }.toByteArray()
         server.files["/apk"] = content
-        server.files["/sums"] = "# MusicLite $sumsVersion\n$hash  MusicLite.apk\n".toByteArray()
+        server.files["/sums"] = "# KodoMusic $sumsVersion\n$hash  KodoMusic.apk\n".toByteArray()
     }
 
     private fun updater(current: String = "1.4.0") = AppUpdater(
