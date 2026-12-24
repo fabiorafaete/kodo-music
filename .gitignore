@@ -1,28 +1,94 @@
-# Build output
-build/
-.gradle/
-.kotlin/
-local.properties
-*.apk
-*.aab
+# ---------------------------------------------------------------------------
+# Sensitive: never in the repository. Also search for new secrets before a push.
+# ---------------------------------------------------------------------------
 
-# Native library: built from the videourl repository (tools/build_native.sh), never committed
-app/src/main/jniLibs/**/*.so
-
-# Signing key and passwords: never in the repository
+# Signing key of the app and its passwords, in any folder and any copy
 keystore/
-keystore.properties
+keystore*.properties
+signing*.properties
 *.jks
 *.keystore
 *.p12
+*.pfx
 *.pem
 *.key
+*.der
+*.pk8
+*.asc
+*.gpg
+id_rsa*
+id_ed25519*
+KEYSTORE_BASE64*
+
+# Tokens and passwords
 .env
 .env.*
+*.token
+token.txt
+tokens.txt
+secrets.*
+credentials*.json
+client_secret*.json
+service-account*.json
+google-services.json
+.netrc
+.npmrc
+.pypirc
 
-# Local tools
-__pycache__/
+# Account session of YouTube
+cookies*.txt
+cookies*.json
+*.cookies
+*.har
+
+# Data taken from a phone: may have the account, the history and the names of songs
+*.ab
+*.db
+*.sqlite
+*.logcat
+logcat*.txt
+bugreport*
+shared_prefs/
+
+# Paths of this computer
+local.properties
+
+# Backups can have any of the above
+backup/
+backups/
+*.bak
+*.zip
+*.7z
+*.rar
+
+# ---------------------------------------------------------------------------
+# Generated
+# ---------------------------------------------------------------------------
+build/
 dist/
+.gradle/
+.kotlin/
+.cxx/
+.externalNativeBuild/
+captures/
+*.apk
+*.aab
+*.apks
+*.idsig
+*.hprof
+*.log
+__pycache__/
+
+# Native library: built from the videourl repository by tools/build_native.py
+app/src/main/jniLibs/**/*.so
+
+# ---------------------------------------------------------------------------
+# Tools of each person
+# ---------------------------------------------------------------------------
 .idea/
 .vscode/
+*.iml
+.claude/settings.local.json
 CLAUDE.local.md
+.DS_Store
+Thumbs.db
