@@ -54,6 +54,7 @@ android {
     buildTypes {
         release {
             signingConfig = signingConfigs.findByName("release")
+            isDebuggable = false
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
@@ -78,6 +79,11 @@ android {
     buildFeatures {
         viewBinding = true
         buildConfig = true
+    }
+
+    packaging {
+        // Only debuggers and build tools read these.
+        resources.excludes += listOf("DebugProbesKt.bin", "kotlin-tooling-metadata.json", "META-INF/*.version", "META-INF/**/*.kotlin_module")
     }
 
     testOptions {

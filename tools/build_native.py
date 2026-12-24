@@ -46,6 +46,9 @@ def missing_functions(library: pathlib.Path) -> list[str]:
 
 
 def build(source: pathlib.Path, out: pathlib.Path) -> None:
+    # Error messages of Rust have the path of the source: leave the folders of this computer out of the app.
+    cargo = os.environ.get("CARGO_HOME") or str(pathlib.Path.home() / ".cargo")
+    os.environ["RUSTFLAGS"] = f"--remap-path-prefix={cargo}=cargo --remap-path-prefix={source}=videourl"
     targets = [part for abi in ABIS for part in ("-t", abi)]
     run("cargo", "ndk", *targets, "-P", MIN_SDK, "-o", str(out), "build", "--release", cwd=source)
     for abi in ABIS:

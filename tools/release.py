@@ -12,6 +12,7 @@ import re
 import shutil
 import subprocess
 import sys
+import zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 APK = ROOT / "app/build/outputs/apk/release/app-release.apk"
@@ -83,7 +84,16 @@ def apk_problems() -> list[str]:
     packed = set(re.findall(r"'([^']+)'", re.search(r"^native-code: (.+)$", badge, re.M).group(1))) if "native-code" in badge else set()
     if packed != {"arm64-v8a", "armeabi-v7a", "x86_64"}:
         found.append("the APK does not have the native library of every architecture: run tools/build_native.py")
+    if "application-debuggable" in badge or "testOnly" in badge:
+        found.append("the APK can be debugged: publish only the release build")
+    with zipfile.ZipFile(APK) as files:
+        found += [f"{name} has the path of a folder of a person" for name in files.namelist()
+                  if has_personal_path(files.read(name))]
     return found
+
+
+def has_personal_path(data: bytes) -> bool:
+    return re.search(rb"[A-Z]:[/\\]Users[/\\]\w|/Users/\w+/|/home/\w+/", data) is not None
 
 
 def pack(out: pathlib.Path) -> list[str]:
