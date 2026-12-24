@@ -16,6 +16,7 @@ The notes that the app shows, in Portuguese, are in [release-notes/pt-BR](releas
 
 ### Fixed
 
+- Videos made for kids play and download. YouTube refuses them to most of its own apps.
 - Dialogs with long texts show all of their buttons.
 
 ## [1.0.1] - 2026-12-24

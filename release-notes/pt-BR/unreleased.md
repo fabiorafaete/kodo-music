@@ -9,4 +9,5 @@
 
 ### Corrigido
 
+- Vídeos infantis, que apareciam como música indisponível, agora tocam e baixam.
 - Avisos com texto longo mostram todos os botões.
