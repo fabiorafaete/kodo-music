@@ -6,6 +6,7 @@ import android.content.SharedPreferences
 import android.net.Uri
 import android.os.Bundle
 import android.os.SystemClock
+import android.util.Log
 import android.view.KeyEvent
 import androidx.annotation.OptIn
 import androidx.core.content.IntentCompat
@@ -128,6 +129,7 @@ class PlaybackService : MediaSessionService() {
             player.prepare()
             return
         }
+        Log.w(TAG, FailureReport.of(error))
         if (live.recover(error)) return
         failuresInARow++
         val offline = generateSequence<Throwable>(error) { it.cause }
@@ -230,6 +232,7 @@ class PlaybackService : MediaSessionService() {
     }
 
     companion object {
+        const val TAG = "KodoPlayback"
         private const val MAX_SKIPS = 3
         private const val WARM_UP_AFTER_MS = 800L
 
