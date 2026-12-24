@@ -49,6 +49,13 @@ fn the_name_calls_once_and_other_words_do_not() {
 }
 
 #[test]
+fn the_name_calls_with_an_order_in_the_same_breath() {
+    let mut engine = engine();
+    assert_eq!(calls(&mut engine, &clip("kodo_order_1")), 1);
+    assert_eq!(calls(&mut engine, &clip("kodo_order_2")), 1);
+}
+
+#[test]
 fn the_name_calls_even_with_low_frequency_rumble() {
     let mut engine = engine();
     let mut clip_with_bass = clip("kodo_1");

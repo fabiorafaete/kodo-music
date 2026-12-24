@@ -64,30 +64,34 @@ one of the search plays, and the assistant says its name. A playlist that is not
   python speech.py VOICES WORK/speech       # synthetic voices of Piper reading Brazilian phonemes
   python sounds.py DOWNLOADS WORK/sounds    # Brazilian speech of FLEURS and music of the Free Music Archive (CC BY)
   python train.py mix WORK FEATURES         # FEATURES: cargo build --release --example features
-  python train.py fit WORK ../../app/src/main/assets/kodo.bin
+  python train.py fit WORK WORK/new.bin
+  python train.py join WORK ../../app/src/main/assets/kodo.bin OLD.bin WORK/new.bin
+  python train.py score WORK MODEL          # measures any model with the same sounds
   ```
 
-Measured on a computer with synthetic voices kept out of the training, half of them with other speech around, and 14.5
-hours of speech and music without the name:
+The classifier is two networks side by side, and the answer is their average. The first learned from the name said alone, the
+second also from the name with an order in the same breath ("Kodo próxima"), and from other words followed by an order.
+Training only the second heard more of these, but fewer of the name alone. The first is the `kodo.bin` of the commit 4d90c99.
 
-| Name with | Heard |
-|---|---|
-| no music | 76 % |
-| music 10 dB below the voice | 61 % |
-| music 5 dB below | 49 % |
-| music as loud as the voice | 33 % |
+Measured on a computer with synthetic voices kept out of the training and 14.5 hours of speech and music without the name.
+The numbers are the sure calls, and with the ones that the recognizer still has to confirm:
 
-These numbers are of the sure calls. The ones that need to be confirmed by the recognizer come on top of them and were
-not measured. There was about one false call per hour (1.09; 0.84 in the half of the sounds that did not choose the threshold), and 4 %
-of the phrases that sound like the name called it. "Kodo" alone is short: "Ei Kodo" was heard more often in an earlier
-model. The threshold is `FALSE_CALLS_AN_HOUR` in `train.py`. In a
-quiet room, without other speech, the whole engine heard 84 % of 396 calls: 95 % of the voices of the large set and only
-62 % of the one Brazilian voice kept out. Real voices were not measured. On a Realme with Android 15,
+| Name with | alone, before | alone, now | with an order, before | with an order, now |
+|---|---|---|---|---|
+| no music | 72 % (82) | 73 % (81) | 33 % (53) | 55 % (67) |
+| music 10 dB below the voice | 58 % (71) | 62 % (71) | 24 % (40) | 40 % (56) |
+| music 5 dB below | 48 % (60) | 52 % (60) | 21 % (36) | 36 % (47) |
+| music as loud as the voice | 32 % (43) | 35 % (44) | 15 % (26) | 25 % (36) |
+
+There was about one false sure call per hour (0.96; 0.98 in the half of the sounds that did not choose the threshold), the same
+as before; with music on, 0.4 instead of 0.7. About 4 doubts per hour are read by the recognizer. "Kodo" alone is short: "Ei
+Kodo" was heard more often in an earlier model. The threshold comes from `FALSE_CALLS_AN_HOUR` in `train.py`. Real voices were
+not measured. On a Realme with Android 15,
 the feature extractor took 14 % of one small core with continuous sound, and it rests in silence.
 
 ## Limits
 
-- "Kodo próxima" without a pause is heard much less than with one: the training only had the name said alone.
+- "Kodo próxima" without a pause is heard less than with one.
 - Android only opens the microphone with the app on the screen. If the system ends the service, it comes back the next
   time the app opens.
 - Only one common app hears the microphone at a time. During a call or a dictation the assistant hears silence.

@@ -2,12 +2,15 @@
 
     python train.py mix WORK_FOLDER FEATURES_PROGRAM     makes the mixtures and their features
     python train.py fit WORK_FOLDER MODEL_FILE           trains, measures and writes the model
+    python train.py score WORK_FOLDER MODEL_FILE         only measures a model, to compare it with another
+    python train.py join WORK_FOLDER MODEL_FILE A B     one model that answers the average of two, with a new threshold
 
 WORK_FOLDER has `speech` (speech.py), `sounds` (sounds.py) and `dl` with melspectrogram.onnx and embedding_model.onnx.
 Everything measured is with voices, speech and music that the training did not see.
 """
 import multiprocessing
 import pathlib
+import re
 import subprocess
 import sys
 
@@ -15,9 +18,10 @@ import numpy as np
 
 import export
 
-RATE, CHUNK, STEPS, HIDDEN = 16000, 1280, 8, 96  # the last two as in wake.rs
+RATE, CHUNK, STEPS, HIDDEN = 16000, 1280, 8, 96  # STEPS as in wake.rs, which has HIDDEN for each model that was joined
 CLIP = CHUNK * 42
 FIRST = 10  # chunks until the first features
+PROCESSES = 4  # with more, a computer of 8 GB runs out of memory
 FALSE_CALLS_AN_HOUR = 1.2  # fewer would mean calling many times until it hears
 
 
@@ -52,13 +56,19 @@ def color(x, rng):
     return np.fft.irfft(spectrum * 10 ** (curve / 20), len(x))
 
 
-def clip(voice, end, music, speech, rng, snr):
-    """The voice ends at `end`, with something before, after and around it."""
+def clip(voice, end, music, speech, rng, snr, name_end=None):
+    """The name ends at `end`, with something before, after and around it. `name_end` is where it ends in a voice that goes
+    on with an order."""
     out = np.zeros(CLIP)
-    start = max(0, end - len(voice))
-    out[start:end] = voice[-(end - start):]
+    joined = name_end is not None
+    if not joined:
+        name_end = len(voice)
+    voice = voice[max(0, name_end - end):]
+    start = max(0, end - name_end)
+    voice = voice[:CLIP - start]
+    out[start:start + len(voice)] = voice
     loud = power(voice)
-    if rng.random() < 0.55:  # the order comes right after the name
+    if not joined and rng.random() < 0.55:  # the order comes right after the name
         after = end + int(rng.uniform(0.02, 0.35) * RATE)
         rest = speech.take(CLIP - after)
         out[after:] += rest * np.sqrt(loud / power(rest)) * rng.uniform(0.5, 1.2)
@@ -88,7 +98,8 @@ def mixture(job):
         level = rng.uniform(-5, 22) if snr == "any" else snr
         if snr == "any" and rng.random() < 0.25:
             level = None
-        sounds.append((clip(voice[-end:], end, music, speech, rng, level) * 32767).astype("<i2"))
+        cut = re.search(r"-e(\d+)$", path.stem)
+        sounds.append((clip(voice, end, music, speech, rng, level, int(cut[1]) if cut else None) * 32767).astype("<i2"))
         ends.append(i * CLIP + end)
     name = work / f"mix/{kind}-{part}-{number}"
     np.concatenate(sounds).tofile(f"{name}.pcm")
@@ -121,14 +132,14 @@ def mix(work, program):
                  [(zero((a, b)), zero(b)) for a, b in ((STEPS * 96, HIDDEN), (HIDDEN, HIDDEN), (HIDDEN, 1))])
     rng = np.random.default_rng(1)
     jobs = []
-    for kind, times in (("name", 2), ("alike", 2)):
+    for kind, times in (("name", 2), ("alike", 2), ("joined", 2), ("mixed", 2)):
         files = voices(work / f"speech/{kind}-train")
         for turn in range(times):
             order = [files[i] for i in rng.permutation(len(files))]
             jobs += [(work, kind, "train", f"{turn}-{i}", order[i:i + 500], "any", len(jobs)) for i in range(0, len(order), 500)]
         test = voices(work / f"speech/{kind}-test")
         jobs += [(work, kind, "test", f"snr{snr}", test, snr, 9000 + i) for i, snr in enumerate((None, 10, 5, 0, -5))]
-    with multiprocessing.Pool(7) as pool:
+    with multiprocessing.Pool(PROCESSES) as pool:
         done = pool.map(mixture, jobs, chunksize=1)
         done += pool.map(background, [(work, "train", i, 500 + i) for i in range(60)] + [(work, "test", i, 700 + i) for i in range(24)])
     (work / "features").mkdir(exist_ok=True)
@@ -139,6 +150,9 @@ def mix(work, program):
         lines.append(f"{base}\t{source}\t{work / 'features' / name}.f32")
     subprocess.run([program], input="\n".join(lines) + "\n", text=True, check=True)
     print(len(lines), "files of features")
+
+
+TESTED = ("name", "alike", "joined", "mixed")
 
 
 def features(path):
@@ -170,13 +184,22 @@ def fit(work, model_path):
 
     after = (0.05, 0.13, 0.21, 0.29, 0.37)
     before = (-0.32, -0.45, -0.7)
-    names, positive, early = windows("name", "train", after, before)
-    alike, close = windows("alike", "train", np.arange(-0.4, 0.8, 0.08))
-    others = [features(p) for p in sorted(folder.glob("*-train-*.f32")) if not p.name.startswith(("name", "alike"))]
-    close = close + len(names)
-    x = np.concatenate([names, alike, *others])
-    offset = len(names) + len(alike)
-    del names, alike, others
+    parts, positive, early, close, offset = [], [], [], [], 0
+    for kind in ("name", "joined"):
+        x, *found = windows(kind, "train", after, before)
+        for group, at in zip((positive, early), found):
+            group.append(at + offset)
+        parts.append(x)
+        offset += len(x)
+    for kind, until in (("alike", 0.8), ("mixed", 1.2)):  # the order alone is not a call
+        x, at = windows(kind, "train", np.arange(-0.4, until, 0.08))
+        close.append(at + offset)
+        parts.append(x)
+        offset += len(x)
+    positive, early, close = map(np.concatenate, (positive, early, close))
+    parts += [features(p) for p in sorted(folder.glob("*-train-*.f32")) if not p.name.startswith(TESTED)]
+    x = np.concatenate(parts)
+    del parts
     long = np.arange(offset + STEPS, len(x))
     some = x[rng.integers(len(x), size=200000)].astype("f4")
     mean, scale = some.mean(0), 1 / some.std(0)
@@ -207,11 +230,66 @@ def fit(work, model_path):
         worst = long[np.argsort(-scores)[:60000]]
         hard = np.concatenate([close, early, worst])
         print(f"round {turn}: loss {loss.item():.4f}, worst background {np.sort(scores)[-5:].round(1)}", flush=True)
-    measure(work, folder, net, mean, scale, model_path)
+    chosen = measure(work, net, mean, scale)
+    dense = [m for m in net if isinstance(m, torch.nn.Linear)]
+    export.write(model_path, work / "dl/melspectrogram.onnx", work / "dl/embedding_model.onnx", chosen, mean, scale,
+                 [(m.weight.detach().numpy().T, m.bias.detach().numpy()) for m in dense])
+    print("\nthreshold of the app:", chosen)
 
 
-def measure(work, folder, net, mean, scale, model_path):
+def read(work, model_path):
+    """Threshold, mean, scale and the weights (input, output) and bias of each layer."""
+    file = np.frombuffer(pathlib.Path(model_path).read_bytes()[12:], "<f4")
+    # The numbers before the classifier are always as many: what is left says how many hidden ones there are.
+    known = sum(n.size for n in export.extractor_numbers(work / "dl/melspectrogram.onnx", work / "dl/embedding_model.onnx"))
+    hidden = next(h for h in range(1, 1000) if known + 193 + STEPS * 96 * h + h + h * h + h + h + 1 == len(file))
+    sizes = (1, 96, 96, STEPS * 96 * hidden, hidden, hidden * hidden, hidden, hidden, 1)
+    threshold, mean, scale, *layers = np.split(file[known:], np.cumsum(sizes)[:-1])
+    return threshold[0], mean, scale, [(w.reshape(-1, len(b)), b) if len(b) > 1 else (w.reshape(-1, 1), b)
+                                       for w, b in zip(layers[::2], layers[1::2])]
+
+
+def network(layers):
     import torch
+
+    parts = []
+    for weights, bias in layers:
+        layer = torch.nn.Linear(*weights.shape)
+        layer.weight.data = torch.from_numpy(weights.T.astype("f4").copy())
+        layer.bias.data = torch.from_numpy(bias.astype("f4").copy())
+        parts += [layer, torch.nn.ReLU()]
+    return torch.nn.Sequential(*parts[:-1])
+
+
+def score(work, model_path):
+    threshold, mean, scale, layers = read(work, model_path)
+    print("threshold of the model:", threshold)
+    measure(work, network(layers), mean, scale)
+
+
+def join(work, model_path, *models):
+    """Each one keeps its own half of the hidden numbers. Two that learned from different examples miss different calls."""
+    first, second = (read(work, m) for m in models)
+    _, mean, scale, layers = first
+    _, other_mean, other_scale, others = second
+    # The second one now receives the numbers normalized for the first.
+    change, move = np.tile(other_scale / scale, STEPS), np.tile((mean - other_mean) * other_scale, STEPS)
+    weights, bias = others[0]
+    others = [(weights * change[:, None], bias + move @ weights), *others[1:]]
+    (a, a_bias), (b, b_bias) = layers[1], others[1]
+    joined = [(np.hstack([layers[0][0], others[0][0]]), np.concatenate([layers[0][1], others[0][1]])),
+              (np.block([[a, np.zeros((len(a), b.shape[1]))], [np.zeros((len(b), a.shape[1])), b]]),
+               np.concatenate([a_bias, b_bias])),
+              (np.vstack([layers[2][0], others[2][0]]) / 2, (layers[2][1] + others[2][1]) / 2)]
+    chosen = measure(work, network(joined), mean, scale)
+    export.write(model_path, work / "dl/melspectrogram.onnx", work / "dl/embedding_model.onnx", chosen, mean, scale, joined)
+    print("\nthreshold of the app:", chosen)
+
+
+def measure(work, net, mean, scale):
+    import torch
+
+    folder = work / "features"
 
     def scores(path):
         x = torch.from_numpy(((np.fromfile(path, "<f4").reshape(-1, 96) - mean) * scale).astype("f4"))
@@ -224,7 +302,7 @@ def measure(work, folder, net, mean, scale, model_path):
     background_scores = {k: [scores(p) for p in sorted(folder.glob(f"{k}-*.f32"))]
                          for k in ("speech-dev", "speech-test", "music-test", "both-test")}
     tests = {k: [(p.stem, scores(p), np.load(work / f"mix/{p.stem}.npy")) for p in sorted(folder.glob(f"{k}-test-*.f32"))]
-             for k in ("name", "alike")}
+             for k in TESTED}
 
     def calls(s, threshold):
         """How many separate calls, with the rest of 2 seconds of the engine."""
@@ -239,7 +317,7 @@ def measure(work, folder, net, mean, scale, model_path):
         return float(np.mean([s[max(0, i - 2):i + 8].max(initial=0) >= threshold for i in last]))
 
     chosen = 0.99
-    for threshold in (0.5, 0.7, 0.8, 0.9, 0.93, 0.95, 0.97, 0.98):
+    for threshold in (0.5, 0.6, 0.64, 0.67, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95):
         hours = {k: sum(map(len, v)) * 0.08 / 3600 for k, v in background_scores.items()}
         false = {k: sum(calls(s, threshold) for s in v) for k, v in background_scores.items()}
         # The threshold is chosen with half of the sounds, and the other half says how good it is.
@@ -252,11 +330,8 @@ def measure(work, folder, net, mean, scale, model_path):
               ", ".join(f"{k} {false[k]} in {hours[k]:.1f} h" for k in false))
         for kind, all_tests in tests.items():
             print(f"  {kind}: " + ", ".join(f"{n.split('-')[-1] if 'snr-' not in n else 'snr-5'} {hit(s, e, threshold):.0%}" for n, s, e in all_tests))
-    dense = [m for m in net if isinstance(m, torch.nn.Linear)]
-    export.write(model_path, work / "dl/melspectrogram.onnx", work / "dl/embedding_model.onnx", chosen, mean, scale,
-                 [(m.weight.detach().numpy().T, m.bias.detach().numpy()) for m in dense])
-    print("\nthreshold of the app:", chosen)
+    return chosen
 
 
 if __name__ == "__main__":
-    {"mix": mix, "fit": fit}[sys.argv[1]](pathlib.Path(sys.argv[2]), sys.argv[3])
+    {"mix": mix, "fit": fit, "score": score, "join": join}[sys.argv[1]](pathlib.Path(sys.argv[2]), *sys.argv[3:])

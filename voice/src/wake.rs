@@ -6,7 +6,8 @@ use std::collections::VecDeque;
 
 /// Steps of 80 ms the classifier looks at: with the reach of the features, 1.3 seconds of sound.
 pub const STEPS: usize = 8;
-const HIDDEN: usize = 96;
+/// Two networks of 96 that learned from different examples, side by side: `training/train.py join`.
+const HIDDEN: usize = 192;
 
 pub struct Classifier {
     pub threshold: f32,
