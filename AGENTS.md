@@ -63,7 +63,8 @@ The person using this app may be blind. Every screen must work with TalkBack alo
 
 ## 6. Tests
 
-- Every new rule or fix comes with a test. Tests do not use the internet: imitate the server.
+- **Mandatory: every new function, rule or fix comes with its tests in the same commit**, for what it does and for how it
+  fails (no network, empty or strange answer). Without them the work is not finished. Tests do not use the internet: imitate the server.
 - Before finishing, run `./gradlew testDebugUnitTest lintDebug`, and look at the pictures in `app/build/screens` when a
   layout changes. `ProjectRulesTest` checks part of this file.
 - TalkBack, Bluetooth, volume with the screen off and installing an update can only be tested on a phone. Say clearly
