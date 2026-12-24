@@ -299,8 +299,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun playFirst() = playAt(_state.value.items.indexOfFirst { it.isPlayable })
 
-    fun stop() = player.stop()
-
     fun seekTo(ms: Long) = player.seekTo(ms)
 
     val timeline: Timeline get() = player.timeline

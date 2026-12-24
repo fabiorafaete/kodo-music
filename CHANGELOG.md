@@ -16,6 +16,8 @@ The notes that the app shows, in Portuguese, are in [release-notes/pt-BR](releas
 
 ### Changed
 
+- The player no longer has the "Parar" button, which did almost the same as pausing. By voice, "encerra" still ends the
+  playback and its notification.
 - With the search box empty, "Músicas" shows the songs recommended to the connected account instead of an empty list.
 
 ### Fixed

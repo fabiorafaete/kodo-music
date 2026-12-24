@@ -35,7 +35,6 @@
     <string name="nothing_playing">Nenhuma música tocando</string>
     <string name="status_ready">Pronto para ouvir músicas</string>
     <string name="close_webview">Fechar</string>
-    <string name="stop_btn">Parar</string>
     <string name="seek_label">Posição da música</string>
     <string name="seek_state">%1$s de %2$s</string>
     <string name="voice_search">Pesquisar por voz</string>

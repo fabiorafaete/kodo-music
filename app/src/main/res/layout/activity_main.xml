@@ -732,11 +732,10 @@
                 android:layout_height="1dp"
                 android:layout_weight="1" />
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnStop"
-                style="@style/Button.Icon"
-                android:contentDescription="@string/stop_btn"
-                app:icon="@drawable/ic_stop" />
+            <!-- As wide as the button on the other side: keeps "play" in the middle. -->
+            <Space
+                android:layout_width="48dp"
+                android:layout_height="1dp" />
         </LinearLayout>
 
         <com.google.android.material.materialswitch.MaterialSwitch

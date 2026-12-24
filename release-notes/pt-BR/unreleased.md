@@ -6,6 +6,7 @@
 
 ### Mudou
 
+- O botão "Parar" saiu do player, porque fazia quase o mesmo que pausar. Para encerrar a música e a notificação por voz, diga "Kodo, encerra".
 - Com a busca vazia e a conta conectada, a guia Músicas mostra as músicas recomendadas para você.
 
 ### Corrigido
