@@ -74,8 +74,11 @@ The person using this app may be blind. Every screen must work with TalkBack alo
 - Start with `git status`. Never discard changes that are not yours without asking.
 - Work on a branch and merge by pull request. Before pushing, `git fetch origin` and merge or rebase `origin/main`,
   resolving every conflict. Never use `git push --force` over conflicts, nor `--no-verify`.
-- Commit, push, tag and publish only when the person asks.
-- One subject per commit. The title is a short English sentence starting with a verb in the present, without prefixes:
+- **Mandatory: every adjustment and every implementation has its own commit, written in English.** Commit each one as
+  soon as it is done and tested, before starting the next. Never join two subjects in one commit, nor leave finished
+  work uncommitted.
+- Push, tag and publish only when the person asks.
+- The commit title is a short English sentence starting with a verb in the present, without prefixes:
   `Plays downloaded playlists offline`. The body says why and what changes. End with `Co-Authored-By` of the tool.
 - A change the person notices goes into `docs/changelog/unreleased.md` in the same commit.
 - Never commit `libvideourl.so`. After changing the library, update `native.lock` to a commit that is already pushed.
