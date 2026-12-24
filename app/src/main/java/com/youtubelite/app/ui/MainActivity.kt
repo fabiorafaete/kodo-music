@@ -7,7 +7,6 @@ import android.content.pm.PackageManager
 import android.graphics.Rect
 import android.os.Build
 import android.os.Bundle
-import android.os.Parcelable
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
@@ -30,7 +29,6 @@ import androidx.core.widget.doAfterTextChanged
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
-import androidx.recyclerview.widget.LinearLayoutManager
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.youtubelite.app.R
 import com.youtubelite.app.YoutubeLiteApp
@@ -44,20 +42,17 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
     private val vm: MainViewModel by viewModels()
-    private lateinit var adapter: TrackAdapter
     private lateinit var twoFingerHelper: TwoFingerGestureHelper
 
     private lateinit var searchPanel: SearchPanel
     private lateinit var volumeKeys: VolumeSkipController
     internal lateinit var playerPanel: PlayerPanel
     private lateinit var downloadPanel: DownloadPanel
-    private lateinit var playlistDialogs: PlaylistDialogs
+    private lateinit var listPanel: ListPanel
     private val short by lazy { resources.configuration.screenHeightDp < SHORT_HEIGHT_DP }
     private val compact by lazy { resources.configuration.screenHeightDp < COMPACT_HEIGHT_DP }
     private var gestureMode = GestureMode.SYSTEM
     private var touchInPad = false
-    private var inPlaylist = false
-    private var listPlace: Parcelable? = null
 
     private val closeSearchOnBack = object : OnBackPressedCallback(false) {
         override fun handleOnBackPressed() = closeSearch()
@@ -103,16 +98,6 @@ class MainActivity : AppCompatActivity() {
             notifPermLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
 
-        adapter = TrackAdapter(
-            onItemClick = { pos, _ -> vm.playAt(pos) },
-            onItemLongClick = { track -> vm.enterSelectionWith(track) },
-            onToggleSelect = { track -> vm.toggleSelectItem(track) },
-            onDownloadClick = { track -> vm.downloadTrackOrPlaylist(track) },
-            onAddPlaylistClick = { track -> playlistDialogs.add(track) }
-        )
-        binding.rvTracks.layoutManager = LinearLayoutManager(this)
-        binding.rvTracks.adapter = adapter
-        binding.rvTracks.setHasFixedSize(true)
         volumeKeys = VolumeSkipController(this, onNext = { vm.playNext() }, onPrevious = { vm.playPrevious() })
 
         twoFingerHelper = TwoFingerGestureHelper(
@@ -122,7 +107,10 @@ class MainActivity : AppCompatActivity() {
 
         playerPanel = PlayerPanel(binding, vm, ::toast)
         downloadPanel = DownloadPanel(binding, vm) { startActivity(Intent(this, OpenFolderActivity::class.java)) }
-        playlistDialogs = PlaylistDialogs(this, vm, ::toast)
+        listPanel = ListPanel(binding, vm, PlaylistDialogs(this, vm, ::toast), compact) { tab ->
+            if (searchPanel.isOpen) closeSearch()
+            vm.selectTab(tab)
+        }
         UpdateDialogs(this, YoutubeLiteApp.from(this).updater)
 
         if (short) moveToActions(binding.swAutoNext)
@@ -206,26 +194,6 @@ class MainActivity : AppCompatActivity() {
         }
 
         binding.btnSettings.setOnClickListener { startActivity(Intent(this, SettingsActivity::class.java)) }
-
-        binding.btnTabHome.setOnClickListener { openTab(AppTab.HOME) }
-        binding.btnTabMusic.setOnClickListener { openTab(AppTab.MUSIC) }
-        binding.btnTabLiked.setOnClickListener { openTab(AppTab.LIKED) }
-        binding.btnTabPlaylists.setOnClickListener { openTab(AppTab.PLAYLISTS) }
-        binding.btnTabDownloaded.setOnClickListener { openTab(AppTab.DOWNLOADED) }
-
-        binding.btnSelectMode.setOnClickListener { vm.toggleSelectionMode() }
-        binding.btnDownloadSelected.setOnClickListener { vm.downloadSelectedTracks() }
-        binding.btnDownloadPlaylist.setOnClickListener { vm.downloadCurrentPlaylist() }
-        binding.btnSelectAll.setOnClickListener { vm.selectAll() }
-        binding.btnPlayAll.setOnClickListener { vm.playFirst() }
-        binding.btnBack.setOnClickListener { vm.closePlaylist() }
-        binding.groupFilters.setOnCheckedStateChangeListener { _, ids ->
-            FILTER_CHIPS[ids.firstOrNull()]?.let(vm::setFilter)
-        }
-        binding.btnCreatePlaylist.setOnClickListener { playlistDialogs.create() }
-
-        binding.btnPrevPage.setOnClickListener { vm.prevPage() }
-        binding.btnNextPage.setOnClickListener { vm.nextPage() }
 
         binding.swAutoNext.setOnCheckedChangeListener { _, isChecked ->
             vm.setAutoNext(isChecked)
@@ -319,8 +287,8 @@ class MainActivity : AppCompatActivity() {
 
     private fun render(s: MainUiState) {
         renderSession(s)
-        renderTabs(s.tab)
-        renderList(s)
+        listPanel.render(s)
+        closePlaylistOnBack.isEnabled = s.collection != null
         downloadPanel.render(s.downloadProgress)
         playerPanel.render(s.nowPlaying)
         binding.swAutoNext.isChecked = s.autoNext
@@ -336,83 +304,10 @@ class MainActivity : AppCompatActivity() {
         binding.btnConnect.contentDescription = getString(description)
     }
 
-    private fun renderList(s: MainUiState) {
-        binding.tvStatus.setTextIfChanged(s.statusText)
-        binding.pbLoading.visibility = if (s.loading) View.VISIBLE else View.INVISIBLE
-
-        // Everything in a downloaded list is on the phone: there is nothing to select or download.
-        val onPhone = s.collection?.isDownloadedList == true
-        adapter.onPhone = onPhone
-        adapter.selectionMode = s.selectionMode
-        adapter.selectedUrls = s.selected.keys
-        adapter.playingUrl = s.nowPlaying.track?.url.orEmpty()
-        val newPage = adapter.currentList != s.items
-        val rows = binding.rvTracks.layoutManager
-        if (s.collection != null && !inPlaylist) listPlace = rows?.onSaveInstanceState()
-        val returnTo = if (s.collection == null && inPlaylist) listPlace else null
-        inPlaylist = s.collection != null
-        adapter.submitList(s.items) {
-            // Coming back from a playlist, the list reappears where it was.
-            if (returnTo != null) rows?.onRestoreInstanceState(returnTo)
-            else if (newPage) binding.rvTracks.scrollToPosition(0)
-        }
-
-        binding.btnSelectMode.isVisible = s.selectionMode || (!onPhone && s.items.any { it.isPlayable })
-        binding.btnSelectMode.setTextIfChanged(
-            getString(if (s.selectionMode) R.string.select_cancel_btn else R.string.select_mode_btn)
-        )
-        val selCount = s.selected.size
-        binding.btnDownloadSelected.isVisible = s.selectionMode && selCount > 0
-        binding.btnDownloadSelected.setTextIfChanged(getString(R.string.download_selected_btn) + " ($selCount)")
-        val playlistReady = s.collection != null && !s.selectionMode && s.items.isNotEmpty()
-        binding.btnPlayAll.isVisible = playlistReady
-        binding.btnDownloadPlaylist.isVisible = playlistReady && !onPhone
-        binding.btnSelectAll.isVisible = s.selectionMode
-        binding.btnCreatePlaylist.isVisible = s.connected && !s.selectionMode && s.collection == null && s.tab != AppTab.DOWNLOADED
-
-        binding.rowCollection.isVisible = s.collection != null
-        binding.tvCollectionTitle.setTextIfChanged(s.collection?.title.orEmpty())
-        closePlaylistOnBack.isEnabled = s.collection != null
-        binding.scrollFilters.isVisible = s.showFilters && !compact
-        binding.groupFilters.isVisible = s.showFilters
-        if (compact) {
-            binding.boxSearch.isVisible = s.collection == null
-            binding.scrollTabs.isVisible = s.collection == null
-        }
-        binding.chipYouTubeMusic.isVisible = s.showYouTubeMusic
-        FILTER_CHIPS.entries.first { it.value == s.filter }.key.let {
-            if (binding.groupFilters.checkedChipId != it) binding.groupFilters.check(it)
-        }
-
-        binding.rowPagination.isVisible = s.canPrevPage || s.canNextPage
-        binding.btnPrevPage.isEnabled = s.canPrevPage
-        binding.btnNextPage.isEnabled = s.canNextPage
-    }
-
     private fun toast(message: String) = Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
-
-    private fun openTab(tab: AppTab) {
-        if (searchPanel.isOpen) closeSearch()
-        vm.selectTab(tab)
-    }
-
-    private fun renderTabs(tab: AppTab) {
-        binding.btnTabHome.isSelected = tab == AppTab.HOME
-        binding.btnTabMusic.isSelected = tab == AppTab.MUSIC
-        binding.btnTabLiked.isSelected = tab == AppTab.LIKED
-        binding.btnTabPlaylists.isSelected = tab == AppTab.PLAYLISTS
-        binding.btnTabDownloaded.isSelected = tab == AppTab.DOWNLOADED
-    }
 
     private companion object {
         const val COMPACT_HEIGHT_DP = 700
         const val SHORT_HEIGHT_DP = 840
-
-        val FILTER_CHIPS = mapOf(
-            R.id.chipAll to SearchFilter.ALL,
-            R.id.chipMusic to SearchFilter.MUSIC,
-            R.id.chipPlaylists to SearchFilter.PLAYLISTS,
-            R.id.chipYouTubeMusic to SearchFilter.YOUTUBE_MUSIC
-        )
     }
 }

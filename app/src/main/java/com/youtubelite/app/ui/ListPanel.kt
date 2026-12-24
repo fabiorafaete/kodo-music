@@ -1,0 +1,136 @@
+package com.youtubelite.app.ui
+
+import android.os.Parcelable
+import android.view.View
+import androidx.core.view.isVisible
+import androidx.recyclerview.widget.LinearLayoutManager
+import com.youtubelite.app.R
+import com.youtubelite.app.databinding.ActivityMainBinding
+
+/** The list of the main screen: tabs, filters, rows, actions over them and pages. */
+class ListPanel(
+    private val b: ActivityMainBinding,
+    private val vm: MainViewModel,
+    private val dialogs: PlaylistDialogs,
+    /** Short screen: the search and the tabs leave while a playlist is open. */
+    private val compact: Boolean,
+    private val openTab: (AppTab) -> Unit
+) {
+    private val context = b.root.context
+    private val adapter = TrackAdapter(
+        onItemClick = { pos, _ -> vm.playAt(pos) },
+        onItemLongClick = { track -> vm.enterSelectionWith(track) },
+        onToggleSelect = { track -> vm.toggleSelectItem(track) },
+        onDownloadClick = { track -> vm.downloadTrackOrPlaylist(track) },
+        onAddPlaylistClick = { track -> dialogs.add(track) }
+    )
+    private var inPlaylist = false
+    private var listPlace: Parcelable? = null
+
+    init {
+        b.rvTracks.layoutManager = LinearLayoutManager(context)
+        b.rvTracks.adapter = adapter
+        b.rvTracks.setHasFixedSize(true)
+
+        b.btnTabHome.setOnClickListener { openTab(AppTab.HOME) }
+        b.btnTabMusic.setOnClickListener { openTab(AppTab.MUSIC) }
+        b.btnTabLiked.setOnClickListener { openTab(AppTab.LIKED) }
+        b.btnTabPlaylists.setOnClickListener { openTab(AppTab.PLAYLISTS) }
+        b.btnTabDownloaded.setOnClickListener { openTab(AppTab.DOWNLOADED) }
+
+        b.btnSelectMode.setOnClickListener { vm.toggleSelectionMode() }
+        b.btnDownloadSelected.setOnClickListener { vm.downloadSelectedTracks() }
+        b.btnDownloadPlaylist.setOnClickListener { vm.downloadCurrentPlaylist() }
+        b.btnSelectAll.setOnClickListener { vm.selectAll() }
+        b.btnPlayAll.setOnClickListener { vm.playFirst() }
+        b.btnBack.setOnClickListener { vm.closePlaylist() }
+        b.groupFilters.setOnCheckedStateChangeListener { _, ids ->
+            FILTER_CHIPS[ids.firstOrNull()]?.let(vm::setFilter)
+        }
+        b.btnCreatePlaylist.setOnClickListener { dialogs.create() }
+
+        b.btnPrevPage.setOnClickListener { vm.prevPage() }
+        b.btnNextPage.setOnClickListener { vm.nextPage() }
+    }
+
+    fun render(s: MainUiState) {
+        renderTabs(s.tab)
+        renderRows(s)
+        renderActions(s)
+        renderPlace(s)
+    }
+
+    private fun renderTabs(tab: AppTab) {
+        b.btnTabHome.isSelected = tab == AppTab.HOME
+        b.btnTabMusic.isSelected = tab == AppTab.MUSIC
+        b.btnTabLiked.isSelected = tab == AppTab.LIKED
+        b.btnTabPlaylists.isSelected = tab == AppTab.PLAYLISTS
+        b.btnTabDownloaded.isSelected = tab == AppTab.DOWNLOADED
+    }
+
+    private fun renderRows(s: MainUiState) {
+        b.tvStatus.setTextIfChanged(s.statusText)
+        b.pbLoading.visibility = if (s.loading) View.VISIBLE else View.INVISIBLE
+
+        // Everything in a downloaded list is on the phone: there is nothing to select or download.
+        val onPhone = s.collection?.isDownloadedList == true
+        adapter.onPhone = onPhone
+        adapter.selectionMode = s.selectionMode
+        adapter.selectedUrls = s.selected.keys
+        adapter.playingUrl = s.nowPlaying.track?.url.orEmpty()
+        val newPage = adapter.currentList != s.items
+        val rows = b.rvTracks.layoutManager
+        if (s.collection != null && !inPlaylist) listPlace = rows?.onSaveInstanceState()
+        val returnTo = if (s.collection == null && inPlaylist) listPlace else null
+        inPlaylist = s.collection != null
+        adapter.submitList(s.items) {
+            // Coming back from a playlist, the list reappears where it was.
+            if (returnTo != null) rows?.onRestoreInstanceState(returnTo)
+            else if (newPage) b.rvTracks.scrollToPosition(0)
+        }
+    }
+
+    private fun renderActions(s: MainUiState) {
+        val onPhone = s.collection?.isDownloadedList == true
+        b.btnSelectMode.isVisible = s.selectionMode || (!onPhone && s.items.any { it.isPlayable })
+        b.btnSelectMode.setTextIfChanged(
+            context.getString(if (s.selectionMode) R.string.select_cancel_btn else R.string.select_mode_btn)
+        )
+        val selCount = s.selected.size
+        b.btnDownloadSelected.isVisible = s.selectionMode && selCount > 0
+        b.btnDownloadSelected.setTextIfChanged(context.getString(R.string.download_selected_btn) + " ($selCount)")
+        val playlistReady = s.collection != null && !s.selectionMode && s.items.isNotEmpty()
+        b.btnPlayAll.isVisible = playlistReady
+        b.btnDownloadPlaylist.isVisible = playlistReady && !onPhone
+        b.btnSelectAll.isVisible = s.selectionMode
+        b.btnCreatePlaylist.isVisible = s.connected && !s.selectionMode && s.collection == null && s.tab != AppTab.DOWNLOADED
+    }
+
+    private fun renderPlace(s: MainUiState) {
+        b.rowCollection.isVisible = s.collection != null
+        b.tvCollectionTitle.setTextIfChanged(s.collection?.title.orEmpty())
+        b.scrollFilters.isVisible = s.showFilters && !compact
+        b.groupFilters.isVisible = s.showFilters
+        if (compact) {
+            b.boxSearch.isVisible = s.collection == null
+            b.scrollTabs.isVisible = s.collection == null
+        }
+        b.chipYouTubeMusic.isVisible = s.showYouTubeMusic
+        FILTER_CHIPS.entries.first { it.value == s.filter }.key.let {
+            if (b.groupFilters.checkedChipId != it) b.groupFilters.check(it)
+        }
+
+        b.rowPagination.isVisible = s.canPrevPage || s.canNextPage
+        b.btnPrevPage.isEnabled = s.canPrevPage
+        b.btnNextPage.isEnabled = s.canNextPage
+    }
+
+    private companion object {
+        val FILTER_CHIPS = mapOf(
+            R.id.chipAll to SearchFilter.ALL,
+            R.id.chipMusic to SearchFilter.MUSIC,
+            R.id.chipPlaylists to SearchFilter.PLAYLISTS,
+            R.id.chipYouTubeMusic to SearchFilter.YOUTUBE_MUSIC
+        )
+    }
+}
