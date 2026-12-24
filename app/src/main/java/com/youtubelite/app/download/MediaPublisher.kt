@@ -11,7 +11,7 @@ import android.provider.MediaStore
 import java.io.File
 import java.io.IOException
 
-/** Põe a música na pasta escolhida ou, sem escolha (ou se ela sumiu), em Music/Music Lite. */
+/** Puts the song in the chosen folder or, without one (or if it is gone), in Music/Music Lite. */
 class MediaPublisher(private val context: Context, private val folder: () -> Uri?) : Publisher {
 
     override fun isPlayable(file: File, expectedSec: Long): Boolean {
@@ -25,34 +25,34 @@ class MediaPublisher(private val context: Context, private val folder: () -> Uri
             } else 0L
             expectedSec <= 0 || seconds <= 0 || seconds >= expectedSec * 9 / 10
         } catch (_: Exception) {
-            true // tamanho e formato já foram conferidos; aqui é o aparelho que não soube ler
+            true // size and format were already checked; here the device could not read it
         } finally {
             extractor.release()
         }
     }
 
-    override fun publish(file: File, title: String, type: AudioType) {
+    override fun publish(file: File, title: String, type: AudioType): String {
         val name = AudioFiles.sanitizeFileName(title) + "." + type.extension
         val chosen = folder()
-        if (chosen != null && toFolder(chosen, file, name, type)) return
-        toMusicLibrary(file, name, type)
+        val saved = chosen?.let { toFolder(it, file, name, type) } ?: toMusicLibrary(file, name, type)
+        return saved.toString()
     }
 
-    private fun toFolder(tree: Uri, file: File, name: String, type: AudioType): Boolean {
+    private fun toFolder(tree: Uri, file: File, name: String, type: AudioType): Uri? {
         val resolver = context.contentResolver
         var created: Uri? = null
         return try {
             val parent = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
-            created = DocumentsContract.createDocument(resolver, parent, type.mime, name) ?: return false
+            created = DocumentsContract.createDocument(resolver, parent, type.mime, name) ?: return null
             copy(file, created)
-            true
-        } catch (_: Exception) { // pasta apagada, cartão retirado ou permissão desfeita
+            created
+        } catch (_: Exception) { // folder deleted, card removed or permission revoked
             created?.let { runCatching { DocumentsContract.deleteDocument(resolver, it) } }
-            false
+            null
         }
     }
 
-    private fun toMusicLibrary(file: File, name: String, type: AudioType) {
+    private fun toMusicLibrary(file: File, name: String, type: AudioType): Uri {
         val resolver = context.contentResolver
         val values = ContentValues().apply {
             put(MediaStore.Audio.Media.DISPLAY_NAME, name)
@@ -63,18 +63,19 @@ class MediaPublisher(private val context: Context, private val folder: () -> Uri
         var uri: Uri? = null
         try {
             uri = resolver.insert(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, values)
-                ?: throw IOException("sem acesso à biblioteca de músicas")
+                ?: throw IOException("no access to the music library")
             copy(file, uri)
             resolver.update(uri, ContentValues().apply { put(MediaStore.Audio.Media.IS_PENDING, 0) }, null, null)
+            return uri
         } catch (e: Exception) {
-            // Não deixa arquivo pela metade na biblioteca de músicas.
+            // Never leave half a file in the music library.
             uri?.let { runCatching { resolver.delete(it, null, null) } }
             throw e as? IOException ?: IOException(e)
         }
     }
 
     private fun copy(file: File, target: Uri) {
-        val out = context.contentResolver.openOutputStream(target) ?: throw IOException("sem acesso ao arquivo")
+        val out = context.contentResolver.openOutputStream(target) ?: throw IOException("no access to the file")
         out.use { file.inputStream().use { input -> input.copyTo(it, 256 * 1024) } }
     }
 

@@ -10,6 +10,8 @@ import com.youtubelite.app.data.SearchPage
 import com.youtubelite.app.data.TrackItem
 import com.youtubelite.app.download.DownloadProgress
 import com.youtubelite.app.download.DownloadTask
+import com.youtubelite.app.library.DownloadLibrary
+import com.youtubelite.app.text.InterfaceText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -19,7 +21,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-enum class AppTab { HOME, MUSIC, LIKED, PLAYLISTS }
+enum class AppTab { HOME, MUSIC, LIKED, PLAYLISTS, DOWNLOADED }
 
 enum class SearchFilter(val kind: ListSource.Kind) {
     ALL(ListSource.Kind.SEARCH_ALL),
@@ -30,7 +32,7 @@ enum class SearchFilter(val kind: ListSource.Kind) {
 
 data class MainUiState(
     val connected: Boolean = false,
-    /** Há uma conta guardada, mas o servidor não a aceita mais. */
+    /** There is a saved account, but the server no longer accepts it. */
     val sessionExpired: Boolean = false,
     val tab: AppTab = AppTab.HOME,
     val query: String = "",
@@ -39,13 +41,13 @@ data class MainUiState(
     val autoNext: Boolean = true,
     val canPrevPage: Boolean = false,
     val canNextPage: Boolean = false,
-    val statusText: String = "Pronto para ouvir músicas",
+    val statusText: String = InterfaceText.READY,
     val loading: Boolean = false,
     val userPlaylists: List<PlaylistSummary> = emptyList(),
     val selectionMode: Boolean = false,
-    /** Guarda a música inteira: a seleção continua valendo ao mudar de página. */
+    /** Keeps the whole song: the selection survives a page change. */
     val selected: Map<String, TrackItem> = emptyMap(),
-    /** Playlist, álbum ou artista aberto; nulo nas listas comuns. */
+    /** The open playlist, album or artist; null on ordinary lists. */
     val collection: TrackItem? = null,
     val filter: SearchFilter = SearchFilter.ALL,
     val showYouTubeMusic: Boolean = false,
@@ -66,28 +68,30 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private val player = PlayerConnection(application) { now -> _state.update { it.copy(nowPlaying = now) } }
 
-    /** Posição na lista atual. Só muda quando a página chega, para uma falha não perder o lugar. */
+    /** Position in the current list. Only changes when the page arrives, so a failure keeps the place. */
     private var pager = Pager()
 
-    /** A lista de onde a playlist foi aberta, para "voltar" ser imediato. */
+    /** The list the playlist was opened from, so that going back is immediate. */
     private var parent: Pair<MainUiState, Pager>? = null
     private var loadJob: Job? = null
 
     init {
         viewModelScope.launch {
             downloads.progress.collect { dp ->
-                // Falado uma vez no começo e uma no fim; o andamento fica só no painel.
+                // Spoken once at the start and once at the end; the progress stays in the panel.
                 val before = _state.value.downloadProgress.active
+                val finished = dp.completedCount > _state.value.downloadProgress.completedCount
                 _state.update {
                     it.copy(
                         downloadProgress = dp,
                         statusText = when {
-                            dp.active && !before -> "Download iniciado"
-                            !dp.active && before && dp.message.isNotBlank() -> "Downloads: ${dp.message}"
+                            dp.active && !before -> InterfaceText.DOWNLOAD_STARTED
+                            !dp.active && before && dp.message.isNotBlank() -> InterfaceText.downloads(dp.message)
                             else -> it.statusText
                         }
                     )
                 }
+                if (finished) refreshDownloaded()
             }
         }
         downloads.start()
@@ -108,7 +112,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    /** Logo depois do login: mostra o conteúdo da conta. */
+    /** Right after the login: shows the content of the account. */
     fun onConnected() {
         app.onConnected()
         refreshSession()
@@ -122,12 +126,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 connected = false,
                 sessionExpired = false,
                 userPlaylists = emptyList(),
-                statusText = "Desconectado"
+                statusText = InterfaceText.DISCONNECTED
             )
         }
     }
 
-    // --- Listas ---
+    // --- Lists ---
 
     fun selectTab(tab: AppTab) {
         _state.update { it.copy(tab = tab).withoutSelection() }
@@ -138,7 +142,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val query = rawQuery.trim()
         val tab = if (_state.value.tab == AppTab.PLAYLISTS) AppTab.PLAYLISTS else AppTab.MUSIC
         if (query.isEmpty() && tab == AppTab.MUSIC) {
-            _state.update { it.copy(statusText = "Digite o nome da música para buscar") }
+            _state.update { it.copy(statusText = InterfaceText.TYPE_A_SONG) }
             return
         }
         app.searchHistory.record(query)
@@ -152,7 +156,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         if (_state.value.showFilters) loadTab(AppTab.MUSIC)
     }
 
-    /** Ao voltar das configurações. */
+    /** When coming back from the settings. */
     fun onSettingsChanged() {
         val show = app.settings.youtubeMusicSearch
         _state.update { it.copy(showYouTubeMusic = show) }
@@ -173,16 +177,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             AppTab.HOME -> load(Pager(ListSource(ListSource.Kind.HOME)))
             AppTab.MUSIC ->
                 if (query.isNotBlank()) load(Pager(ListSource(_state.value.filter.kind, query)))
-                else showEmpty("Digite o nome da música para buscar")
+                else showEmpty(InterfaceText.TYPE_A_SONG)
             AppTab.LIKED ->
                 if (_state.value.connected) load(Pager(ListSource(ListSource.Kind.LIKED)))
-                else showEmpty("Conecte sua conta para ver curtidas")
+                else showEmpty(InterfaceText.CONNECT_FOR_LIKED)
             AppTab.PLAYLISTS ->
                 if (query.isNotBlank() || _state.value.connected) {
                     load(Pager(ListSource(ListSource.Kind.PLAYLISTS, query)))
                 } else {
-                    showEmpty("Busque uma playlist ou conecte sua conta para ver as suas")
+                    showEmpty(InterfaceText.CONNECT_FOR_PLAYLISTS)
                 }
+            AppTab.DOWNLOADED -> load(Pager(ListSource(ListSource.Kind.DOWNLOADED)), ::showDownloadedStatus)
         }
     }
 
@@ -196,7 +201,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    /** Uma carga por vez: a resposta atrasada de um pedido antigo nunca cobre a do atual. */
+    /** One load at a time: the late answer of an old request never covers the current one. */
     private fun load(target: Pager, onLoaded: (SearchPage) -> Unit = ::showPageStatus) {
         val source = target.source ?: return
         loadJob?.cancel()
@@ -204,14 +209,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _state.update {
             it.copy(
                 loading = true,
-                statusText = if (source.kind in SEARCHES) "Buscando..." else "Carregando...",
+                statusText = if (source.kind in SEARCHES) InterfaceText.SEARCHING else InterfaceText.LOADING,
                 items = if (sameList) it.items else emptyList(),
                 canPrevPage = false,
                 canNextPage = false
             )
         }
         loadJob = viewModelScope.launch {
-            val page = withContext(Dispatchers.IO) { session.loadPage(source, target.cursor) }
+            val page = withContext(Dispatchers.IO) { app.loadPage(source, target.cursor) }
             if (page.ok) pager = target.loaded(if (page.hasMore) page.nextCursor else "")
             else if (!sameList) pager = Pager()
             _state.update {
@@ -221,42 +226,48 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     canPrevPage = pager.hasPrevious,
                     canNextPage = pager.hasNext,
                     sessionExpired = if (page.needsLogin) it.connected else it.sessionExpired,
-                    statusText = if (page.ok) it.statusText else page.error.ifBlank { "Falha ao carregar" }
+                    statusText = if (page.ok) it.statusText else page.error.ifBlank { InterfaceText.LOAD_FAILED }
                 )
             }
             if (page.ok) onLoaded(page)
         }
     }
 
-    private fun showPageStatus(page: SearchPage) = _state.update {
-        it.copy(
-            statusText = when (page.items.size) {
-                0 -> "Nada encontrado"
-                1 -> "1 item"
-                else -> "${page.items.size} itens"
-            }
-        )
+    private fun showPageStatus(page: SearchPage) =
+        say(if (page.items.isEmpty()) InterfaceText.NOTHING_FOUND else InterfaceText.items(page.items.size))
+
+    private fun showDownloadedStatus(page: SearchPage) = say(
+        if (page.items.isEmpty()) InterfaceText.NOTHING_DOWNLOADED
+        else page.items.count { it.browseId != DownloadLibrary.SINGLE_LIST }
+            .let { if (it == 0) InterfaceText.SINGLE_SONGS else InterfaceText.playlists(it) }
+    )
+
+    /** A song finished while the downloaded ones are on the screen: updates them without speaking. */
+    private suspend fun refreshDownloaded() {
+        val source = pager.source?.takeIf { it.kind == ListSource.Kind.DOWNLOADED } ?: return
+        val page = withContext(Dispatchers.IO) { app.library.page(source) }
+        if (pager.source == source) _state.update { it.copy(items = page.items) }
     }
 
     private fun openPlaylist(playlist: TrackItem) {
         val from = _state.value
         parent = from.copy(loading = false) to pager
         _state.update { it.withoutSelection().copy(collection = playlist) }
-        load(Pager(ListSource(ListSource.Kind.COLLECTION, playlist.browseId.ifBlank { playlist.id }))) { page ->
+        val kind = if (playlist.isDownloadedList) ListSource.Kind.DOWNLOADED else ListSource.Kind.COLLECTION
+        load(Pager(ListSource(kind, DownloadLibrary.idOf(playlist)))) { page ->
             _state.update {
                 it.copy(
                     statusText = when {
-                        page.items.isEmpty() -> "Playlist vazia ou indisponível"
-                        page.hasMore -> "${page.items.size} músicas nesta página"
-                        page.items.size == 1 -> "1 música"
-                        else -> "${page.items.size} músicas"
+                        page.items.isEmpty() -> InterfaceText.EMPTY_PLAYLIST
+                        page.hasMore -> InterfaceText.songsOnPage(page.items.size)
+                        else -> InterfaceText.songs(page.items.size)
                     }
                 )
             }
         }
     }
 
-    /** Falso se não havia playlist aberta. */
+    /** False if no playlist was open. */
     fun closePlaylist(): Boolean {
         if (_state.value.collection == null) return false
         val (list, position) = parent ?: return false
@@ -271,7 +282,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         return true
     }
 
-    // --- Reprodução ---
+    // --- Playback ---
 
     fun playAt(index: Int) {
         val list = _state.value.items
@@ -285,7 +296,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         player.play(tracks, tracks.indexOf(item), pager.source, pager.nextCursor)
     }
 
-    /** Sem nada na fila, começa pela primeira música da lista. */
+    /** With nothing in the queue, starts from the first song of the list. */
     fun togglePlay() {
         if (_state.value.nowPlaying.track != null) player.togglePlay() else playFirst()
     }
@@ -312,9 +323,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         player.setAutoNext(enabled)
     }
 
-    // --- Seleção e downloads ---
+    // --- Selection and downloads ---
 
-    /** Sai da seleção e da playlist aberta: usado sempre que a lista muda de assunto. */
+    /** Leaves the selection and the open playlist: used whenever the list changes its subject. */
     private fun MainUiState.withoutSelection() =
         copy(selectionMode = false, selected = emptyMap(), collection = null)
 
@@ -334,21 +345,21 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    /** Marca as desta página, somando às já marcadas em outras. */
+    /** Selects the ones on this page, adding to those selected on others. */
     fun selectAll() = _state.update { s ->
         s.copy(selected = s.selected + s.items.filter { it.isPlayable }.associateBy { it.url })
     }
 
     fun downloadTrackOrPlaylist(item: TrackItem) {
         if (item.isPlaylist) downloadPlaylist(item)
-        else if (downloads.enqueue(listOf(item)) == 0) say("Esta música já está na fila")
+        else app.download(listOf(item), playlist = null, onQueued = ::sayIfNothingQueued)
     }
 
     fun downloadSelectedTracks() {
         val s = _state.value
         if (s.selected.isEmpty()) return
         _state.update { it.copy(selectionMode = false, selected = emptyMap()) }
-        downloads.enqueue(s.selected.values.toList(), fromPlaylist = s.collection != null)
+        app.download(s.selected.values.toList(), s.collection, ::sayIfNothingQueued)
     }
 
     fun downloadCurrentPlaylist() {
@@ -356,14 +367,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun downloadPlaylist(playlist: TrackItem) {
-        say("Preparando a playlist ${playlist.title}")
-        app.downloadPlaylist(playlist) { result ->
+        say(InterfaceText.preparingPlaylist(playlist.title))
+        app.downloadPlaylist(playlist) { result, queued ->
             when {
-                result.count == 0 -> say(result.error.ifBlank { "Playlist vazia ou indisponível" })
-                !result.complete ->
-                    say("Só ${result.count} músicas entraram na fila. Toque em Baixar todas para buscar o resto")
+                result.count == 0 -> say(result.error.ifBlank { InterfaceText.EMPTY_PLAYLIST })
+                !result.complete -> say(InterfaceText.partOfPlaylistQueued(result.count))
+                else -> sayIfNothingQueued(queued)
             }
         }
+    }
+
+    private fun sayIfNothingQueued(queued: Int) {
+        if (queued == 0) say(if (downloads.progress.value.active) InterfaceText.ALREADY_QUEUED else InterfaceText.ALREADY_DOWNLOADED)
     }
 
     private fun say(message: String) = _state.update { it.copy(statusText = message) }
@@ -379,16 +394,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun likeCurrentTrack(onDone: (Boolean, String) -> Unit) {
         val item = _state.value.nowPlaying.track
         if (item == null || !item.hasVideoId) {
-            onDone(false, "Nenhuma música válida tocando")
+            onDone(false, InterfaceText.NO_VALID_SONG)
             return
         }
         viewModelScope.launch {
             val res = withContext(Dispatchers.IO) { repo.likeTrack(item.id) }
             if (res.ok) {
-                _state.update { it.copy(statusText = "Curtida: ${item.title}") }
-                onDone(true, "Música curtida")
+                _state.update { it.copy(statusText = InterfaceText.liked(item.title)) }
+                onDone(true, InterfaceText.LIKED)
             } else {
-                onDone(false, res.error.ifBlank { "Conecte sua conta para curtir" })
+                onDone(false, res.error.ifBlank { InterfaceText.CONNECT_TO_LIKE })
             }
         }
     }
@@ -398,26 +413,26 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val res = withContext(Dispatchers.IO) { repo.createPlaylist(title) }
             if (res.ok) {
                 val pls = withContext(Dispatchers.IO) { repo.loadUserPlaylists() }
-                _state.update { it.copy(userPlaylists = pls, statusText = "Playlist criada: $title") }
+                _state.update { it.copy(userPlaylists = pls, statusText = InterfaceText.playlistCreated(title)) }
                 onDone(true, res.playlistId)
             } else {
-                onDone(false, res.error.ifBlank { "Conecte sua conta primeiro" })
+                onDone(false, res.error.ifBlank { InterfaceText.CONNECT_FIRST })
             }
         }
     }
 
     fun addTrackToPlaylist(playlistId: String, track: TrackItem, onDone: (Boolean, String) -> Unit) {
         if (!track.hasVideoId) {
-            onDone(false, "ID do vídeo inválido")
+            onDone(false, InterfaceText.INVALID_ID)
             return
         }
         viewModelScope.launch {
             val res = withContext(Dispatchers.IO) { repo.addTrackToPlaylist(playlistId, track.id) }
             if (res.ok) {
-                _state.update { it.copy(statusText = "Adicionada à playlist: ${track.title}") }
-                onDone(true, "Adicionada à playlist")
+                _state.update { it.copy(statusText = InterfaceText.addedToPlaylist(track.title)) }
+                onDone(true, InterfaceText.ADDED)
             } else {
-                onDone(false, res.error.ifBlank { "Erro ao adicionar à playlist" })
+                onDone(false, res.error.ifBlank { InterfaceText.ADD_FAILED })
             }
         }
     }

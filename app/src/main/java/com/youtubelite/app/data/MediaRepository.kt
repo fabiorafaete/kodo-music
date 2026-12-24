@@ -1,8 +1,9 @@
 package com.youtubelite.app.data
 
-import org.json.JSONObject
+import com.youtubelite.app.text.InterfaceText
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
+import org.json.JSONObject
 
 interface BridgePort {
     fun extractVideoUrl(url: String): String
@@ -26,21 +27,21 @@ class MediaRepository(private val bridge: BridgePort) {
         return parseSearchPage(raw)
     }
 
-    /** Só músicas do catálogo do YouTube Music, com artista e álbum. */
+    /** Only songs of the YouTube Music catalog, with artist and album. */
     fun searchYouTubeMusic(query: String, cursor: String = ""): SearchPage {
         val page = parseFeedPage(bridge.ytFeedQuery("music_search", query, cursor))
         return page.copy(items = page.items.map(::splitDuration))
     }
 
     /**
-     * Músicas e playlists juntas. As playlists vêm depois das primeiras músicas, para aparecerem
-     * cedo na leitura; se a busca delas falhar ou demorar, as músicas não esperam.
+     * Songs and playlists together. The playlists come after the first songs, so that they are read early;
+     * if their search fails or takes too long, the songs do not wait.
      */
     fun searchAll(query: String, cursor: String = ""): SearchPage {
         if (cursor.isNotBlank()) return searchMusic(query, cursor)
         val lists = CompletableFuture.supplyAsync { searchPlaylists(query) }
         val songs = searchMusic(query).let { first ->
-            // Outro serviço responde quando a busca comum muda de formato ou é recusada.
+            // Another service answers when the common search changes its format or is refused.
             if (first.ok || NativeError.isTransient(first.errorCode)) first
             else searchYouTubeMusic(query).takeIf { it.ok }?.copy(hasMore = false, nextCursor = "") ?: first
         }
@@ -72,7 +73,7 @@ class MediaRepository(private val bridge: BridgePort) {
         return parseFeedPage(raw, onlyPlaylists = false)
     }
 
-    /** Músicas de uma playlist, álbum ou artista. */
+    /** Songs of a playlist, album or artist. */
     fun loadCollection(browseId: String, cursor: String = ""): SearchPage {
         val target = if (browseId.startsWith("PL")) "VL$browseId" else browseId
         val page = parseFeedPage(bridge.ytFeedQuery("music_browse", target, cursor))
@@ -87,13 +88,14 @@ class MediaRepository(private val bridge: BridgePort) {
         ListSource.Kind.MUSIC_SEARCH -> searchYouTubeMusic(source.arg, cursor)
         ListSource.Kind.PLAYLISTS -> searchPlaylists(source.arg, cursor)
         ListSource.Kind.COLLECTION -> loadCollection(source.arg, cursor)
+        ListSource.Kind.DOWNLOADED -> error("answered by DownloadLibrary")
     }
 
     fun likeTrack(videoId: String): PlaylistActionResult {
-        if (videoId.length != 11) return PlaylistActionResult(false, error = "ID inválido")
+        if (videoId.length != 11) return PlaylistActionResult(false, error = InterfaceText.INVALID_ID)
         val raw = bridge.ytLike(videoId, "like")
         val j = runCatching { JSONObject(raw) }.getOrNull()
-            ?: return PlaylistActionResult(false, error = "Resposta inválida")
+            ?: return PlaylistActionResult(false, error = InterfaceText.INVALID_ANSWER)
         return PlaylistActionResult(
             ok = j.optBoolean("ok", false),
             error = j.optString("error", "")
@@ -112,7 +114,7 @@ class MediaRepository(private val bridge: BridgePort) {
     fun extractDirectUrl(url: String): ExtractResult {
         val raw = bridge.extractVideoUrl(url)
         val j = runCatching { JSONObject(raw) }.getOrNull()
-            ?: return ExtractResult(false, "", "", true, emptyMap(), "", 15, "JSON inválido")
+            ?: return ExtractResult(false, "", "", true, emptyMap(), "", 15, InterfaceText.INVALID_ANSWER)
         val hdrObj = j.optJSONObject("headers")
         val headers = buildMap {
             if (hdrObj != null) {
@@ -140,7 +142,7 @@ class MediaRepository(private val bridge: BridgePort) {
     fun createPlaylist(title: String, privacy: String = "PRIVATE"): PlaylistActionResult {
         val raw = bridge.ytCreatePlaylist(title, privacy, "")
         val j = runCatching { JSONObject(raw) }.getOrNull()
-            ?: return PlaylistActionResult(false, error = "Resposta inválida")
+            ?: return PlaylistActionResult(false, error = InterfaceText.INVALID_ANSWER)
         val ok = j.optBoolean("ok", false)
         val data = j.optJSONObject("data")
         return PlaylistActionResult(
@@ -153,7 +155,7 @@ class MediaRepository(private val bridge: BridgePort) {
     fun addTrackToPlaylist(playlistId: String, videoId: String): PlaylistActionResult {
         val raw = bridge.ytPlaylistAdd(playlistId, videoId)
         val j = runCatching { JSONObject(raw) }.getOrNull()
-            ?: return PlaylistActionResult(false, error = "Resposta inválida")
+            ?: return PlaylistActionResult(false, error = InterfaceText.INVALID_ANSWER)
         return PlaylistActionResult(
             ok = j.optBoolean("ok", false),
             playlistId = playlistId,
@@ -191,7 +193,7 @@ class MediaRepository(private val bridge: BridgePort) {
         private const val PLAYLIST_WAIT_MS = 6_000L
         private val TRAILING_TIME = Regex("""^(.*?)(?:\s*•\s*)?(\d{1,2}(?::\d{2}){1,2})$""")
 
-        /** O YouTube Music manda "Artista • Álbum • 5:03" num campo só. */
+        /** YouTube Music sends "Artist • Album • 5:03" in a single field. */
         fun splitDuration(item: TrackItem): TrackItem {
             if (item.duration.isNotBlank() || item.isPlaylist) return item
             val (info, time) = TRAILING_TIME.find(item.channel.trim())?.destructured ?: return item
@@ -210,7 +212,7 @@ class MediaRepository(private val bridge: BridgePort) {
 
         fun parseSearchPage(raw: String): SearchPage {
             val j = runCatching { JSONObject(raw) }.getOrNull()
-                ?: return SearchPage(false, emptyList(), false, "", "JSON inválido")
+                ?: return SearchPage(false, emptyList(), false, "", InterfaceText.INVALID_ANSWER)
             val ok = j.optBoolean("ok", false)
             val arr = j.optJSONArray("items")
             val list = buildList {
@@ -245,7 +247,7 @@ class MediaRepository(private val bridge: BridgePort) {
 
         fun parseFeedPage(raw: String, onlyPlaylists: Boolean = false): SearchPage {
             val j = runCatching { JSONObject(raw) }.getOrNull()
-                ?: return SearchPage(false, emptyList(), false, "", "JSON inválido")
+                ?: return SearchPage(false, emptyList(), false, "", InterfaceText.INVALID_ANSWER)
             val ok = j.optBoolean("ok", false)
             val data = j.optJSONObject("data")
             val arr = data?.optJSONArray("items")
@@ -260,7 +262,7 @@ class MediaRepository(private val bridge: BridgePort) {
                         val id = o.optString("id", "")
                         val url = o.optString("url", "")
                         val title = o.optString("title", "")
-                        // Álbuns e artistas não têm vídeo próprio: abrem como lista.
+                        // Albums and artists have no video of their own: they open as a list.
                         val opensList = isPl || (id.isBlank() && browseId.isNotBlank())
                         if (title.isNotBlank()) {
                             add(

@@ -15,6 +15,8 @@ import com.youtubelite.app.R
 import com.youtubelite.app.data.ItemKind
 import com.youtubelite.app.data.TrackItem
 import com.youtubelite.app.databinding.ItemTrackBinding
+import com.youtubelite.app.library.DownloadLibrary
+import com.youtubelite.app.text.InterfaceText
 
 class TrackAdapter(
     private val onItemClick: (Int, TrackItem) -> Unit,
@@ -23,6 +25,9 @@ class TrackAdapter(
     private val onDownloadClick: (TrackItem) -> Unit,
     private val onAddPlaylistClick: (TrackItem) -> Unit
 ) : ListAdapter<TrackItem, TrackAdapter.TrackVH>(DIFF) {
+
+    /** The list on the screen is of songs already on the phone. Set it before the rows. */
+    var onPhone: Boolean = false
 
     var selectionMode: Boolean = false
         set(value) {
@@ -42,7 +47,7 @@ class TrackAdapter(
             }
         }
 
-    /** Música tocando agora: ganha destaque na cor e na fala do leitor de tela. */
+    /** The song playing now: stands out in color and in what the screen reader says. */
     var playingUrl: String = ""
         set(value) {
             if (field == value) return
@@ -64,8 +69,8 @@ class TrackAdapter(
         private var isPlaying = false
 
         init {
-            // O estado só é lido quando a pessoa chega na linha. Publicá-lo na própria View geraria um
-            // aviso, e o leitor de tela falaria a cada troca de faixa.
+            // The state is only read when the person reaches the row. Setting it on the View itself would send
+            // an event, and the screen reader would speak on every track change.
             ViewCompat.setAccessibilityDelegate(b.llTrackBody, object : AccessibilityDelegateCompat() {
                 override fun onInitializeAccessibilityNodeInfo(host: View, info: AccessibilityNodeInfoCompat) {
                     super.onInitializeAccessibilityNodeInfo(host, info)
@@ -113,7 +118,7 @@ class TrackAdapter(
             b.cbSelectTrack.visibility = if (canSelect) View.VISIBLE else View.GONE
             b.cbSelectTrack.setOnCheckedChangeListener(null)
             b.cbSelectTrack.isChecked = selectedUrls.contains(item.url)
-            b.cbSelectTrack.contentDescription = "Selecionar ${item.title}"
+            b.cbSelectTrack.contentDescription = InterfaceText.select(item.title)
             b.cbSelectTrack.setOnCheckedChangeListener { _, _ -> onToggleSelect(item) }
 
             b.llTrackBody.contentDescription = listOf(item.title, kind, meta).filter { it.isNotBlank() }.joinToString(", ")
@@ -121,7 +126,7 @@ class TrackAdapter(
                 if (canSelect) onToggleSelect(item) else clicked(item)
             }
             isPlaying = playing
-            // Marcar é escolha da pessoa: aqui o aviso falado é desejado.
+            // Selecting is a choice of the person: here the spoken feedback is wanted.
             ViewCompat.setStateDescription(
                 b.llTrackBody,
                 if (!canSelect) null
@@ -148,7 +153,7 @@ class TrackAdapter(
                 }
             }
 
-            b.btnDownloadItem.visibility = if (selectionMode || (item.url.isBlank() && !item.isPlaylist)) View.GONE else View.VISIBLE
+            b.btnDownloadItem.visibility = if (canDownload(item)) View.VISIBLE else View.GONE
             b.btnDownloadItem.contentDescription = if (item.isPlaylist) {
                 ctx.getString(R.string.download_playlist_btn) + ": ${item.title}"
             } else {
@@ -164,13 +169,16 @@ class TrackAdapter(
         }
     }
 
+    private fun canDownload(item: TrackItem) = !selectionMode && !onPhone && !item.isDownloadedList &&
+        (item.isPlaylist || (item.isPlayable && !DownloadLibrary.isLocal(item.url)))
+
     private fun TrackVH.clicked(item: TrackItem) {
         val pos = bindingAdapterPosition
         if (pos != RecyclerView.NO_POSITION) onItemClick(pos, item)
     }
 
     companion object {
-        /** Atualiza a linha no lugar; sem isto ela seria recriada e o leitor de tela perderia o foco. */
+        /** Updates the row in place; otherwise it would be recreated and the screen reader would lose the focus. */
         private val REFRESH = Any()
 
         private val DIFF = object : DiffUtil.ItemCallback<TrackItem>() {

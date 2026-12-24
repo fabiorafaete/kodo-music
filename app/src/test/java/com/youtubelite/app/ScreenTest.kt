@@ -1,141 +1,52 @@
 package com.youtubelite.app
 
-import android.content.ComponentName
-import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.os.Looper
+import com.youtubelite.app.ui.MainViewModel
+import androidx.lifecycle.ViewModelProvider
+import android.os.ParcelFileDescriptor
+import android.net.Uri
+import android.database.Cursor
+import android.content.ContentValues
+import android.content.ContentProvider
 import android.view.KeyEvent
 import android.view.View
-import android.view.ViewGroup
 import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.SeekBar
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
+import androidx.media3.datasource.DataSpec
+import com.youtubelite.app.data.ExtractResult
+import com.youtubelite.app.data.ListSource
 import com.youtubelite.app.data.TrackItem
-import com.youtubelite.app.download.DownloadProgress
-import com.youtubelite.app.player.PlaybackService
+import com.youtubelite.app.player.StreamResolver
+import com.youtubelite.app.player.TrackMediaItems
+import com.youtubelite.app.update.AppUpdater
+import com.youtubelite.app.update.Release
+import com.youtubelite.app.update.UpdateChannel
+import com.youtubelite.app.update.UpdateState
+import org.robolectric.shadows.ShadowDialog
 import com.youtubelite.app.settings.GestureMode
 import com.youtubelite.app.ui.GesturePad
-import com.youtubelite.app.ui.MainActivity
-import com.youtubelite.app.ui.MainUiState
-import com.youtubelite.app.ui.MainViewModel
-import com.youtubelite.app.ui.AppTab
-import com.youtubelite.app.ui.NowPlaying
 import com.youtubelite.app.ui.SettingsActivity
 import com.youtubelite.app.ui.Timeline
-import androidx.lifecycle.ViewModelProvider
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
 
+/** What the screens do, for eyes and for the screen reader. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], qualifiers = "w393dp-h873dp-xxhdpi")
-class ScreenTest {
-    private val songs = (1..8).map {
-        TrackItem("abcdefghij$it".takeLast(11), "Música número $it", "https://x/$it", "3:3$it", "Artista $it")
-    }
-    private val playlist = TrackItem("", "Rock nacional", "", isPlaylist = true, browseId = "VLPL1", channel = "Ana")
-
-    /** O simulador não conecta serviços de mídia; a tela precisa funcionar sem o player ligado. */
-    @Before
-    fun noMediaService() = shadowOf(YoutubeLiteApp.instance)
-        .declareComponentUnbindable(ComponentName(YoutubeLiteApp.instance, PlaybackService::class.java))
-
-    private fun open(change: (MainUiState) -> MainUiState): MainActivity {
-        val a = Robolectric.buildActivity(MainActivity::class.java).setup().get()
-        idle()
-        set(a, change)
-        return a
-    }
-
-    @Suppress("UNCHECKED_CAST")
-    private fun set(a: MainActivity, change: (MainUiState) -> MainUiState) {
-        val vm = ViewModelProvider(a)[MainViewModel::class.java]
-        val field = MainViewModel::class.java.getDeclaredField("_state").apply { isAccessible = true }
-        val flow = field.get(vm) as MutableStateFlow<MainUiState>
-        // A carga inicial (que falha, sem biblioteca nativa) precisa terminar antes.
-        val limit = System.currentTimeMillis() + 5_000
-        while (flow.value.loading && System.currentTimeMillis() < limit) { Thread.sleep(10); idle() }
-        flow.value = change(flow.value)
-        idle()
-    }
-
-    private fun idle() = shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(50))
-
-    private fun playing(s: MainUiState, song: TrackItem = songs[0]) = s.copy(
-        tab = AppTab.MUSIC, query = "rock", items = songs.take(2) + playlist + songs.drop(2),
-        nowPlaying = NowPlaying(song, playing = true), showYouTubeMusic = true, statusText = "9 itens"
-    )
-
-    private fun shot(a: android.app.Activity, name: String) {
-        val v = a.window.decorView
-        val bmp = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888)
-        v.draw(Canvas(bmp))
-        File("build/telas").apply { mkdirs() }.resolve("$name.png").outputStream()
-            .use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
-    }
-
-    private fun checkTargets(root: View) {
-        val min = 48 * root.resources.displayMetrics.density - 1
-        fun walk(v: View) {
-            if (!v.isShown) return
-            if (v.isClickable && v.isEnabled && v !is RecyclerView) {
-                val name = runCatching { v.resources.getResourceEntryName(v.id) }.getOrDefault(v.javaClass.simpleName)
-                assertTrue("$name tem ${v.height}px de altura", v.height >= min)
-                val label = v.contentDescription ?: (v as? TextView)?.let { it.text.ifEmpty { it.hint } }
-                assertTrue("$name sem rótulo", !label.isNullOrBlank())
-            }
-            if (v is ViewGroup) (0 until v.childCount).forEach { walk(v.getChildAt(it)) }
-        }
-        walk(root)
-    }
-
-    private fun checkMain(name: String, minListDp: Int) {
-        YoutubeLiteApp.instance.settings.gestureMode = GestureMode.PLAYER
-        val a = open(::playing)
-        shot(a, name)
-        checkTargets(a.findViewById(R.id.rootContainer))
-        val density = a.resources.displayMetrics.density
-        val list = a.findViewById<View>(R.id.boxList).height / density
-        assertTrue("lista com $list dp", list >= minListDp)
-        val card = a.findViewById<View>(R.id.playerCard)
-        assertTrue(card.bottom <= a.findViewById<View>(R.id.rootContainer).height)
-
-        set(a) { it.copy(collection = playlist, items = songs, downloadProgress = DownloadProgress(
-            completedCount = 5, failedCount = 1, totalCount = 6, percent = 90, message = "5 músicas baixadas, 1 falhou")) }
-        shot(a, "$name-playlist")
-        listOf(R.id.btnPlayAll, R.id.btnDownloadPlaylist, R.id.btnSelectMode, R.id.btnBack, R.id.btnRetryDownload)
-            .forEach { assertTrue(a.resources.getResourceEntryName(it), a.findViewById<View>(it).isShown) }
-        checkTargets(a.findViewById(R.id.rootContainer))
-        val left = a.findViewById<View>(R.id.boxList).height / density
-        assertTrue("lista da playlist com $left dp", left >= 56)
-    }
-
-    @Test @Config(qualifiers = "w320dp-h568dp-xhdpi")
-    fun telaPequena() = checkMain("pequena", 60)
-
-    @Test @Config(qualifiers = "w393dp-h873dp-xxhdpi")
-    fun telaComum() = checkMain("comum", 200)
-
-    @Test @Config(qualifiers = "w800dp-h1280dp-hdpi")
-    fun tablet() = checkMain("tablet", 400)
-
-    @Test @Config(qualifiers = "w393dp-h873dp-xxhdpi", fontScale = 1.5f)
-    fun letraGrande() = checkMain("letra-grande", 100)
-
+class ScreenTest : ScreenTestBase() {
     @Test
-    fun trocarDeFaixaNaoAvisaOLeitorDeTela() {
+    fun trackChangeIsSilentForTheScreenReader() {
         val a = open(::playing)
         val title = a.findViewById<TextView>(R.id.tvNowPlaying)
         val rows = a.findViewById<RecyclerView>(R.id.rvTracks)
@@ -146,8 +57,8 @@ class ScreenTest {
         generateSequence<View>(title) { it.parent as? View }.forEach {
             assertEquals(View.ACCESSIBILITY_LIVE_REGION_NONE, it.accessibilityLiveRegion)
         }
-        assertTrue("a linha foi recriada e o foco se perderia", before === row(1))
-        assertNull(row(1).stateDescription) // publicar isto na View geraria fala
+        assertTrue("the row was recreated and the focus would be lost", before === row(1))
+        assertNull(row(1).stateDescription) // setting this on the View would make it speak
         assertEquals("Tocando agora", info(row(1)).stateDescription)
         assertNull(info(row(0)).stateDescription)
     }
@@ -158,7 +69,7 @@ class ScreenTest {
     }
 
     @Test
-    fun rotulosDizemOTipoEOsAntigosContinuam() {
+    fun labelsSayTheKindAndOldOnesStay() {
         val a = open(::playing)
         val rows = a.findViewById<RecyclerView>(R.id.rvTracks)
         fun label(i: Int) = rows.findViewHolderForAdapterPosition(i)!!.itemView
@@ -174,7 +85,7 @@ class ScreenTest {
     }
 
     @Test
-    fun areaDeGestosRespondeAoLeitorDeTela() {
+    fun gesturePadAnswersTheScreenReader() {
         val pad = GesturePad(androidx.appcompat.view.ContextThemeWrapper(YoutubeLiteApp.instance, R.style.Theme_YoutubeLite))
         val got = mutableListOf<String>()
         pad.onNext = { got += "+" }
@@ -187,20 +98,19 @@ class ScreenTest {
     }
 
     @Test
-    fun barraUsaMilissegundosReais() {
+    fun seekBarUsesRealMilliseconds() {
         val a = open(::playing)
-        val show = MainActivity::class.java.getDeclaredMethod("showPosition", Timeline::class.java).apply { isAccessible = true }
-        show.invoke(a, Timeline(61_500, 213_089, 90_000, seekable = true))
+        a.playerPanel.showPosition(Timeline(61_500, 213_089, 90_000, seekable = true))
         val bar = a.findViewById<SeekBar>(R.id.sbPosition)
         assertEquals(listOf(213_089, 61_500, 90_000), listOf(bar.max, bar.progress, bar.secondaryProgress))
         assertEquals("3:33", a.findViewById<TextView>(R.id.tvDuration).text.toString())
         assertEquals("1 minuto 1 segundo de 3 minutos 33 segundos", bar.stateDescription.toString())
-        show.invoke(a, Timeline(0, 100_000, 0, seekable = false))
+        a.playerPanel.showPosition(Timeline(0, 100_000, 0, seekable = false))
         assertTrue(bar.max == 100_000 && !bar.isEnabled)
     }
 
     @Test
-    fun volumeSoEInterceptadoNoModoEscolhido() {
+    fun volumeIsInterceptedOnlyInItsMode() {
         val settings = YoutubeLiteApp.instance.settings
         settings.gestureMode = GestureMode.VOLUME
         val a = open(::playing)
@@ -212,15 +122,109 @@ class ScreenTest {
     }
 
     @Test @Config(qualifiers = "w393dp-h873dp-xxhdpi")
-    fun configuracoesGravamNaHora() {
+    fun settingsAreSavedAtOnce() {
         val a = Robolectric.buildActivity(SettingsActivity::class.java).setup().get()
         idle()
-        shot(a, "configuracoes")
+        shot(a, "settings")
         val s = YoutubeLiteApp.instance.settings
         a.findViewById<View>(R.id.rbGestureVolume).performClick()
         a.findViewById<View>(R.id.rbParallel3).performClick()
         a.findViewById<View>(R.id.swWifiOnly).performClick()
         assertEquals(listOf(GestureMode.VOLUME, 3, true), listOf(s.gestureMode, s.parallelDownloads, s.playlistsOnlyOnWifi))
         assertTrue(!a.findViewById<View>(R.id.rbQualityEconomy).isEnabled)
+        a.findViewById<View>(R.id.swSpeakerSound).performClick()
+        a.findViewById<View>(R.id.rbChannelAlpha).performClick()
+        assertEquals(false to UpdateChannel.ALPHA, s.speakerSound to s.updateChannel)
+        checkTargets(a.findViewById(R.id.settingsRoot))
+        val scroll = a.findViewById<View>(R.id.btnCheckUpdate).let { generateSequence(it) { v -> v.parent as? View }
+            .first { v -> v is androidx.core.widget.NestedScrollView } }
+        scroll.scrollTo(0, 100_000)
+        shot(a, "settings-end")
     }
+
+    @Test
+    fun downloadedTabListsPlaylistsAndOpensWithoutNetwork() {
+        val a = open { it }
+        // The simulator gives the view models the application of the first test, not of this one.
+        val app = ViewModelProvider(a)[MainViewModel::class.java].getApplication<YoutubeLiteApp>()
+        val rock = playlist.copy(channel = "")
+        app.library.addToPlaylist(rock, songs)
+        songs.take(6).forEach { song ->
+            File(YoutubeLiteApp.instance.filesDir, song.id).writeText("x")
+            app.library.onDownloaded(song, "content://songs/${song.id}")
+        }
+        Robolectric.setupContentProvider(SongFiles::class.java, "songs")
+        val rows = a.findViewById<RecyclerView>(R.id.rvTracks)
+        fun waitFor(count: Int) {
+            val limit = System.currentTimeMillis() + 5_000
+            while (rows.adapter!!.itemCount != count && System.currentTimeMillis() < limit) { Thread.sleep(10); idle() }
+            val status = a.findViewById<TextView>(R.id.tvStatus).text
+            assertEquals("$status, library: ${app.library.page(ListSource(ListSource.Kind.DOWNLOADED)).items}",
+                count, rows.adapter!!.itemCount)
+        }
+        fun body(i: Int) = rows.findViewHolderForAdapterPosition(i)!!.itemView.findViewById<View>(R.id.llTrackBody)
+        a.findViewById<View>(R.id.btnTabDownloaded).performClick()
+        waitFor(1)
+        assertEquals("Rock nacional, Playlist, 6 de 8 músicas", body(0).contentDescription.toString())
+        assertEquals("1 playlist baixada", a.findViewById<TextView>(R.id.tvStatus).text.toString())
+        assertTrue(!rows.findViewHolderForAdapterPosition(0)!!.itemView.findViewById<View>(R.id.btnDownloadItem).isShown)
+        shot(a, "downloaded")
+        body(0).performClick()
+        waitFor(6)
+        assertEquals("6 músicas", a.findViewById<TextView>(R.id.tvStatus).text.toString())
+        assertTrue(a.findViewById<View>(R.id.btnPlayAll).isShown)
+        assertTrue(!a.findViewById<View>(R.id.btnDownloadPlaylist).isShown)
+        assertTrue(!rows.findViewHolderForAdapterPosition(0)!!.itemView.findViewById<View>(R.id.btnDownloadItem).isShown)
+        shot(a, "downloaded-open")
+        a.findViewById<View>(R.id.btnBack).performClick()
+        waitFor(1)
+    }
+
+    @Test
+    fun downloadedSongPlaysFromTheFile() {
+        val asked = mutableListOf<String>()
+        val resolver = StreamResolver({ url -> "content://media/1".takeIf { url == songs[0].url } }) { url ->
+            asked += url
+            ExtractResult(true, "", "https://host/audio", false, emptyMap(), "", 0, "")
+        }
+        fun resolve(song: TrackItem) = resolver.resolveDataSpec(
+            DataSpec(TrackMediaItems.toMediaItem(song).localConfiguration!!.uri)
+        ).uri.toString()
+        assertEquals("content://media/1", resolve(songs[0]))
+        assertTrue("no request for a song on the phone", asked.isEmpty())
+        assertEquals("https://host/audio", resolve(songs[1]))
+    }
+
+    @Test
+    fun updateDialogSpeaksEveryTenPercent() {
+        val updater = YoutubeLiteApp.instance.updater
+        val field = AppUpdater::class.java.getDeclaredField("_state").apply { isAccessible = true }
+        @Suppress("UNCHECKED_CAST") val flow = field.get(updater) as MutableStateFlow<UpdateState>
+        open(::playing)
+        val release = Release("9.0.0", "- Novidade", false, "https://x/a", "https://x/s")
+        fun dialog() = ShadowDialog.getLatestDialog()
+        fun text(id: Int) = dialog().findViewById<TextView>(id)!!.text.toString()
+        flow.value = UpdateState.Available(release); idle()
+        assertTrue(text(android.R.id.message).contains("Versão nova: 9.0.0") && text(android.R.id.message).contains("Novidade"))
+        val spoken = (0..100).map { flow.value = UpdateState.Downloading(release, it * 100_000L, 10_000_000L); idle(); text(R.id.tvUpdateStatus) }
+        assertEquals(11, spoken.distinct().size)
+        assertEquals("Baixando atualização: 100%", spoken.last())
+        assertEquals("100% (10,0 de 10,0 MB)", text(R.id.tvUpdateDetail))
+        assertEquals(View.ACCESSIBILITY_LIVE_REGION_NONE, dialog().findViewById<View>(R.id.tvUpdateDetail)!!.accessibilityLiveRegion)
+        flow.value = UpdateState.Idle; idle()
+        assertTrue(!dialog().isShowing)
+    }
+}
+
+/** Stands for the music library of Android. */
+class SongFiles : ContentProvider() {
+    override fun onCreate() = true
+    override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor = ParcelFileDescriptor.open(
+        File(context!!.filesDir, uri.lastPathSegment!!), ParcelFileDescriptor.MODE_READ_ONLY
+    )
+    override fun query(uri: Uri, p: Array<String>?, s: String?, a: Array<String>?, o: String?): Cursor? = null
+    override fun getType(uri: Uri): String? = null
+    override fun insert(uri: Uri, values: ContentValues?): Uri? = null
+    override fun delete(uri: Uri, s: String?, a: Array<String>?) = 0
+    override fun update(uri: Uri, values: ContentValues?, s: String?, a: Array<String>?) = 0
 }

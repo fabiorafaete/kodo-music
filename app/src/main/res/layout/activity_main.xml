@@ -141,6 +141,13 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/tab_playlists" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnTabDownloaded"
+                style="@style/Button.Tab"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/tab_downloaded" />
         </LinearLayout>
     </HorizontalScrollView>
 
@@ -542,7 +549,7 @@
             app:layout_constraintStart_toEndOf="@id/ivNowPlaying"
             app:layout_constraintTop_toTopOf="parent">
 
-            <!-- Sem liveRegion: trocar de faixa não pode fazer o leitor de tela falar o título. -->
+            <!-- No liveRegion: changing the track must not make the screen reader say the title. -->
             <TextView
                 android:id="@+id/tvNowPlaying"
                 android:layout_width="match_parent"

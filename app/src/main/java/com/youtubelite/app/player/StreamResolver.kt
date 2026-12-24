@@ -1,5 +1,6 @@
 package com.youtubelite.app.player
 
+import android.net.Uri
 import androidx.annotation.OptIn
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSpec
@@ -7,20 +8,24 @@ import androidx.media3.datasource.HttpDataSource
 import androidx.media3.datasource.ResolvingDataSource
 import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy
 import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy
-import android.net.Uri
 import com.youtubelite.app.data.ExtractResult
 import com.youtubelite.app.data.NativeError
+import com.youtubelite.app.text.InterfaceText
 import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
 
 class StreamUnavailableException(val code: Int, message: String) : IOException(message)
 
-/** O endereço é uma lista HLS (ao vivo): precisa ser aberto por outro leitor do player. */
+/** The address is an HLS list (live): it needs another reader of the player. */
 class HlsStreamException(val url: String) : IOException("HLS")
 
-/** Troca o endereço interno da música pelo endereço real do áudio, no momento em que o player abre. */
+/** Replaces the internal address of the song with the real one when the player opens it. */
 @OptIn(UnstableApi::class)
-class StreamResolver(private val extract: (String) -> ExtractResult) : ResolvingDataSource.Resolver {
+class StreamResolver(
+    /** File of the song on the phone, if it was downloaded. */
+    private val localUri: (String) -> String?,
+    private val extract: (String) -> ExtractResult
+) : ResolvingDataSource.Resolver {
     private val refusals = ConcurrentHashMap<String, Int>()
     private val stale = ConcurrentHashMap.newKeySet<String>()
 
@@ -30,6 +35,7 @@ class StreamResolver(private val extract: (String) -> ExtractResult) : Resolving
     override fun resolveDataSpec(dataSpec: DataSpec): DataSpec {
         val trackUrl = TrackMediaItems.trackUrl(dataSpec.uri)
             ?: return dataSpec.buildUpon().setHttpRequestHeaders(hlsHeaders).build()
+        localUri(trackUrl)?.let { return dataSpec.buildUpon().setUri(it).build() }
         val fresh = stale.contains(trackUrl)
         val res = extract(if (fresh) RetryRules.retryUrl(trackUrl, refusals[trackUrl] ?: 1) else trackUrl)
         if (!res.ok) {
@@ -39,7 +45,7 @@ class StreamResolver(private val extract: (String) -> ExtractResult) : Resolving
         }
         stale.remove(trackUrl)
         val address = res.urlAudio.ifBlank { res.urlVideo }
-        if (address.isBlank()) throw StreamUnavailableException(NativeError.NO_MEDIA, "Música indisponível")
+        if (address.isBlank()) throw StreamUnavailableException(NativeError.NO_MEDIA, InterfaceText.SONG_UNAVAILABLE)
         val headers = res.headers.filter { it.key.isNotBlank() && it.value.isNotBlank() }
         if (RetryRules.isHls(address)) {
             hlsHeaders = headers
@@ -48,7 +54,13 @@ class StreamResolver(private val extract: (String) -> ExtractResult) : Resolving
         return dataSpec.buildUpon().setUri(address).setHttpRequestHeaders(headers).build()
     }
 
-    /** O servidor recusou o endereço: na próxima abertura, pede outro em vez de usar o guardado. */
+    /** The native library keeps the answer: opening this song later does not wait for it. */
+    fun warmUp(uri: Uri) {
+        val trackUrl = TrackMediaItems.trackUrl(uri) ?: return
+        if (localUri(trackUrl) == null) runCatching { extract(trackUrl) }
+    }
+
+    /** The server refused the address: next time, ask for another one instead of the cached one. */
     fun onRefused(uri: Uri) {
         val trackUrl = TrackMediaItems.trackUrl(uri) ?: return
         refusals.merge(trackUrl, 1, Int::plus)
@@ -61,10 +73,10 @@ class StreamResolver(private val extract: (String) -> ExtractResult) : Resolving
     }
 }
 
-/** Decisões de nova tentativa, sem dependência do Android para poderem ser testadas. */
+/** Retry decisions, without Android, so that they can be tested. */
 object RetryRules {
     const val MAX_REFUSALS = 3
-    /** Com espera de até 15 s, cobre vários minutos sem rede (elevador, túnel, troca de Wi-Fi). */
+    /** With waits of up to 15 s, covers several minutes offline (elevator, tunnel, changing Wi-Fi). */
     const val MAX_NETWORK_RETRIES = 30
     private const val MAX_DELAY_MS = 15_000L
 
@@ -76,7 +88,7 @@ object RetryRules {
 
     fun isRefusal(httpStatus: Int): Boolean = httpStatus in intArrayOf(401, 403, 404, 410)
 
-    /** A biblioteca nativa entende `ytl_alt` como "o anterior falhou, tente por outro caminho". */
+    /** The native library reads `ytl_alt` as "the last one failed, try another way". */
     fun retryUrl(url: String, attempt: Int): String =
         url + (if ('?' in url) '&' else '?') + "ytl_alt=" + attempt.coerceIn(1, 9)
 
@@ -103,6 +115,6 @@ class StreamErrorPolicy(private val onRefused: (Uri) -> Unit) : DefaultLoadError
         return delay ?: androidx.media3.common.C.TIME_UNSET
     }
 
-    // Enquanto houver nova tentativa marcada, o player espera em vez de desistir da música.
+    // While another attempt is scheduled, the player waits instead of giving up on the song.
     override fun getMinimumLoadableRetryCount(dataType: Int): Int = RetryRules.MAX_NETWORK_RETRIES
 }

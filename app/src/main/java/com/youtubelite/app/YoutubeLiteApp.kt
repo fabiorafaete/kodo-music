@@ -4,10 +4,12 @@ import android.app.Application
 import android.content.Context
 import android.webkit.CookieManager
 import com.youtubelite.app.data.CookieStorage
+import com.youtubelite.app.data.ListSource
 import com.youtubelite.app.data.MediaRepository
 import com.youtubelite.app.data.NativeGateway
 import com.youtubelite.app.data.RulesCache
 import com.youtubelite.app.data.SearchHistory
+import com.youtubelite.app.data.SearchPage
 import com.youtubelite.app.data.SessionManager
 import com.youtubelite.app.data.TrackItem
 import com.youtubelite.app.download.DownloadEngine
@@ -17,19 +19,25 @@ import com.youtubelite.app.download.MediaPublisher
 import com.youtubelite.app.download.NetworkMonitor
 import com.youtubelite.app.download.PlaylistCollector
 import com.youtubelite.app.download.TrackFetcher
+import com.youtubelite.app.library.DownloadLibrary
+import com.youtubelite.app.library.PhoneFiles
 import com.youtubelite.app.player.QueueStore
 import com.youtubelite.app.session.SessionRenewJob
 import com.youtubelite.app.session.WebViewCookieRenewer
 import com.youtubelite.app.settings.AppSettings
+import com.youtubelite.app.update.ApkInstaller
+import com.youtubelite.app.update.ApkVerifier
+import com.youtubelite.app.update.AppUpdater
+import com.youtubelite.app.update.GitHubReleases
+import java.io.File
+import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.File
-import java.util.Locale
 
-/** Guarda o que precisa viver mais que as telas: sessão, downloads, histórico e fila. */
+/** Holds what must outlive the screens: session, downloads, library, history, queue and updates. */
 class YoutubeLiteApp : Application() {
 
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -38,11 +46,29 @@ class YoutubeLiteApp : Application() {
     val repo = MediaRepository(native)
     val settings by lazy { AppSettings(getSharedPreferences("settings", MODE_PRIVATE)) }
     val session by lazy { SessionManager(repo, CookieStorage(this), WebViewCookieRenewer(this)) }
+    val library by lazy {
+        val files = PhoneFiles(this)
+        DownloadLibrary(File(filesDir, "library.json"), files::exists, files::downloadedByOlderVersions)
+    }
+    val updater by lazy {
+        AppUpdater(
+            scope = appScope,
+            currentVersion = BuildConfig.VERSION_NAME,
+            source = GitHubReleases(BuildConfig.UPDATE_REPOSITORY),
+            settings = settings,
+            dir = File(filesDir, "update"),
+            verifier = ApkVerifier(this),
+            installer = ApkInstaller(this)
+        )
+    }
     val downloads by lazy {
         val dir = File(filesDir, "downloads")
         DownloadEngine(
             scope = appScope,
-            fetcher = TrackFetcher(repo::extractDirectUrl, MediaPublisher(this) { settings.downloadFolder }, dir),
+            fetcher = TrackFetcher(
+                repo::extractDirectUrl, MediaPublisher(this) { settings.downloadFolder }, dir,
+                onPublished = library::onDownloaded
+            ),
             store = DownloadStore(File(dir, "queue.json")),
             network = NetworkMonitor(this).state,
             parallel = { settings.parallelDownloads },
@@ -68,15 +94,35 @@ class YoutubeLiteApp : Application() {
         if (session.isConnected) SessionRenewJob.schedule(this)
     }
 
-    /** Baixa todas as páginas da playlist; continua mesmo se a tela for fechada. */
-    fun downloadPlaylist(playlist: TrackItem, onDone: (PlaylistCollector.Result) -> Unit) {
+    /** What is on the phone answers without network or account; the rest comes from the server. */
+    suspend fun loadPage(source: ListSource, cursor: String): SearchPage =
+        if (source.kind == ListSource.Kind.DOWNLOADED) library.page(source) else session.loadPage(source, cursor)
+
+    /** Queues what is not on the phone yet; [playlist] is where the songs were chosen, if in one. */
+    fun download(tracks: List<TrackItem>, playlist: TrackItem?, onQueued: (Int) -> Unit) {
+        appScope.launch {
+            val queued = withContext(Dispatchers.IO) { queueMissing(tracks, playlist) }
+            withContext(Dispatchers.Main) { onQueued(queued) }
+        }
+    }
+
+    private fun queueMissing(tracks: List<TrackItem>, playlist: TrackItem?): Int {
+        if (playlist != null) library.addToPlaylist(playlist, tracks)
+        return downloads.enqueue(tracks.filter { library.localUri(it.url) == null }, fromPlaylist = playlist != null)
+    }
+
+    /** Downloads every page of the playlist; goes on even if the screen is closed. */
+    fun downloadPlaylist(playlist: TrackItem, onDone: (result: PlaylistCollector.Result, queued: Int) -> Unit) {
         appScope.launch {
             val collector = PlaylistCollector({ source, cursor ->
                 withContext(Dispatchers.IO) { session.loadPage(source, cursor) }
             })
             val id = playlist.browseId.ifBlank { playlist.id }
-            val result = collector.collect(id) { downloads.enqueue(it, fromPlaylist = true) }
-            withContext(Dispatchers.Main) { onDone(result) }
+            var queued = 0
+            val result = collector.collect(id) { tracks ->
+                queued += withContext(Dispatchers.IO) { queueMissing(tracks, playlist) }
+            }
+            withContext(Dispatchers.Main) { onDone(result, queued) }
         }
     }
 
@@ -85,7 +131,7 @@ class YoutubeLiteApp : Application() {
     fun disconnect() {
         SessionRenewJob.cancel(this)
         session.disconnect()
-        // Sem isto, a renovação silenciosa conectaria a conta de novo.
+        // Without this, the silent renewal would connect the account again.
         CookieManager.getInstance().apply {
             removeAllCookies(null)
             flush()
@@ -93,7 +139,7 @@ class YoutubeLiteApp : Application() {
     }
 
     companion object {
-        /** Para os poucos pontos em que o Android não entrega um contexto. */
+        /** For the few places where Android does not provide a context. */
         lateinit var instance: YoutubeLiteApp
             private set
 

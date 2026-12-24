@@ -1,0 +1,159 @@
+package com.youtubelite.app.library
+
+import com.youtubelite.app.data.ListSource
+import com.youtubelite.app.data.MediaRepository
+import com.youtubelite.app.data.SearchPage
+import com.youtubelite.app.data.TrackItem
+import com.youtubelite.app.data.TrackJson
+import com.youtubelite.app.data.replaceText
+import com.youtubelite.app.text.InterfaceText
+import java.io.File
+import java.io.IOException
+import org.json.JSONArray
+import org.json.JSONObject
+
+/**
+ * What is on the phone: which file belongs to each song and which songs each downloaded playlist has.
+ * A song in two playlists has one file. Files deleted or on a removed card are left out of the lists,
+ * but never forgotten: they come back with the card.
+ */
+class DownloadLibrary(
+    private val file: File,
+    /** Whether the address of a saved file still opens. */
+    private val exists: (String) -> Boolean,
+    /** Songs downloaded by versions without a library, read once. */
+    private val findOlder: () -> List<TrackItem> = { emptyList() }
+) {
+    private class Playlist(val id: String, val title: String, val thumbnail: String, val songs: LinkedHashSet<String>)
+    private class Saved(val track: TrackItem, val uri: String)
+
+    private val songs = LinkedHashMap<String, Saved>()
+    private val playlists = LinkedHashMap<String, Playlist>()
+    private var olderImported = false
+    private var loaded = false
+
+    /** Remembers the songs wanted from a playlist, in its order; they show up as they finish. */
+    @Synchronized
+    fun addToPlaylist(playlist: TrackItem, tracks: List<TrackItem>) {
+        load()
+        val id = idOf(playlist)
+        // Downloaded again: back to the end, which is the top of the list on the screen.
+        val old = playlists.remove(id)
+        playlists[id] = Playlist(id, playlist.title, playlist.thumbnail.ifBlank { old?.thumbnail.orEmpty() },
+            LinkedHashSet<String>().apply { old?.let { addAll(it.songs) }; tracks.forEach { add(keyOf(it.url)) } })
+        save()
+    }
+
+    @Synchronized
+    fun onDownloaded(track: TrackItem, uri: String) {
+        load()
+        songs[keyOf(track.url)] = Saved(track, uri)
+        save()
+    }
+
+    /** Address of the file of this song, if it is on the phone and opens. */
+    fun localUri(trackUrl: String): String? {
+        if (isLocal(trackUrl)) return trackUrl
+        val uri = synchronized(this) { load(); songs[keyOf(trackUrl)]?.uri } ?: return null
+        return uri.takeIf(exists)
+    }
+
+    /** An empty [ListSource.arg] lists the playlists; otherwise, the songs of one of them. */
+    fun page(source: ListSource): SearchPage {
+        val items = if (source.arg.isBlank()) playlistItems() else songsOf(source.arg)
+        return SearchPage(ok = true, items = items, hasMore = false, nextCursor = "")
+    }
+
+    private fun playlistItems(): List<TrackItem> {
+        val (all, single, available) = synchronized(this) {
+            load()
+            importOlder()
+            Triple(playlists.values.toList().asReversed(), singles(), available())
+        }
+        return all.mapNotNull { p ->
+            val count = p.songs.count { it in available }
+            if (count == 0) null
+            else item(p.id, p.title, InterfaceText.downloadedSongs(count, p.songs.size), p.thumbnail)
+        } + single.count { it in available }.let { count ->
+            if (count == 0) emptyList()
+            else listOf(item(SINGLE, InterfaceText.SINGLE_SONGS, InterfaceText.songs(count), ""))
+        }
+    }
+
+    private fun songsOf(id: String): List<TrackItem> = synchronized(this) {
+        load()
+        val keys = if (id == SINGLE) singles().asReversed() else playlists[id]?.songs.orEmpty()
+        keys.mapNotNull { songs[it] }
+    }.filter { exists(it.uri) }.map { it.track }
+
+    private fun available(): Set<String> = songs.filterValues { exists(it.uri) }.keys.toSet()
+
+    private fun singles(): List<String> {
+        val inPlaylists = playlists.values.flatMapTo(HashSet()) { it.songs }
+        return songs.keys.filter { it !in inPlaylists }
+    }
+
+    private fun item(id: String, title: String, count: String, thumbnail: String) = TrackItem(
+        id = "", title = title, url = "", channel = count, isPlaylist = true,
+        browseId = TrackItem.DOWNLOADED_PREFIX + id, thumbnail = thumbnail
+    )
+
+    private fun importOlder() {
+        if (olderImported) return
+        val known = songs.values.mapTo(HashSet()) { it.uri }
+        findOlder().filter { it.url !in known }.forEach { songs[keyOf(it.url)] = Saved(it, it.url) }
+        olderImported = true
+        save()
+    }
+
+    private fun load() {
+        if (loaded) return
+        loaded = true
+        runCatching {
+            val root = JSONObject(file.readText())
+            olderImported = root.optBoolean("olderImported")
+            root.getJSONArray("songs").objects().forEach {
+                songs[keyOf(it.getString("url"))] = Saved(TrackJson.decode(it), it.getString("uri"))
+            }
+            root.getJSONArray("playlists").objects().forEach { p ->
+                val keys = p.getJSONArray("songs")
+                playlists[p.getString("id")] = Playlist(
+                    p.getString("id"), p.getString("title"), p.optString("thumb"),
+                    (0 until keys.length()).mapTo(LinkedHashSet()) { keys.getString(it) }
+                )
+            }
+        }
+    }
+
+    private fun save() {
+        val root = JSONObject().put("olderImported", olderImported)
+            .put("songs", JSONArray(songs.values.map { TrackJson.encode(it.track).put("uri", it.uri) }))
+            .put("playlists", JSONArray(playlists.values.map {
+                JSONObject().put("id", it.id).put("title", it.title).put("thumb", it.thumbnail)
+                    .put("songs", JSONArray(it.songs))
+            }))
+        try {
+            file.replaceText(root.toString())
+        } catch (_: IOException) {
+            // No space: the library goes on in memory.
+        }
+    }
+
+    private fun JSONArray.objects() = (0 until length()).map(::getJSONObject)
+
+    companion object {
+        private const val SINGLE = "single"
+
+        /** `browseId` of the list of songs downloaded one by one. */
+        const val SINGLE_LIST = TrackItem.DOWNLOADED_PREFIX + SINGLE
+
+        fun idOf(playlist: TrackItem): String =
+            playlist.browseId.removePrefix(TrackItem.DOWNLOADED_PREFIX).ifBlank { playlist.id }
+
+        /** The same song has one address in the search and another in a playlist: the video tells. */
+        private fun keyOf(url: String): String = MediaRepository.extractVideoId(url).ifBlank { url }
+
+        /** A song known only by its file, without an address on the internet. */
+        fun isLocal(url: String): Boolean = url.startsWith("content://")
+    }
+}

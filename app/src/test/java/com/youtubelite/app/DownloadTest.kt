@@ -48,12 +48,12 @@ import kotlin.concurrent.thread
 
 private fun track(n: Int) = TrackItem("id$n", "T$n", "https://x/$n")
 
-/** Servidor de mídia de mentira: atende `Range` e pode cair, recusar ou emudecer sob comando. */
+/** Fake media server: answers `Range` and can drop, refuse or go silent on command. */
 private class MediaServer(val content: ByteArray) {
     private val socket = ServerSocket(0)
     val url = "http://127.0.0.1:${socket.localPort}/a?itag=140&clen=${content.size}&lmt=1&sig=x"
     val ranges = CopyOnWriteArrayList<String>()
-    /** Corta a conexão depois de tantos bytes, uma vez. */
+    /** Cuts the connection after this many bytes, once. */
     @Volatile var dropAfter = -1
     @Volatile var status = 206
     @Volatile var hang = false
@@ -109,7 +109,7 @@ class DownloadTest {
     private fun until(what: String, ok: () -> Boolean) {
         val limit = System.currentTimeMillis() + 5_000
         while (!ok()) {
-            if (System.currentTimeMillis() > limit) fail("não aconteceu: $what")
+            if (System.currentTimeMillis() > limit) fail("did not happen: $what")
             Thread.sleep(5)
         }
     }
@@ -128,16 +128,16 @@ class DownloadTest {
         override fun discard(id: String) { discarded += id }
     }
 
-    // --- Transferência ---
+    // --- Transfer ---
 
     @Test
-    fun quedaNoMeioContinuaDeOndeParou() = runBlocking {
+    fun resumesAfterADrop() = runBlocking {
         val server = MediaServer(audio).apply { dropAfter = 120_000 }
         val part = File(tmp.root, "a.part")
         val http = RangeDownloader()
         try {
             http.download(server.url, emptyMap(), part) { _, _ -> }
-            fail("devia ter caído")
+            fail("should have dropped")
         } catch (e: DownloadException) {
             assertEquals(Kind.NETWORK, e.kind)
         }
@@ -145,13 +145,13 @@ class DownloadTest {
         http.download(server.url, emptyMap(), part) { _, _ -> }
         assertArrayEquals(audio, part.readBytes())
         assertTrue(server.ranges.last().startsWith("120000-"))
-        // Já completo: o servidor responde 416 e nada muda.
+        // Already complete: the server answers 416 and nothing changes.
         http.download(server.url, emptyMap(), part) { _, _ -> }
         assertArrayEquals(audio, part.readBytes())
     }
 
     @Test
-    fun baixaEmBlocosERecomecaSeOServidorIgnorarORange() = runBlocking {
+    fun downloadsInChunksAndRestartsIfRangeIsIgnored() = runBlocking {
         val server = MediaServer(audio)
         val part = File(tmp.root, "a.part")
         RangeDownloader(chunkBytes = 100_000).download(server.url, emptyMap(), part) { _, _ -> }
@@ -165,18 +165,18 @@ class DownloadTest {
     }
 
     @Test
-    fun cancelarComConexaoParadaNaoGravaMaisNada() = runBlocking {
+    fun cancelingAStalledConnectionWritesNothingElse() = runBlocking {
         val server = MediaServer(audio).apply { hang = true }
         val part = File(tmp.root, "a.part")
         val job = launch(Dispatchers.IO) { RangeDownloader(readTimeoutMs = 700).download(server.url, emptyMap(), part) { _, _ -> } }
-        until("primeiros bytes") { part.length() == 100L }
-        // No Android o disconnect() fecha o socket na hora; no Java do PC a leitura espera o limite.
+        until("first bytes") { part.length() == 100L }
+        // On Android disconnect() closes the socket at once; on desktop Java the read waits for its limit.
         withTimeout(5_000) { job.cancelAndJoin() }
         assertEquals(100L, part.length())
     }
 
     @Test
-    fun recusaELimiteTemTratamentosDiferentes() = runBlocking {
+    fun refusalAndRateLimitAreHandledDifferently() = runBlocking {
         val server = MediaServer(audio)
         suspend fun kind(status: Int): Kind? {
             server.status = status
@@ -192,13 +192,14 @@ class DownloadTest {
         assertNull(ContentRange.parse("lixo"))
     }
 
-    // --- Uma música do começo ao fim ---
+    // --- One song from start to finish ---
 
     private class Folder : Publisher {
         val files = ConcurrentHashMap<String, ByteArray>()
         override fun isPlayable(file: File, expectedSec: Long) = true
-        override fun publish(file: File, title: String, type: AudioType) {
+        override fun publish(file: File, title: String, type: AudioType): String {
             files["$title.${type.extension}"] = file.readBytes()
+            return "content://$title"
         }
     }
 
@@ -206,27 +207,29 @@ class DownloadTest {
         ExtractResult(true, videoUrl, audioUrl, audioUrl.isBlank(), emptyMap(), "", 0, "")
 
     @Test
-    fun parcialSoEAproveitadoSeOArquivoForOMesmo() = runBlocking {
+    fun partialFileIsReusedOnlyForTheSameSource() = runBlocking {
         val server = MediaServer(audio)
         val folder = Folder()
-        val fetcher = TrackFetcher({ found(server.url) }, folder, tmp.root)
+        val saved = mutableListOf<String>()
+        val fetcher = TrackFetcher({ found(server.url) }, folder, tmp.root, onPublished = { t, uri -> saved += "${t.title} $uri" })
         val task = DownloadTask(track(1))
         File(tmp.root, "${task.id}.part").writeBytes(ByteArray(1_000))
         File(tmp.root, "${task.id}.src").writeText("itag=251&clen=9&lmt=2")
         fetcher.fetch(task) { _, _ -> }
         assertTrue(server.ranges.single().startsWith("0-"))
         assertArrayEquals(audio, folder.files["T1.m4a"])
+        assertEquals(listOf("T1 content://T1"), saved)
         assertTrue(tmp.root.listFiles()!!.isEmpty())
         assertEquals("itag=140&clen=5&lmt=7", TrackFetcher.fingerprint("https://r2/v?lmt=7&sig=zz&itag=140&expire=9&clen=5"))
     }
 
     @Test
-    fun paginaDeErroNaoViraMusicaEVideoSoEmUltimoCaso() = runBlocking {
+    fun errorPageIsNotASongAndVideoIsTheLastResort() = runBlocking {
         val html = MediaServer("<html>nada aqui, tente depois</html>".toByteArray())
         val folder = Folder()
         try {
             TrackFetcher({ found(html.url) }, folder, tmp.root).fetch(DownloadTask(track(1))) { _, _ -> }
-            fail("aceitou lixo")
+            fail("accepted garbage")
         } catch (e: DownloadException) {
             assertEquals(Kind.BAD_SOURCE, e.kind)
         }
@@ -240,10 +243,10 @@ class DownloadTest {
         assertArrayEquals(audio, folder.files["T2.m4a"])
     }
 
-    // --- Fila ---
+    // --- Queue ---
 
     @Test
-    fun umaFalhaNaoParaAPlaylistENuncaPassaDoLimite() {
+    fun oneFailureDoesNotStopThePlaylistNorExceedTheLimit() {
         val now = AtomicInteger()
         val peak = AtomicInteger()
         val fetcher = FakeFetcher {
@@ -255,7 +258,7 @@ class DownloadTest {
         }
         val e = engine(fetcher)
         e.enqueue((1..12).map(::track), fromPlaylist = true)
-        until("fim da fila") { !e.progress.value.active }
+        until("end of the queue") { !e.progress.value.active }
         assertEquals(11, e.progress.value.completedCount)
         assertEquals("11 músicas baixadas, 1 falhou", e.progress.value.message)
         assertEquals("Música indisponível", e.tasks.value.single { it.isUnfinished }.error)
@@ -263,30 +266,30 @@ class DownloadTest {
     }
 
     @Test
-    fun falhaPassageiraTentaDeNovoEFonteRuimPedeOutra() {
+    fun transientFailureRetriesAndBadSourceAsksForAnother() {
         val fetcher = FakeFetcher { if (it.attempts < 2) throw DownloadException(Kind.BAD_SOURCE, "recusado") }
         val e = engine(fetcher)
         e.enqueue(listOf(track(1)))
-        until("sucesso na terceira") { e.progress.value.completedCount == 1 }
+        until("success on the third attempt") { e.progress.value.completedCount == 1 }
         assertEquals(listOf(false, true, true), fetcher.calls.map { it.needsOtherSource })
 
         val never = FakeFetcher { throw DownloadException(Kind.NETWORK, "caiu") }
         val f = engine(never, File(tmp.root, "b.json"))
         f.enqueue(listOf(track(2)))
-        until("desistência") { f.progress.value.failedCount == 1 }
+        until("giving up") { f.progress.value.failedCount == 1 }
         assertEquals(DownloadRetry.MAX_ATTEMPTS, never.calls.size)
         f.resume()
-        until("nova rodada") { never.calls.size > DownloadRetry.MAX_ATTEMPTS }
+        until("new round") { never.calls.size > DownloadRetry.MAX_ATTEMPTS }
     }
 
     @Test
-    fun cancelarGuardandoPermiteRetomarEApagarLimpa() {
+    fun cancelKeepsPartialToResumeOrDiscardsIt() {
         val open = CompletableDeferred<Unit>()
         var block = true
         val fetcher = FakeFetcher { if (block) awaitCancellation() else open.await() }
         val e = engine(fetcher)
         e.enqueue((1..4).map(::track))
-        until("duas em andamento") { fetcher.calls.size == 2 }
+        until("two running") { fetcher.calls.size == 2 }
         e.cancelAll(keepPartial = true)
         assertFalse(e.progress.value.active)
         assertEquals(4, e.progress.value.pausedCount)
@@ -295,34 +298,34 @@ class DownloadTest {
         block = false
         open.complete(Unit)
         e.resume()
-        until("retomada") { e.progress.value.completedCount == 4 }
+        until("resumed") { e.progress.value.completedCount == 4 }
 
         block = true
         e.enqueue(listOf(track(9)))
-        until("nona em andamento") { fetcher.calls.last().track.id == "id9" }
+        until("ninth running") { fetcher.calls.last().track.id == "id9" }
         e.cancelAll(keepPartial = false)
-        until("parcial apagado") { fetcher.discarded.size == 1 }
+        until("partial file deleted") { fetcher.discarded.size == 1 }
         assertFalse(e.progress.value.active)
     }
 
     @Test
-    fun filaSobreviveAoFimDoProcesso() {
+    fun queueSurvivesTheEndOfTheProcess() {
         val file = File(tmp.root, "q.json")
         val first = engine(FakeFetcher { awaitCancellation() }, file)
         first.enqueue((1..3).map(::track), fromPlaylist = true)
-        until("andamento gravado") { DownloadStore(file).load().size == 3 }
+        until("progress saved") { DownloadStore(file).load().size == 3 }
 
         val fetcher = FakeFetcher { }
         val second = engine(fetcher, file)
         assertTrue(second.progress.value.active)
-        assertTrue("só anda depois de start()", fetcher.calls.isEmpty())
+        assertTrue("only moves after start()", fetcher.calls.isEmpty())
         second.start()
-        until("fila antiga concluída") { second.progress.value.completedCount == 3 }
+        until("old queue finished") { second.progress.value.completedCount == 3 }
         assertTrue(DownloadStore(file).load().isEmpty())
     }
 
     @Test
-    fun semRedeEsperaESoComWifiSeguraAsPlaylists() {
+    fun waitsOfflineAndWifiOnlyHoldsPlaylists() {
         net.value = NetState(online = false, wifi = false)
         val fetcher = FakeFetcher { }
         val e = engine(fetcher)
@@ -334,16 +337,16 @@ class DownloadTest {
         wifiOnly = true
         e.enqueue(listOf(track(2)), fromPlaylist = true)
         net.value = NetState(online = true, wifi = false)
-        until("avulsa baixa nos dados móveis") { e.progress.value.completedCount == 1 }
+        until("single song on mobile data") { e.progress.value.completedCount == 1 }
         Thread.sleep(50)
         assertEquals(listOf("id1"), fetcher.calls.map { it.track.id })
         assertTrue(e.progress.value.message.startsWith("Esperando o Wi-Fi"))
         net.value = NetState(online = true, wifi = true)
-        until("playlist no Wi-Fi") { e.progress.value.completedCount == 2 }
+        until("playlist on Wi-Fi") { e.progress.value.completedCount == 2 }
     }
 
     @Test
-    fun mesmaMusicaNaoEntraDuasVezes() {
+    fun sameSongIsNotQueuedTwice() {
         val fetcher = FakeFetcher { awaitCancellation() }
         val e = engine(fetcher)
         assertEquals(1, e.enqueue(listOf(track(1), track(1), track(2).copy(isPlaylist = true))))
@@ -352,13 +355,13 @@ class DownloadTest {
     }
 
     @Test
-    fun esperaCresceERespeitaOServidor() {
+    fun delayGrowsAndRespectsTheServer() {
         assertEquals(listOf(2_000L, 4_000L, 8_000L, 16_000L), (1..4).map { DownloadRetry.delayMs(it) })
         assertEquals(90_000L, DownloadRetry.delayMs(1, retryAfterSec = 90))
     }
 
     @Test
-    fun playlistInteiraVemEmTodasAsPaginas() = runBlocking {
+    fun wholePlaylistComesFromEveryPage() = runBlocking {
         var failures = 1
         val pages = mapOf("" to listOf(1, 2), "B" to listOf(3, 2), "C" to listOf(4))
         val next = mapOf("" to "B", "B" to "C", "C" to "")

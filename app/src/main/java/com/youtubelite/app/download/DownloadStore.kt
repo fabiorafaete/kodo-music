@@ -1,12 +1,13 @@
 package com.youtubelite.app.download
 
-import com.youtubelite.app.data.TrackItem
-import org.json.JSONArray
-import org.json.JSONObject
+import com.youtubelite.app.data.TrackJson
+import com.youtubelite.app.data.replaceText
 import java.io.File
 import java.io.IOException
+import org.json.JSONArray
+import org.json.JSONObject
 
-/** Lista de downloads não terminados, para continuar mesmo depois de o Android encerrar o app. */
+/** Unfinished downloads, to continue even after Android ends the app. */
 class DownloadStore(private val file: File) {
 
     fun load(): List<DownloadTask> = runCatching {
@@ -14,39 +15,24 @@ class DownloadStore(private val file: File) {
         (0 until arr.length()).map { decode(arr.getJSONObject(it)) }
     }.getOrDefault(emptyList())
 
-    /** Grava ao lado e troca: uma queda no meio não estraga a lista anterior. */
     fun save(tasks: List<DownloadTask>) {
         val pending = tasks.filter { it.state != DownloadState.DONE }
         try {
-            file.parentFile?.mkdirs()
-            if (pending.isEmpty()) {
-                file.delete()
-                return
-            }
-            val next = File(file.path + ".new")
-            next.writeText(JSONArray().apply { pending.forEach { put(encode(it)) } }.toString())
-            if (!next.renameTo(file)) {
-                file.delete()
-                next.renameTo(file)
-            }
+            if (pending.isEmpty()) file.delete()
+            else file.replaceText(JSONArray().apply { pending.forEach { put(encode(it)) } }.toString())
         } catch (_: IOException) {
-            // Sem espaço: a fila segue na memória.
+            // No space: the queue goes on in memory.
         }
     }
 
-    private fun encode(t: DownloadTask) = JSONObject()
-        .put("id", t.track.id).put("title", t.track.title).put("url", t.track.url)
-        .put("channel", t.track.channel).put("duration", t.track.duration).put("thumb", t.track.thumbnail)
+    private fun encode(t: DownloadTask) = TrackJson.encode(t.track)
         .put("playlist", t.fromPlaylist).put("state", t.state.name)
         .put("bytes", t.bytes).put("total", t.total).put("error", t.error).put("other", t.needsOtherSource)
 
     private fun decode(j: JSONObject): DownloadTask {
         val saved = DownloadState.entries.find { it.name == j.optString("state") } ?: DownloadState.QUEUED
         return DownloadTask(
-            track = TrackItem(
-                id = j.optString("id"), title = j.optString("title"), url = j.getString("url"),
-                duration = j.optString("duration"), channel = j.optString("channel"), thumbnail = j.optString("thumb")
-            ),
+            track = TrackJson.decode(j),
             fromPlaylist = j.optBoolean("playlist"),
             state = if (saved == DownloadState.RUNNING) DownloadState.QUEUED else saved,
             bytes = j.optLong("bytes"),

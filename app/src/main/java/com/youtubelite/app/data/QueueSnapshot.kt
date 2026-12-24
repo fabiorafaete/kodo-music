@@ -3,7 +3,7 @@ package com.youtubelite.app.data
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** A fila de reprodução como fica guardada, para continuar de onde parou. */
+/** The playback queue as it is saved, to continue from where it stopped. */
 data class QueueSnapshot(
     val tracks: List<TrackItem>,
     val index: Int,
@@ -18,12 +18,7 @@ data class QueueSnapshot(
         .put("kind", source?.kind?.name.orEmpty())
         .put("arg", source?.arg.orEmpty())
         .put("tracks", JSONArray().apply {
-            tracks.forEach {
-                put(
-                    JSONObject().put("id", it.id).put("title", it.title).put("url", it.url)
-                        .put("channel", it.channel).put("duration", it.duration).put("thumb", it.thumbnail)
-                )
-            }
+            tracks.forEach { put(TrackJson.encode(it)) }
         })
         .toString()
 
@@ -31,16 +26,7 @@ data class QueueSnapshot(
         fun fromJson(raw: String): QueueSnapshot? = runCatching {
             val j = JSONObject(raw)
             val arr = j.getJSONArray("tracks")
-            val tracks = (0 until arr.length()).map { arr.getJSONObject(it) }.map {
-                TrackItem(
-                    id = it.optString("id"),
-                    title = it.optString("title"),
-                    url = it.optString("url"),
-                    duration = it.optString("duration"),
-                    channel = it.optString("channel"),
-                    thumbnail = it.optString("thumb")
-                )
-            }
+            val tracks = (0 until arr.length()).map { TrackJson.decode(arr.getJSONObject(it)) }
             if (tracks.isEmpty()) return null
             QueueSnapshot(
                 tracks = tracks,

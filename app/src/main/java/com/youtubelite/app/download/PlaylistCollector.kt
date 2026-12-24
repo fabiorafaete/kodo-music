@@ -5,15 +5,15 @@ import com.youtubelite.app.data.SearchPage
 import com.youtubelite.app.data.TrackItem
 import kotlinx.coroutines.delay
 
-/** Percorre todas as páginas de uma playlist; uma página instável é pedida de novo. */
+/** Goes through every page of a playlist; an unstable page is requested again. */
 class PlaylistCollector(
     private val load: suspend (ListSource, String) -> SearchPage,
     private val waitMs: (Int) -> Long = { DownloadRetry.delayMs(it) }
 ) {
     data class Result(val count: Int, val complete: Boolean, val error: String = "")
 
-    /** Entrega as músicas página a página, para o download começar logo. */
-    suspend fun collect(browseId: String, onTracks: (List<TrackItem>) -> Unit): Result {
+    /** Delivers the songs page by page, so the download starts early. */
+    suspend fun collect(browseId: String, onTracks: suspend (List<TrackItem>) -> Unit): Result {
         val source = ListSource(ListSource.Kind.COLLECTION, browseId)
         val cursors = HashSet<String>()
         val urls = HashSet<String>()
@@ -21,7 +21,7 @@ class PlaylistCollector(
         while (cursors.size < MAX_PAGES && cursors.add(cursor)) {
             val page = loadWithRetry(source, cursor)
             if (!page.ok) return Result(urls.size, false, page.error)
-            page.items.filter { it.isPlayable && urls.add(it.url) }.takeIf { it.isNotEmpty() }?.let(onTracks)
+            page.items.filter { it.isPlayable && urls.add(it.url) }.takeIf { it.isNotEmpty() }?.let { onTracks(it) }
             if (!page.hasMore || page.nextCursor.isBlank()) return Result(urls.size, true)
             cursor = page.nextCursor
         }

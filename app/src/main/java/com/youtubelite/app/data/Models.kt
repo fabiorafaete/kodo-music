@@ -1,12 +1,14 @@
 package com.youtubelite.app.data
 
+import com.youtubelite.app.text.InterfaceText
+
 data class TrackItem(
     val id: String,
     val title: String,
     val url: String,
     val duration: String = "",
     val channel: String = "",
-    /** Abre uma lista de músicas (playlist, álbum ou artista) em vez de tocar direto. */
+    /** Opens a list of songs (playlist, album or artist) instead of playing. */
     val isPlaylist: Boolean = false,
     val browseId: String = "",
     val thumbnail: String = ""
@@ -14,19 +16,28 @@ data class TrackItem(
     val isPlayable: Boolean get() = !isPlaylist && url.isNotBlank()
     val hasVideoId: Boolean get() = id.length == 11
 
+    /** Opens songs that are on the phone. */
+    val isDownloadedList: Boolean get() = browseId.startsWith(DOWNLOADED_PREFIX)
+
     val kind: ItemKind get() = when {
         !isPlaylist -> ItemKind.MUSIC
-        browseId.startsWith("MPRE") -> ItemKind.ALBUM
-        browseId.startsWith("UC") -> ItemKind.ARTIST
+        catalogId.startsWith("MPRE") -> ItemKind.ALBUM
+        catalogId.startsWith("UC") -> ItemKind.ARTIST
         else -> ItemKind.PLAYLIST
+    }
+
+    private val catalogId: String get() = browseId.removePrefix(DOWNLOADED_PREFIX)
+
+    companion object {
+        const val DOWNLOADED_PREFIX = "downloaded:"
     }
 }
 
 enum class ItemKind { MUSIC, PLAYLIST, ALBUM, ARTIST }
 
-/** De onde vem uma lista paginada; permite pedir a página seguinte sem depender da tela. */
+/** Where a paged list comes from; allows asking for the next page without the screen. */
 data class ListSource(val kind: Kind, val arg: String = "") {
-    enum class Kind { HOME, LIKED, SEARCH, PLAYLISTS, COLLECTION, SEARCH_ALL, MUSIC_SEARCH }
+    enum class Kind { HOME, LIKED, SEARCH, PLAYLISTS, COLLECTION, SEARCH_ALL, MUSIC_SEARCH, DOWNLOADED }
 
     companion object {
         fun of(kind: String, arg: String): ListSource? =
@@ -74,7 +85,7 @@ data class PlaylistActionResult(
     val error: String = ""
 )
 
-/** Códigos de erro da biblioteca nativa (`types.rs`) que o app trata de modo especial. */
+/** Error codes of the native library (`types.rs`) that the app treats specially. */
 object NativeError {
     const val NO_INTERNET = 3
     const val NETWORK_TIMEOUT = 4
@@ -91,22 +102,22 @@ object NativeError {
     const val PARSE_FAILED = 15
     const val INTERNAL = 18
 
-    /** Passageiro: vale a pena esperar e tentar de novo. */
+    /** Transient: worth waiting and trying again. */
     fun isTransient(code: Int): Boolean =
         code == NO_INTERNET || code == NETWORK_TIMEOUT || code == CONNECTION_RESET || code == RATE_LIMITED
 
-    /** A biblioteca explica os erros em inglês; aqui vira uma frase útil para quem usa. */
+    /** The library explains errors in English; here they become a useful sentence for the person. */
     fun message(code: Int, detail: String): String = when (code) {
-        NO_INTERNET, CONNECTION_RESET -> "Sem conexão com a internet"
-        NETWORK_TIMEOUT -> "A internet demorou para responder"
-        RATE_LIMITED -> "Muitos pedidos seguidos. Espere um pouco e tente de novo"
-        LOGIN_REQUIRED -> "Conecte sua conta para continuar"
-        AGE_OR_GEO -> "Conteúdo restrito por idade ou região"
-        NO_MEDIA, HTTP_NOT_FOUND -> "Música indisponível"
-        SSL_TLS -> "Falha na conexão segura. Confira a data e a hora do celular"
-        HTTP_FORBIDDEN, CAPTCHA -> "O YouTube recusou o pedido. Tente de novo mais tarde"
-        LIVE -> "Transmissão ao vivo não é suportada aqui"
-        PARSE_FAILED -> "O YouTube mudou o formato da resposta. Atualize o app"
+        NO_INTERNET, CONNECTION_RESET -> InterfaceText.NO_CONNECTION
+        NETWORK_TIMEOUT -> InterfaceText.SLOW_NETWORK
+        RATE_LIMITED -> InterfaceText.RATE_LIMITED
+        LOGIN_REQUIRED -> InterfaceText.LOGIN_REQUIRED
+        AGE_OR_GEO -> InterfaceText.AGE_OR_GEO
+        NO_MEDIA, HTTP_NOT_FOUND -> InterfaceText.SONG_UNAVAILABLE
+        SSL_TLS -> InterfaceText.INSECURE_CONNECTION
+        HTTP_FORBIDDEN, CAPTCHA -> InterfaceText.REFUSED
+        LIVE -> InterfaceText.LIVE_UNSUPPORTED
+        PARSE_FAILED -> InterfaceText.FORMAT_CHANGED
         else -> detail
     }
 }
