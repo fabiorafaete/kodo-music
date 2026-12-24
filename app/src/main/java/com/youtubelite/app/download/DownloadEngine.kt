@@ -60,7 +60,7 @@ class DownloadEngine(
     fun enqueue(tracks: List<TrackItem>, fromPlaylist: Boolean = false): Int {
         val added = synchronized(lock) {
             if (list.none { it.isActive }) list = list.filter { it.state != DownloadState.DONE }
-            val wanted = tracks.filter { it.isPlayable }.map { DownloadTask(it, fromPlaylist) }.distinctBy { it.id }
+            val wanted = tracks.filter { it.canDownload }.map { DownloadTask(it, fromPlaylist) }.distinctBy { it.id }
             val busy = list.filter { it.isActive }.mapTo(HashSet()) { it.id }
             val fresh = wanted.filter { it.id !in busy }
             val ids = fresh.mapTo(HashSet()) { it.id }

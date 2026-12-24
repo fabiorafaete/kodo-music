@@ -11,15 +11,20 @@ data class TrackItem(
     /** Opens a list of songs (playlist, album or artist) instead of playing. */
     val isPlaylist: Boolean = false,
     val browseId: String = "",
-    val thumbnail: String = ""
+    val thumbnail: String = "",
+    /** A broadcast happening now: it has no beginning or end to go back to. */
+    val live: Boolean = false
 ) {
     val isPlayable: Boolean get() = !isPlaylist && url.isNotBlank()
+    /** A broadcast never ends, so there is no file to keep. */
+    val canDownload: Boolean get() = isPlayable && !live
     val hasVideoId: Boolean get() = id.length == 11
 
     /** Opens songs that are on the phone. */
     val isDownloadedList: Boolean get() = browseId.startsWith(DOWNLOADED_PREFIX)
 
     val kind: ItemKind get() = when {
+        live -> ItemKind.LIVE
         !isPlaylist -> ItemKind.MUSIC
         catalogId.startsWith("MPRE") -> ItemKind.ALBUM
         catalogId.startsWith("UC") -> ItemKind.ARTIST
@@ -33,11 +38,11 @@ data class TrackItem(
     }
 }
 
-enum class ItemKind { MUSIC, PLAYLIST, ALBUM, ARTIST }
+enum class ItemKind { MUSIC, PLAYLIST, ALBUM, ARTIST, LIVE }
 
 /** Where a paged list comes from; allows asking for the next page without the screen. */
 data class ListSource(val kind: Kind, val arg: String = "") {
-    enum class Kind { HOME, LIKED, SEARCH, PLAYLISTS, COLLECTION, SEARCH_ALL, MUSIC_SEARCH, DOWNLOADED }
+    enum class Kind { HOME, LIKED, SEARCH, PLAYLISTS, COLLECTION, SEARCH_ALL, MUSIC_SEARCH, DOWNLOADED, LIVE }
 
     companion object {
         fun of(kind: String, arg: String): ListSource? =

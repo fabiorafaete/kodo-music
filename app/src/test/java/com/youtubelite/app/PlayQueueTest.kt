@@ -10,6 +10,7 @@ import com.youtubelite.app.data.TrackItem
 import com.youtubelite.app.player.PlayQueue
 import com.youtubelite.app.player.QueueStore
 import com.youtubelite.app.player.ResumeRules
+import com.youtubelite.app.player.TrackMediaItems
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -72,6 +73,33 @@ class PlayQueueTest {
         assertTrue(ResumeRules.mustRestart(Player.MEDIA_ITEM_TRANSITION_REASON_SEEK, 60_000))
         assertFalse("already at the start", ResumeRules.mustRestart(Player.MEDIA_ITEM_TRANSITION_REASON_AUTO, 40))
         assertFalse("restored or same song", ResumeRules.mustRestart(Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED, 60_000))
+    }
+
+    @Test
+    fun broadcastsAreNotSavedAndKeepTheirOwnMoment() {
+        val saved = QueueSnapshot(listOf(track(1)), 0, 90_000, source)
+        store.save(saved)
+        player.setMediaItem(TrackMediaItems.toMediaItem(track(5).copy(live = true)))
+        queue.onTrackChanged()
+        queue.save()
+        assertEquals("the last songs come back", saved, store.load())
+        assertFalse(ResumeRules.mustRestart(Player.MEDIA_ITEM_TRANSITION_REASON_SEEK, 3_580_000, live = true))
+    }
+
+    @Test
+    fun songsNeverGrowWithABroadcast() {
+        queue = PlayQueue(player, store, scope) { _, _ ->
+            SearchPage(true, listOf(track(3).copy(live = true), track(4)), false, "")
+        }
+        store.save(QueueSnapshot(listOf(track(1)), 0, 0, source, "NEXT"))
+        queue.restore()
+        queue.onTrackChanged()
+        val limit = System.currentTimeMillis() + 3_000
+        while (player.mediaItemCount < 2 && System.currentTimeMillis() < limit) {
+            Thread.sleep(10)
+            shadowOf(Looper.getMainLooper()).idle()
+        }
+        assertEquals(listOf("T1", "T4"), store.load()!!.tracks.map { it.title })
     }
 
     @Test

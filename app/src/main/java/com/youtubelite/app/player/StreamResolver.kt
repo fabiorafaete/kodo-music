@@ -17,7 +17,7 @@ import java.util.concurrent.ConcurrentHashMap
 class StreamUnavailableException(val code: Int, message: String) : IOException(message)
 
 /** The address is an HLS list (live): it needs another reader of the player. */
-class HlsStreamException(val url: String) : IOException("HLS")
+class HlsStreamException : IOException("HLS")
 
 /** Replaces the internal address of the song with the real one when the player opens it. */
 @OptIn(UnstableApi::class)
@@ -47,9 +47,12 @@ class StreamResolver(
         val address = res.urlAudio.ifBlank { res.urlVideo }
         if (address.isBlank()) throw StreamUnavailableException(NativeError.NO_MEDIA, InterfaceText.SONG_UNAVAILABLE)
         val headers = res.headers.filter { it.key.isNotBlank() && it.value.isNotBlank() }
+        val expectsLive = TrackMediaItems.isLive(dataSpec.uri)
         if (RetryRules.isHls(address)) {
             hlsHeaders = headers
-            throw HlsStreamException(address)
+            if (!expectsLive) throw HlsStreamException()
+        } else if (expectsLive) {
+            throw StreamUnavailableException(NativeError.NO_MEDIA, InterfaceText.LIVE_ENDED)
         }
         return dataSpec.buildUpon().setUri(address).setHttpRequestHeaders(headers).build()
     }

@@ -132,7 +132,7 @@ class TrackAdapter(
             b.tvTrackMeta.text = meta
             b.tvTrackMeta.visibility = if (meta.isBlank()) View.GONE else View.VISIBLE
 
-            val canSelect = selectionMode && item.isPlayable
+            val canSelect = selectionMode && item.canDownload
             b.cbSelectTrack.visibility = if (canSelect) View.VISIBLE else View.GONE
             b.cbSelectTrack.setOnCheckedChangeListener(null)
             b.cbSelectTrack.isChecked = selectedUrls.contains(item.url)
@@ -163,7 +163,7 @@ class TrackAdapter(
                 null
             )
             b.llTrackBody.setOnLongClickListener {
-                if (!item.isPlaylist) {
+                if (item.canDownload) {
                     onItemLongClick(item)
                     true
                 } else {
@@ -196,6 +196,7 @@ class TrackAdapter(
         ItemKind.PLAYLIST -> R.string.kind_playlist
         ItemKind.ALBUM -> R.string.kind_album
         ItemKind.ARTIST -> R.string.kind_artist
+        ItemKind.LIVE -> R.string.kind_live
     }
 
     private fun ImageView.showCover(address: String) {
@@ -205,7 +206,7 @@ class TrackAdapter(
     }
 
     private fun canDownload(item: TrackItem) = !selectionMode && !onPhone &&
-        (item.isPlaylist || (item.isPlayable && !DownloadLibrary.isLocal(item.url)))
+        (item.isPlaylist || (item.canDownload && !DownloadLibrary.isLocal(item.url)))
 
     private fun RecyclerView.ViewHolder.clicked(item: TrackItem) {
         val pos = bindingAdapterPosition

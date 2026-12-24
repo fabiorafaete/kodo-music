@@ -14,6 +14,7 @@ object InterfaceText {
     const val SONG_UNAVAILABLE = "Música indisponível"
     const val INSECURE_CONNECTION = "Falha na conexão segura. Confira a data e a hora do celular"
     const val REFUSED = "O YouTube recusou o pedido. Tente de novo mais tarde"
+    const val LIVE_ENDED = "Esta transmissão ao vivo terminou"
     const val LIVE_UNSUPPORTED = "Transmissão ao vivo não é suportada aqui"
     const val FORMAT_CHANGED = "O YouTube mudou o formato da resposta. Atualize o app"
     const val LIBRARY_UNAVAILABLE = "Função indisponível nesta versão da biblioteca"
@@ -32,6 +33,11 @@ object InterfaceText {
     const val CONNECT_FOR_PLAYLISTS = "Busque uma playlist ou conecte sua conta para ver as suas"
     const val EMPTY_PLAYLIST = "Playlist vazia ou indisponível"
     const val DISCONNECTED = "Desconectado"
+
+    /** What the "Ao vivo" tab looks for before the person searches. */
+    const val LIVE_DEFAULT_SEARCH = "rádio música ao vivo 24 horas"
+    const val NOTHING_LIVE = "Nenhuma transmissão ao vivo encontrada agora"
+    fun liveNow(n: Int) = if (n == 1) "1 transmissão ao vivo" else "$n transmissões ao vivo"
 
     fun items(n: Int) = if (n == 1) "1 item" else "$n itens"
     fun songs(n: Int) = if (n == 1) "1 música" else "$n músicas"

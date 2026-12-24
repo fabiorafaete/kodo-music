@@ -396,6 +396,11 @@ class DownloadTest {
         assertEquals(PlaylistCollector.Result(4, true), r)
         assertEquals(listOf("id1", "id2", "id3", "id4"), got.map { it.id })
 
+        val live = PlaylistCollector({ _, _ ->
+            SearchPage(true, listOf(track(1), track(2).copy(live = true)), false, "")
+        }, { 1L }).collect("PL1") { }
+        assertEquals("a broadcast cannot be downloaded", PlaylistCollector.Result(1, true), live)
+
         val broken = PlaylistCollector({ _, _ -> SearchPage(false, emptyList(), false, "", "caiu", 4) }, { 1L }).collect("PL1") { }
         assertFalse(broken.complete)
     }

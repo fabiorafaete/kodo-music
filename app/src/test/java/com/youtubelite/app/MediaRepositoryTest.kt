@@ -1,6 +1,7 @@
 package com.youtubelite.app
 
 import com.youtubelite.app.data.BridgePort
+import com.youtubelite.app.data.ListSource
 import com.youtubelite.app.data.MediaRepository
 import com.youtubelite.app.download.AudioFiles
 import org.junit.Assert.assertEquals
@@ -176,5 +177,35 @@ class MediaRepositoryTest {
     fun videoIdHasElevenCharacters() {
         assertEquals("dQw4w9WgXcQ", MediaRepository.extractVideoId("https://www.youtube.com/watch?list=PLv=1&v=dQw4w9WgXcQ&t=3"))
         assertEquals("", MediaRepository.extractVideoId("https://www.youtube.com/watch?v=curto"))
+    }
+
+    private val mixed = object : FakeBridge() {
+        var asked = ""
+        var answer = """{"ok":true,"data":{"hasMore":true,"nextCursor":"N","items":[
+            {"type":"video","id":"aaaaaaaaaaa","url":"https://y/watch?v=aaaaaaaaaaa","title":"Radio","live":true},
+            {"type":"music","id":"bbbbbbbbbbb","url":"https://y/watch?v=bbbbbbbbbbb","title":"Song (Ao Vivo)","live":false}]}}"""
+        override fun ytFeed(feed: String, cursor: String) = answer
+        override fun ytFeedQuery(feed: String, query: String, cursor: String) = answer.also { asked = "$feed|$query|$cursor" }
+    }
+
+    @Test
+    fun broadcastsHaveTheirOwnListAndLeaveTheOthers() {
+        val repo = MediaRepository(mixed)
+        fun titles(kind: ListSource.Kind) = repo.loadPage(ListSource(kind, "x"), "").items.map { it.title }
+        assertEquals(listOf("Radio"), titles(ListSource.Kind.LIVE))
+        assertEquals("live_search|x|", mixed.asked)
+        assertEquals("a recorded concert is a song", listOf("Song (Ao Vivo)"), titles(ListSource.Kind.MUSIC_SEARCH))
+        assertEquals(listOf("Song (Ao Vivo)"), titles(ListSource.Kind.HOME))
+        assertEquals("what the person kept stays", 2, titles(ListSource.Kind.LIKED).size)
+        assertEquals("N", repo.searchLive("x").nextCursor)
+    }
+
+    @Test
+    fun liveListWithoutQueryOrAnswer() {
+        val repo = MediaRepository(mixed)
+        repo.searchLive("", "CUR")
+        assertTrue(mixed.asked.startsWith("live_search|") && !mixed.asked.contains("||") && mixed.asked.endsWith("|CUR"))
+        mixed.answer = "nada"
+        assertFalse(repo.searchLive("").ok)
     }
 }

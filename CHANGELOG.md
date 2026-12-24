@@ -7,6 +7,15 @@ The notes that the app shows, in Portuguese, are in [release-notes/pt-BR](releas
 
 ## [Unreleased]
 
+### Changed
+
+- Live broadcasts cannot be selected or downloaded and are not kept as the last queue.
+
+### Fixed
+
+- A broadcast started up to one hour in the past. It now plays the present moment, also after a pause, a call or a
+  failure of the network.
+
 ## [1.1.0] - 2026-12-24
 
 ### Added

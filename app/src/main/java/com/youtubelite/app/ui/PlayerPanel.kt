@@ -150,7 +150,9 @@ class PlayerPanel(
     fun render(now: NowPlaying) {
         val track = now.track
         b.tvNowPlaying.setTextIfChanged(track?.title ?: context.getString(R.string.nothing_playing))
-        val detail = track?.channel.orEmpty()
+        val live = track?.live == true
+        val detail = listOf(if (live) context.getString(R.string.kind_live) else "", track?.channel.orEmpty())
+            .filter { it.isNotBlank() }.joinToString(" • ")
         b.tvArtist.setTextIfChanged(detail)
         b.tvArtist.isVisible = detail.isNotBlank()
         b.tvPlayerError.isVisible = now.error.isNotBlank()
@@ -162,7 +164,7 @@ class PlayerPanel(
             b.ivNowPlaying.load(art.ifBlank { null })
         }
 
-        b.rowSeek.isVisible = track != null
+        b.rowSeek.isVisible = track != null && !live // a broadcast has no position to choose
         b.btnStop.isEnabled = track != null
         b.btnLikeTrack.isEnabled = track != null
         b.btnPlayPause.setIconResource(if (now.playing) R.drawable.ic_pause else R.drawable.ic_play)

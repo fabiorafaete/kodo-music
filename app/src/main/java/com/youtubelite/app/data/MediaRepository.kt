@@ -73,6 +73,12 @@ class MediaRepository(private val bridge: BridgePort) {
         return parseFeedPage(raw, onlyPlaylists = false)
     }
 
+    /** Broadcasts happening now. Without a query, the ones that play music all day. */
+    fun searchLive(query: String, cursor: String = ""): SearchPage {
+        val page = parseFeedPage(bridge.ytFeedQuery("live_search", query.ifBlank { InterfaceText.LIVE_DEFAULT_SEARCH }, cursor))
+        return page.copy(items = page.items.filter { it.live && it.hasVideoId })
+    }
+
     /** Songs of a playlist, album or artist. */
     fun loadCollection(browseId: String, cursor: String = ""): SearchPage {
         val target = if (browseId.startsWith("PL")) "VL$browseId" else browseId
@@ -80,7 +86,13 @@ class MediaRepository(private val bridge: BridgePort) {
         return page.copy(items = page.items.filter { it.isPlayable })
     }
 
-    fun loadPage(source: ListSource, cursor: String): SearchPage = when (source.kind) {
+    /** Broadcasts have their own list. Among songs they only stay where the person put them: liked and playlists. */
+    fun loadPage(source: ListSource, cursor: String): SearchPage {
+        val page = fetchPage(source, cursor)
+        return if (source.kind in WITHOUT_LIVE) page.copy(items = page.items.filterNot { it.live }) else page
+    }
+
+    private fun fetchPage(source: ListSource, cursor: String): SearchPage = when (source.kind) {
         ListSource.Kind.HOME -> loadHomeFeed(cursor)
         ListSource.Kind.LIKED -> loadLikedFeed(cursor)
         ListSource.Kind.SEARCH -> searchMusic(source.arg, cursor)
@@ -88,6 +100,7 @@ class MediaRepository(private val bridge: BridgePort) {
         ListSource.Kind.MUSIC_SEARCH -> searchYouTubeMusic(source.arg, cursor)
         ListSource.Kind.PLAYLISTS -> searchPlaylists(source.arg, cursor)
         ListSource.Kind.COLLECTION -> loadCollection(source.arg, cursor)
+        ListSource.Kind.LIVE -> searchLive(source.arg, cursor)
         ListSource.Kind.DOWNLOADED -> error("answered by DownloadLibrary")
     }
 
@@ -188,6 +201,9 @@ class MediaRepository(private val bridge: BridgePort) {
     }
 
     companion object {
+        private val WITHOUT_LIVE = setOf(
+            ListSource.Kind.HOME, ListSource.Kind.SEARCH, ListSource.Kind.SEARCH_ALL, ListSource.Kind.MUSIC_SEARCH
+        )
         private const val SONGS_BEFORE_PLAYLISTS = 5
         private const val MAX_MIXED_PLAYLISTS = 5
         private const val PLAYLIST_WAIT_MS = 6_000L
@@ -274,7 +290,8 @@ class MediaRepository(private val bridge: BridgePort) {
                                     channel = o.optString("channel", ""),
                                     isPlaylist = opensList,
                                     browseId = browseId,
-                                    thumbnail = o.optString("thumbnail", "").ifBlank { thumbnailFor(id) }
+                                    thumbnail = o.optString("thumbnail", "").ifBlank { thumbnailFor(id) },
+                                    live = o.optBoolean("live", false)
                                 )
                             )
                         }

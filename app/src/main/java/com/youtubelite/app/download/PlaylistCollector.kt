@@ -21,7 +21,7 @@ class PlaylistCollector(
         while (cursors.size < MAX_PAGES && cursors.add(cursor)) {
             val page = loadWithRetry(source, cursor)
             if (!page.ok) return Result(urls.size, false, page.error)
-            page.items.filter { it.isPlayable && urls.add(it.url) }.takeIf { it.isNotEmpty() }?.let { onTracks(it) }
+            page.items.filter { it.canDownload && urls.add(it.url) }.takeIf { it.isNotEmpty() }?.let { onTracks(it) }
             if (!page.hasMore || page.nextCursor.isBlank()) return Result(urls.size, true)
             cursor = page.nextCursor
         }
