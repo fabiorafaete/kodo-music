@@ -43,6 +43,7 @@ class SoundPipe(before: ByteArray) : Closeable {
 
     override fun close() {
         open = false
+        waiting.clear()
         runCatching { reader.close() }
     }
 

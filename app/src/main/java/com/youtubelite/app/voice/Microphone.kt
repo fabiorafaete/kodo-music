@@ -24,17 +24,28 @@ class Microphone(private val context: Context, private val onSound: (ByteBuffer)
     @Volatile
     private var turn: Any? = null
 
+    @Volatile
+    private var worker: Thread? = null
+
     @RequiresPermission(Manifest.permission.RECORD_AUDIO)
     fun start() {
         if (turn != null) return
         val mine = Any()
         turn = mine
-        thread(name = "kodo-microphone") { listen { turn === mine } }
+        worker = thread(name = "kodo-microphone") { listen { turn === mine } }
     }
 
     /** Does not wait for the thread, which ends after the current 80 ms. */
     override fun close() {
         turn = null
+        worker = null
+    }
+
+    /** Stops and waits briefly for [AudioRecord.release] before another recognizer opens the mic (Android 11-12). */
+    fun closeAndWait() {
+        val running = worker
+        close()
+        running?.takeIf { it !== Thread.currentThread() }?.let { runCatching { it.join(WAIT_RELEASE_MS) } }
     }
 
     @SuppressLint("MissingPermission") // start() asks for it
@@ -62,13 +73,16 @@ class Microphone(private val context: Context, private val onSound: (ByteBuffer)
 
     @RequiresPermission(Manifest.permission.RECORD_AUDIO)
     private fun open(): AudioRecord? = try {
+        val minBytes = AudioRecord.getMinBufferSize(
+            SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT
+        ).coerceAtLeast(0)
         AudioRecord.Builder()
             .setAudioSource(MediaRecorder.AudioSource.VOICE_RECOGNITION)
             .setAudioFormat(
                 AudioFormat.Builder().setSampleRate(SAMPLE_RATE).setChannelMask(AudioFormat.CHANNEL_IN_MONO)
                     .setEncoding(AudioFormat.ENCODING_PCM_16BIT).build()
             )
-            .setBufferSizeInBytes(STEP * SAMPLE_BYTES * BUFFERED_STEPS)
+            .setBufferSizeInBytes(maxOf(STEP * SAMPLE_BYTES * BUFFERED_STEPS, minBytes))
             .build()
             .apply {
                 context.getSystemService(AudioManager::class.java).getDevices(AudioManager.GET_DEVICES_INPUTS)
@@ -88,5 +102,6 @@ class Microphone(private val context: Context, private val onSound: (ByteBuffer)
         const val STEP = 1_280
         private const val BUFFERED_STEPS = 8
         private const val RETRY_MS = 1_000L
+        private const val WAIT_RELEASE_MS = 250L
     }
 }
