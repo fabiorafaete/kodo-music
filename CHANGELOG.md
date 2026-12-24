@@ -7,7 +7,9 @@ The notes that the app shows, in Portuguese, are in [release-notes/pt-BR](releas
 
 ## [Unreleased]
 
-## [1.4.0] - 2026-12-24
+## [1.0.0] - 2026-12-24
+
+First public version. Before it, the app was called Music Lite and had private versions up to 1.4.0.
 
 ### Added
 
@@ -16,10 +18,14 @@ The notes that the app shows, in Portuguese, are in [release-notes/pt-BR](releas
   versions.
 - Self-update from GitHub Releases, with release notes, progress, and stable and test channels.
 - Light equalizer with a limiter for Bluetooth speakers, TVs and cables, which can be turned off.
+- Suggestions from the search history, voice search and search filters.
+- Downloads that resume, retry and continue in the background, and a choice of folder.
+- Settings for gestures, simultaneous downloads and Wi-Fi only.
+- Gesture area for phones that do not deliver the two-finger gesture.
 
 ### Changed
 
-- The app was called Music Lite and is now Kodo Music. The account, the settings and the songs are kept.
+- The name is now Kodo Music. The account, the settings and the songs are kept.
 - A paused song continues only when it is played again while still the current one. When the queue reaches it from
   another song, it starts from the beginning.
 - The next song starts loading before its time, and the buffers are longer.
@@ -28,12 +34,3 @@ The notes that the app shows, in Portuguese, are in [release-notes/pt-BR](releas
 ### Fixed
 
 - The fixed volume gain could distort loud songs.
-
-## [1.3.0] - 2026-12-23
-
-### Added
-
-- Suggestions from the search history, voice search and search filters.
-- Downloads that resume, retry and continue in the background, and a choice of folder.
-- Settings for gestures, simultaneous downloads and Wi-Fi only.
-- Gesture area for phones that do not deliver the two-finger gesture.

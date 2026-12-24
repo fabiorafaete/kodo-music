@@ -80,7 +80,7 @@ class GitHubReleases(private val repository: String, private val baseUrl: String
     }
 }
 
-/** `SHA256SUMS`: the first line is `# KodoMusic 1.4.0`, the others are `hash  file`. */
+/** `SHA256SUMS`: the first line is `# KodoMusic 1.0.0`, the others are `hash  file`. */
 data class Checksums(val version: String, val hashes: Map<String, String>) {
     companion object {
         fun parse(text: String): Checksums {

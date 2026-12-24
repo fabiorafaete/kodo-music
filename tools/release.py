@@ -35,7 +35,7 @@ def notes_file() -> pathlib.Path:
 def problems(tag: str = "") -> list[str]:
     current = version()
     if not re.fullmatch(r"\d+\.\d{1,2}\.\d{1,2}(-alpha\.\d{1,2})?", current):
-        return [f'appVersion is "{current}": use 1.4.0 or 1.4.0-alpha.1']
+        return [f'appVersion is "{current}": use 1.0.0 or 1.0.0-alpha.1']
     found = []
     if tag and tag != f"v{current}":
         found.append(f'the tag is "{tag}", expected "v{current}"')

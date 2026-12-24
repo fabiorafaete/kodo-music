@@ -10,12 +10,13 @@ val signing = Properties().apply {
     rootProject.file("keystore.properties").takeIf { it.exists() }?.inputStream()?.use(::load)
 }
 
-// 1.4.0 -> 1040099 and 1.4.0-alpha.1 -> 1040001: a final version always replaces its test versions.
+// 1.0.0 -> 2000099 and 1.0.0-alpha.1 -> 2000001: a final version always replaces its test versions.
+// The private versions, before 1.0.0, went up to 1040099. Android only installs a higher code, so it starts above them.
 val appVersion = property("appVersion").toString()
 val appVersionCode = Regex("""(\d+)\.(\d{1,2})\.(\d{1,2})(?:-alpha\.(\d{1,2}))?""").matchEntire(appVersion)
     ?.groupValues?.drop(1)?.map { it.toIntOrNull() }
-    ?.let { (major, minor, patch, alpha) -> major!! * 1_000_000 + minor!! * 10_000 + patch!! * 100 + (alpha ?: 99) }
-    ?: error("appVersion is \"$appVersion\": use 1.4.0 or 1.4.0-alpha.1")
+    ?.let { (major, minor, patch, alpha) -> (major!! + 1) * 1_000_000 + minor!! * 10_000 + patch!! * 100 + (alpha ?: 99) }
+    ?: error("appVersion is \"$appVersion\": use 1.0.0 or 1.0.0-alpha.1")
 
 android {
     namespace = "com.youtubelite.app"
