@@ -79,6 +79,7 @@ class ScreenTest : ScreenTestBase() {
         listOf(row.findViewById(R.id.btnDownloadItem), a.findViewById<View>(R.id.btnSelectMode), a.findViewById(R.id.rowSeek))
             .forEach { assertTrue(it.resources.getResourceEntryName(it.id), !it.isShown) }
         assertTrue(a.findViewById<View>(R.id.btnTabLive).isSelected)
+        assertEquals("Ao vivo", a.findViewById<TextView>(R.id.btnTabLive).text.toString())
         assertEquals("Ao vivo • Artista 1", a.findViewById<TextView>(R.id.tvArtist).text.toString())
         shot(a, "live")
         set(a) { it.copy(items = songs, nowPlaying = NowPlaying(songs[0], playing = true)) }

@@ -129,42 +129,48 @@
             style="@style/Button.Tab"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="@string/tab_home" />
+            android:text="@string/tab_home"
+            app:icon="@drawable/ic_home" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnTabMusic"
             style="@style/Button.Tab"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="@string/tab_music" />
+            android:text="@string/tab_music"
+            app:icon="@drawable/ic_music_note" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnTabLiked"
             style="@style/Button.Tab"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="@string/tab_liked" />
+            android:text="@string/tab_liked"
+            app:icon="@drawable/ic_heart" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnTabPlaylists"
             style="@style/Button.Tab"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="@string/tab_playlists" />
+            android:text="@string/tab_playlists"
+            app:icon="@drawable/ic_playlist" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnTabDownloaded"
             style="@style/Button.Tab"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="@string/tab_downloaded" />
+            android:text="@string/tab_downloaded"
+            app:icon="@drawable/ic_download" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnTabLive"
             style="@style/Button.Tab"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="@string/tab_live" />
+            android:text="@string/tab_live"
+            app:icon="@drawable/ic_live" />
     </androidx.constraintlayout.widget.ConstraintLayout>
 
     <HorizontalScrollView
@@ -555,7 +561,7 @@
             android:layout_height="@dimen/player_art"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent"
-            android:background="@drawable/bg_thumb"
+            android:background="@drawable/bg_cover"
             android:importantForAccessibility="no"
             android:scaleType="centerCrop"
             app:shapeAppearanceOverlay="@style/Thumb" />
