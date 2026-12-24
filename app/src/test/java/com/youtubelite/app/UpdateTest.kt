@@ -109,7 +109,7 @@ class UpdateTest {
     }
 
     private fun updater(current: String = "1.4.0") = AppUpdater(
-        scope, current, GitHubReleases("me/app", server.base), settings, File(tmp.root, "update"),
+        scope, current, GitHubReleases("me/app", server.base, server.base), settings, File(tmp.root, "update"),
         verifier = { trusted },
         installer = object : UpdateInstaller {
             override val isAllowed get() = allowed
@@ -225,5 +225,31 @@ class UpdateTest {
         Thread.sleep(20)
         u.download(release)
         until { installed.isNotEmpty() }
+    }
+
+    /** GitHub refuses the API when many people share the internet address. */
+    @Test
+    fun feedOfTheSiteReplacesARefusedApi() {
+        server.files.remove("/repos/me/app/releases")
+        fun entry(tag: String, notes: String) = "<entry><id>tag:github.com,2008:Repository/1/$tag</id>" +
+            "<title>Kodo Music</title><content type=\"html\">$notes</content></entry>"
+        server.files["/me/app/releases.atom"] = ("<?xml version=\"1.0\"?><feed xmlns=\"http://www.w3.org/2005/Atom\">" +
+            entry("v1.6.0-alpha.1", "") +
+            entry("v1.5.0", "&lt;h2&gt;[1.5.0]&lt;/h2&gt;\n&lt;h3&gt;Novo&lt;/h3&gt;\n&lt;ul&gt;&lt;li&gt;Som &amp;amp; voz&lt;/li&gt;&lt;/ul&gt;") +
+            entry("native-libs", "") + "</feed>").toByteArray()
+        server.files["/me/app/releases/download/v1.5.0/KodoMusic.apk"] = server.files.getValue("/apk")
+        server.files["/me/app/releases/download/v1.5.0/SHA256SUMS"] = server.files.getValue("/sums")
+        val u = updater()
+        u.check(manual = true)
+        val release = u.await<UpdateState.Available>().release
+        assertEquals("1.5.0" to "Novo\n- Som & voz", release.version to release.notes)
+        u.download(release)
+        until { installed.isNotEmpty() }
+        assertArrayEquals(apk, installed.single())
+
+        server.files["/me/app/releases.atom"] = "<html>".toByteArray()
+        val broken = updater()
+        broken.check(manual = true)
+        assertTrue(broken.await<UpdateState.Message>().text.startsWith("Não foi possível verificar"))
     }
 }

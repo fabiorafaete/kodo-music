@@ -81,7 +81,7 @@ class AppUpdater(
         if (manual) _state.value = UpdateState.Checking
         val channel = settings.updateChannel
         val newest = try {
-            Release.newest(Release.parseAll(source.list()), channel)
+            Release.newest(source.list(), channel)
         } catch (e: Exception) {
             if (e is CancellationException) throw e
             finish(manual, InterfaceText.UPDATE_CHECK_FAILED)

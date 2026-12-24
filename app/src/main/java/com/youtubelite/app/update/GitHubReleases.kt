@@ -53,10 +53,23 @@ data class Release(
 }
 
 /** Reads the published releases. Public repository: no token, and none may ever be put in the app. */
-class GitHubReleases(private val repository: String, private val baseUrl: String = "https://api.github.com") {
+class GitHubReleases(
+    private val repository: String,
+    private val apiUrl: String = "https://api.github.com",
+    private val webUrl: String = "https://github.com"
+) {
 
+    /**
+     * Without a token, the API answers 60 times an hour for each internet address, and mobile operators give the same
+     * address to many people. The feed of the site has the same versions without that limit.
+     */
     @Throws(IOException::class)
-    fun list(): String = get("$baseUrl/repos/$repository/releases?per_page=30", "application/vnd.github+json")
+    fun list(): List<Release> = try {
+        Release.parseAll(get("$apiUrl/repos/$repository/releases?per_page=30", "application/vnd.github+json"))
+    } catch (_: IOException) {
+        val site = "$webUrl/$repository/releases"
+        ReleaseFeed.parse(get("$site.atom", "application/atom+xml"), "$site/download")
+    }
 
     @Throws(IOException::class)
     fun text(url: String): String = get(url, "text/plain, */*")
