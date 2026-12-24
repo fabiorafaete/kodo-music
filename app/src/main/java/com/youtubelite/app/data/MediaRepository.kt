@@ -24,13 +24,13 @@ class MediaRepository(private val bridge: BridgePort) {
 
     fun searchMusic(query: String, cursor: String = "", limit: Int = 25): SearchPage {
         val raw = bridge.searchVideos("youtube", query, limit, cursor)
-        return parseSearchPage(raw)
+        return FeedParser.parseSearchPage(raw)
     }
 
     /** Only songs of the YouTube Music catalog, with artist and album. */
     fun searchYouTubeMusic(query: String, cursor: String = ""): SearchPage {
-        val page = parseFeedPage(bridge.ytFeedQuery("music_search", query, cursor))
-        return page.copy(items = page.items.map(::splitDuration))
+        val page = FeedParser.parseFeedPage(bridge.ytFeedQuery("music_search", query, cursor))
+        return page.copy(items = page.items.map(FeedParser::splitDuration))
     }
 
     /**
@@ -60,17 +60,17 @@ class MediaRepository(private val bridge: BridgePort) {
         } else {
             bridge.ytFeedQuery("music_search_playlists", query, cursor)
         }
-        return parseFeedPage(raw, onlyPlaylists = true)
+        return FeedParser.parseFeedPage(raw, onlyPlaylists = true)
     }
 
     fun loadHomeFeed(cursor: String = ""): SearchPage {
         val raw = bridge.ytFeed("music_home", cursor)
-        return parseFeedPage(raw, onlyPlaylists = false)
+        return FeedParser.parseFeedPage(raw, onlyPlaylists = false)
     }
 
     fun loadLikedFeed(cursor: String = ""): SearchPage {
         val raw = bridge.ytFeed("music_liked", cursor)
-        return parseFeedPage(raw, onlyPlaylists = false)
+        return FeedParser.parseFeedPage(raw, onlyPlaylists = false)
     }
 
     /**
@@ -87,7 +87,7 @@ class MediaRepository(private val bridge: BridgePort) {
     }
 
     private fun liveAbout(query: String, cursor: String): SearchPage {
-        fun search(feed: String) = parseFeedPage(bridge.ytFeedQuery(feed, query, cursor))
+        fun search(feed: String) = FeedParser.parseFeedPage(bridge.ytFeedQuery(feed, query, cursor))
             .let { page -> page.copy(items = page.items.filter { it.live && it.hasVideoId }) }
         if (cursor.isNotBlank()) return search("live_search")
         val stations = CompletableFuture.supplyAsync { search("music_search_videos") }
@@ -101,7 +101,7 @@ class MediaRepository(private val bridge: BridgePort) {
     /** Songs of a playlist, album or artist. */
     fun loadCollection(browseId: String, cursor: String = ""): SearchPage {
         val target = if (browseId.startsWith("PL")) "VL$browseId" else browseId
-        val page = parseFeedPage(bridge.ytFeedQuery("music_browse", target, cursor))
+        val page = FeedParser.parseFeedPage(bridge.ytFeedQuery("music_browse", target, cursor))
         return page.copy(items = page.items.filter { it.isPlayable })
     }
 
@@ -136,7 +136,7 @@ class MediaRepository(private val bridge: BridgePort) {
 
     fun loadUserPlaylists(cursor: String = ""): List<PlaylistSummary> {
         val raw = bridge.ytFeed("music_library", cursor)
-        val page = parseFeedPage(raw, onlyPlaylists = true)
+        val page = FeedParser.parseFeedPage(raw, onlyPlaylists = true)
         return page.items.mapNotNull { item ->
             val pid = item.browseId.removePrefix("VL").ifBlank { item.id }
             if (pid.isNotBlank()) PlaylistSummary(pid, item.title) else null
@@ -219,112 +219,12 @@ class MediaRepository(private val bridge: BridgePort) {
         }
     }
 
-    companion object {
+    private companion object {
         private val WITHOUT_LIVE = setOf(
             ListSource.Kind.HOME, ListSource.Kind.SEARCH, ListSource.Kind.SEARCH_ALL, ListSource.Kind.MUSIC_SEARCH
         )
-        private const val SONGS_BEFORE_PLAYLISTS = 5
-        private const val MAX_MIXED_PLAYLISTS = 5
-        private const val EXTRA_WAIT_MS = 6_000L
-        private val TRAILING_TIME = Regex("""^(.*?)(?:\s*•\s*)?(\d{1,2}(?::\d{2}){1,2})$""")
-
-        /** YouTube Music sends "Artist • Album • 5:03" in a single field. */
-        fun splitDuration(item: TrackItem): TrackItem {
-            if (item.duration.isNotBlank() || item.isPlaylist) return item
-            val (info, time) = TRAILING_TIME.find(item.channel.trim())?.destructured ?: return item
-            return item.copy(channel = info.trim(), duration = time)
-        }
-
-        private val VIDEO_ID = Regex("""[?&]v=([\w-]{11})(?:[&#]|$)""")
-
-        private fun thumbnailFor(videoId: String): String =
-            if (videoId.length == 11) "https://i.ytimg.com/vi/$videoId/mqdefault.jpg" else ""
-
-        fun extractVideoId(url: String): String {
-            val id = VIDEO_ID.find(url)?.groupValues?.get(1)
-            return id.orEmpty()
-        }
-
-        fun parseSearchPage(raw: String): SearchPage {
-            val j = runCatching { JSONObject(raw) }.getOrNull()
-                ?: return SearchPage(false, emptyList(), false, "", InterfaceText.INVALID_ANSWER)
-            val ok = j.optBoolean("ok", false)
-            val arr = j.optJSONArray("items")
-            val list = buildList {
-                if (arr != null) {
-                    for (i in 0 until arr.length()) {
-                        val o = arr.optJSONObject(i) ?: continue
-                        val url = o.optString("url", "")
-                        val title = o.optString("title", "")
-                        if (url.isNotBlank() && title.isNotBlank()) {
-                            add(
-                                TrackItem(
-                                    id = extractVideoId(url),
-                                    title = title,
-                                    url = url,
-                                    duration = o.optString("duration", ""),
-                                    thumbnail = thumbnailFor(extractVideoId(url))
-                                )
-                            )
-                        }
-                    }
-                }
-            }
-            return SearchPage(
-                ok = ok,
-                items = list,
-                hasMore = j.optBoolean("hasMore", false),
-                nextCursor = j.optString("nextCursor", ""),
-                error = NativeError.message(j.optInt("errorCode"), j.optString("errorDetail", "")),
-                errorCode = j.optInt("errorCode")
-            )
-        }
-
-        fun parseFeedPage(raw: String, onlyPlaylists: Boolean = false): SearchPage {
-            val j = runCatching { JSONObject(raw) }.getOrNull()
-                ?: return SearchPage(false, emptyList(), false, "", InterfaceText.INVALID_ANSWER)
-            val ok = j.optBoolean("ok", false)
-            val data = j.optJSONObject("data")
-            val arr = data?.optJSONArray("items")
-            val list = buildList {
-                if (arr != null) {
-                    for (i in 0 until arr.length()) {
-                        val o = arr.optJSONObject(i) ?: continue
-                        val type = o.optString("type", "")
-                        val browseId = o.optString("browseId", "")
-                        val isPl = type == "playlist" || browseId.startsWith("VL") || browseId.startsWith("PL")
-                        if (onlyPlaylists && !isPl) continue
-                        val id = o.optString("id", "")
-                        val url = o.optString("url", "")
-                        val title = o.optString("title", "")
-                        // Albums and artists have no video of their own: they open as a list.
-                        val opensList = isPl || (id.isBlank() && browseId.isNotBlank())
-                        if (title.isNotBlank()) {
-                            add(
-                                TrackItem(
-                                    id = id,
-                                    title = title,
-                                    url = url,
-                                    duration = o.optString("duration", ""),
-                                    channel = o.optString("channel", ""),
-                                    isPlaylist = opensList,
-                                    browseId = browseId,
-                                    thumbnail = o.optString("thumbnail", "").ifBlank { thumbnailFor(id) },
-                                    live = o.optBoolean("live", false)
-                                )
-                            )
-                        }
-                    }
-                }
-            }
-            return SearchPage(
-                ok = ok,
-                items = list,
-                hasMore = data?.optBoolean("hasMore", false) ?: false,
-                nextCursor = data?.optString("nextCursor", "").orEmpty(),
-                error = NativeError.message(j.optInt("errorCode"), j.optString("error", "")),
-                errorCode = j.optInt("errorCode")
-            )
-        }
+        const val SONGS_BEFORE_PLAYLISTS = 5
+        const val MAX_MIXED_PLAYLISTS = 5
+        const val EXTRA_WAIT_MS = 6_000L
     }
 }

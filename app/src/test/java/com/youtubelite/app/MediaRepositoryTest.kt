@@ -1,6 +1,7 @@
 package com.youtubelite.app
 
 import com.youtubelite.app.data.BridgePort
+import com.youtubelite.app.data.FeedParser
 import com.youtubelite.app.data.ListSource
 import com.youtubelite.app.data.MediaRepository
 import com.youtubelite.app.download.AudioFiles
@@ -162,22 +163,22 @@ class MediaRepositoryTest {
     fun albumOpensAsListButIsNotAnAccountPlaylist() {
         val raw = """{"ok":true,"data":{"items":[
             {"type":"music","id":"","browseId":"MPREb_x","title":"Album","url":"https://music.youtube.com/browse/MPREb_x"}]}}"""
-        val item = MediaRepository.parseFeedPage(raw).items.single()
+        val item = FeedParser.parseFeedPage(raw).items.single()
         assertTrue(item.isPlaylist && !item.isPlayable)
-        assertTrue(MediaRepository.parseFeedPage(raw, onlyPlaylists = true).items.isEmpty())
+        assertTrue(FeedParser.parseFeedPage(raw, onlyPlaylists = true).items.isEmpty())
     }
 
     @Test
     fun sessionErrorBecomesAPortugueseMessage() {
-        val page = MediaRepository.parseFeedPage("""{"ok":false,"errorCode":10,"error":"session expired"}""")
+        val page = FeedParser.parseFeedPage("""{"ok":false,"errorCode":10,"error":"session expired"}""")
         assertTrue(page.needsLogin)
         assertEquals("Conecte sua conta para continuar", page.error)
     }
 
     @Test
     fun videoIdHasElevenCharacters() {
-        assertEquals("dQw4w9WgXcQ", MediaRepository.extractVideoId("https://www.youtube.com/watch?list=PLv=1&v=dQw4w9WgXcQ&t=3"))
-        assertEquals("", MediaRepository.extractVideoId("https://www.youtube.com/watch?v=curto"))
+        assertEquals("dQw4w9WgXcQ", FeedParser.extractVideoId("https://www.youtube.com/watch?list=PLv=1&v=dQw4w9WgXcQ&t=3"))
+        assertEquals("", FeedParser.extractVideoId("https://www.youtube.com/watch?v=curto"))
     }
 
     private val mixed = object : FakeBridge() {
