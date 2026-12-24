@@ -1,18 +1,45 @@
-# Youtube Lite (Android 11–16)
+# Music Lite
 
-Interface nativa em **Kotlin + Media3 (ExoPlayer)** comunicando via **JNI** com a biblioteca em Rust (`videourl_rust` compilada para `libvideourl.so`).
+Accessible music player for Android 11 to 16, made to be used with TalkBack. It searches and plays YouTube and YouTube
+Music, downloads playlists to listen offline, and keeps playing with the screen off.
 
-## Arquitetura
-- `nativebridge/NativeBridge.kt`: declarações JNI de `libvideourl.so`.
-- `data/`: `NativeGateway.kt` (única porta para a biblioteca: limite de tempo e erros com código), `MediaRepository.kt`, `CookieStorage.kt`, `Models.kt`.
-- `download/`: `DownloadEngine.kt` (fila, tentativas, retomada), `RangeDownloader.kt` (HTTP `Range` para `.part`), `TrackFetcher.kt` (uma música do começo ao fim), `DownloadService.kt` (primeiro plano e notificações), `MediaPublisher.kt` (pasta de destino).
-- `settings/AppSettings.kt`: preferências e `NativeFeatures` (o que a biblioteca instalada suporta).
-- `player/PlaybackService.kt`: `MediaSessionService` + `ExoPlayer` (suporte a reprodução contínua, controles nativos de mídia/Bluetooth/tela de bloqueio e gestos).
-- `ui/`: `MainActivity.kt`, `MainViewModel.kt`, `TrackAdapter.kt`, `ConnectWebViewActivity.kt` (login anônimo via WebView capturando cookies automaticamente).
+The app is in Portuguese. Code, comments, documentation and commits are in English.
 
-## Build no GitHub Actions (Zero uso local)
-O workflow [android.yml](../.github/workflows/android.yml) compila:
-1. Testes unitários Rust (`cargo test`).
-2. `libvideourl.so` para `arm64-v8a`, `armeabi-v7a` e `x86_64` via `cargo-ndk` (Android API 30–36).
-3. Testes unitários Kotlin (`gradle testDebugUnitTest`).
-4. APK final (`app-debug.apk` e `app-release-unsigned.apk`) disponível nos Artifacts do GitHub.
+## Structure
+
+Kotlin, Media3 (ExoPlayer) and a native library in Rust, [videourl](https://github.com/fabiorafaete/videourl).
+Everything is in `app/src/main/java/com/youtubelite/app`:
+
+| Package | What it does |
+|---|---|
+| `nativebridge` | JNI declarations of `libvideourl.so`. Only `data/NativeGateway` uses them. |
+| `data` | Search, lists, account session and error codes. `NativeGateway` gives every native call a time limit. |
+| `library` | What is on the phone: downloaded playlists and the file of each song. |
+| `download` | Queue, resume by `Range`, retries, foreground service and destination folder. |
+| `player` | Playback service, queue, stream addresses, volume keys and the sound for speakers and TVs. |
+| `session` | Silent renewal of the account session. |
+| `settings` | Preferences and what the installed native library supports. |
+| `update` | Self-update from GitHub Releases. |
+| `text` | Portuguese sentences built by code. The others are in `res/values/strings.xml`. |
+| `ui` | Screens, dialogs, gestures and their view model. |
+
+`YoutubeLiteApp` creates the objects that outlive the screens. The package name `com.youtubelite.app` never changes: it
+is the identity of the installed app.
+
+## Build
+
+Needs JDK 17, the Android SDK with NDK 27.2, Rust and `cargo-ndk`.
+
+```
+python tools/build_native.py --local     # libvideourl.so from ../videourl_rust (or without --local, from native.lock)
+./gradlew testDebugUnitTest lintDebug
+./gradlew assembleRelease                # signed when keystore.properties exists
+```
+
+The screen tests leave pictures in `app/build/screens`.
+
+## More
+
+- [AGENTS.md](AGENTS.md): rules for every change.
+- [CONTRIBUTING.md](CONTRIBUTING.md): how to take part.
+- [docs/updates.md](docs/updates.md): versions, signing key, GitHub secrets and self-update.
