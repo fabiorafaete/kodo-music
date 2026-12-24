@@ -1,7 +1,7 @@
 package com.youtubelite.app.library
 
 import com.youtubelite.app.data.ListSource
-import com.youtubelite.app.data.MediaRepository
+import com.youtubelite.app.data.FeedParser
 import com.youtubelite.app.data.SearchPage
 import com.youtubelite.app.data.TrackItem
 import com.youtubelite.app.data.TrackJson
@@ -275,7 +275,7 @@ class DownloadLibrary(
             playlist.browseId.removePrefix(TrackItem.DOWNLOADED_PREFIX).ifBlank { playlist.id }
 
         /** The same song has one address in the search and another in a playlist: the video tells. */
-        private fun keyOf(url: String): String = MediaRepository.extractVideoId(url).ifBlank { url }
+        private fun keyOf(url: String): String = FeedParser.extractVideoId(url).ifBlank { url }
 
         /** A song known only by its file, without an address on the internet. */
         fun isLocal(url: String): Boolean = url.startsWith("content://")

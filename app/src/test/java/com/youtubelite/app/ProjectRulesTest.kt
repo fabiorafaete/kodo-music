@@ -5,6 +5,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
+import kotlin.math.pow
 
 /** The rules of AGENTS.md that a machine can check. */
 class ProjectRulesTest {
@@ -42,6 +43,19 @@ class ProjectRulesTest {
         val layout = File("src/main/res/layout/activity_main.xml").readText()
         val title = layout.substringAfter("@+id/tvNowPlaying").substringBefore("/>")
         assertTrue("accessibilityLiveRegion" !in title)
+    }
+
+    @Test
+    fun colorsOfTheBadgesCanBeRead() {
+        val colors = Regex("""name="(\w+)">#(\w{6})<""").findAll(File("src/main/res/values/colors.xml").readText())
+            .associate { it.groupValues[1] to it.groupValues[2].chunked(2).map { c -> c.toInt(16) / 255.0 } }
+        fun light(name: String) = colors.getValue(name)
+            .map { if (it <= 0.04045) it / 12.92 else ((it + 0.055) / 1.055).pow(2.4) }
+            .let { (r, g, b) -> 0.2126 * r + 0.7152 * g + 0.0722 * b }
+        listOf("accent_cyan", "error_coral", "text_secondary").forEach {
+            val contrast = (light(it) + 0.05) / (light("surface_elevated") + 0.05)
+            assertTrue("$it has $contrast", contrast >= 4.5)
+        }
     }
 
     @Test

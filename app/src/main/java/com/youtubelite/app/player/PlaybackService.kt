@@ -7,7 +7,6 @@ import android.net.Uri
 import android.os.Bundle
 import androidx.annotation.OptIn
 import androidx.media3.common.MediaItem
-import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
@@ -25,7 +24,6 @@ import com.youtubelite.app.YoutubeLiteApp
 import com.youtubelite.app.data.ListSource
 import com.youtubelite.app.data.NativeError
 import com.youtubelite.app.settings.AppSettings
-import com.youtubelite.app.settings.GestureMode
 import com.youtubelite.app.ui.MainActivity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -49,16 +47,14 @@ class PlaybackService : MediaSessionService() {
     private lateinit var player: ExoPlayer
     private lateinit var queue: PlayQueue
     private var mediaSession: MediaSession? = null
+    private lateinit var live: LivePlayback
     private lateinit var speakerSound: SpeakerSound
 
     private var failuresInARow = 0
     private var lastReported: String? = null
 
     private val settingsListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-        when (key) {
-            AppSettings.KEY_GESTURES -> mediaSession?.player = sessionPlayer()
-            AppSettings.KEY_SPEAKER_SOUND -> speakerSound.refresh()
-        }
+        if (key == AppSettings.KEY_SPEAKER_SOUND) speakerSound.refresh()
     }
 
     override fun onCreate() {
@@ -66,6 +62,8 @@ class PlaybackService : MediaSessionService() {
         player = createMusicPlayer(this, resolver, app.queueStore.autoNext)
         queue = PlayQueue(player, app.queueStore, scope, app::loadPage)
         player.addListener(PlayerEvents())
+        live = LivePlayback(player, scope, resolver::onRefused)
+        player.addListener(live)
         speakerSound = SpeakerSound(this) { app.settings.speakerSound }
         speakerSound.attach(player.audioSessionId)
         queue.restore()?.let(::warmUp)
@@ -75,7 +73,7 @@ class PlaybackService : MediaSessionService() {
             Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
-        mediaSession = MediaSession.Builder(this, sessionPlayer())
+        mediaSession = MediaSession.Builder(this, player)
             .setSessionActivity(openApp)
             .setCallback(SessionCallback())
             .build()
@@ -85,9 +83,6 @@ class PlaybackService : MediaSessionService() {
         )
     }
 
-    private fun sessionPlayer(): Player =
-        if (app.settings.gestureMode == GestureMode.VOLUME) VolumeKeyPlayer(player, this) else player
-
     private inner class PlayerEvents : Player.Listener {
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             if (isPlaying) onPlaying() else queue.save()
@@ -96,7 +91,8 @@ class PlaybackService : MediaSessionService() {
         override fun onAudioSessionIdChanged(audioSessionId: Int) = speakerSound.attach(audioSessionId)
 
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-            if (ResumeRules.mustRestart(reason, player.currentPosition)) player.seekTo(0L)
+            val isLive = TrackMediaItems.isLive(mediaItem)
+            if (ResumeRules.mustRestart(reason, player.currentPosition, isLive)) player.seekTo(0L)
             queue.onTrackChanged()
             if (player.isPlaying) onPlaying()
         }
@@ -110,6 +106,7 @@ class PlaybackService : MediaSessionService() {
         resolver.onPlaying(item.localConfiguration?.uri)
         if (item.mediaId == lastReported) return
         lastReported = item.mediaId
+        if (TrackMediaItems.isLive(item)) return // broadcasts are not kept in the history
         scope.launch(Dispatchers.IO) {
             runCatching {
                 app.repo.markWatched(item.mediaId, 1.0, 0.0)
@@ -120,16 +117,15 @@ class PlaybackService : MediaSessionService() {
 
     /** A song that does not open must not silence the whole queue. */
     private fun recover(error: PlaybackException) {
-        val hls = generateSequence<Throwable>(error) { it.cause }.filterIsInstance<HlsStreamException>().firstOrNull()
-        if (hls != null) {
+        if (generateSequence<Throwable>(error) { it.cause }.any { it is HlsStreamException }) {
             val index = player.currentMediaItemIndex
             val item = player.currentMediaItem ?: return
-            player.replaceMediaItem(
-                index, item.buildUpon().setUri(hls.url).setMimeType(MimeTypes.APPLICATION_M3U8).build()
-            )
+            player.replaceMediaItem(index, TrackMediaItems.asLive(item))
+            player.seekToDefaultPosition(index)
             player.prepare()
             return
         }
+        if (live.recover(error)) return
         failuresInARow++
         val offline = generateSequence<Throwable>(error) { it.cause }
             .filterIsInstance<StreamUnavailableException>().any { NativeError.isTransient(it.code) }

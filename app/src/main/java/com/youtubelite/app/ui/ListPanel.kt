@@ -48,6 +48,7 @@ class ListPanel(
         b.btnTabLiked.setOnClickListener { openTab(AppTab.LIKED) }
         b.btnTabPlaylists.setOnClickListener { openTab(AppTab.PLAYLISTS) }
         b.btnTabDownloaded.setOnClickListener { openTab(AppTab.DOWNLOADED) }
+        b.btnTabLive.setOnClickListener { openTab(AppTab.LIVE) }
 
         b.btnSelectMode.setOnClickListener { vm.toggleSelectionMode() }
         b.btnDownloadSelected.setOnClickListener { vm.downloadSelectedTracks() }
@@ -78,6 +79,7 @@ class ListPanel(
         b.btnTabLiked.isSelected = tab == AppTab.LIKED
         b.btnTabPlaylists.isSelected = tab == AppTab.PLAYLISTS
         b.btnTabDownloaded.isSelected = tab == AppTab.DOWNLOADED
+        b.btnTabLive.isSelected = tab == AppTab.LIVE
     }
 
     private fun renderRows(s: MainUiState) {
@@ -104,7 +106,7 @@ class ListPanel(
 
     private fun renderActions(s: MainUiState) {
         val onPhone = s.collection?.isDownloadedList == true
-        b.btnSelectMode.isVisible = s.selectionMode || (!onPhone && s.items.any { it.isPlayable })
+        b.btnSelectMode.isVisible = s.selectionMode || (!onPhone && s.items.any { it.canDownload })
         b.btnSelectMode.setTextIfChanged(
             context.getString(if (s.selectionMode) R.string.select_cancel_btn else R.string.select_mode_btn)
         )
@@ -116,7 +118,8 @@ class ListPanel(
         b.btnDownloadPlaylist.isVisible = playlistReady && !onPhone
         b.btnCollectionOptions.isVisible = s.collection?.let(DownloadLibrary::isPlaylist) == true
         b.btnSelectAll.isVisible = s.selectionMode
-        b.btnCreatePlaylist.isVisible = s.connected && !s.selectionMode && s.collection == null && s.tab != AppTab.DOWNLOADED
+        b.btnCreatePlaylist.isVisible = s.connected && !s.selectionMode && s.collection == null &&
+            s.tab != AppTab.DOWNLOADED && s.tab != AppTab.LIVE
     }
 
     private fun renderPlace(s: MainUiState) {

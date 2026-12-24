@@ -4,6 +4,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
+import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.core.view.AccessibilityDelegateCompat
 import androidx.core.view.ViewCompat
@@ -117,14 +118,7 @@ class TrackAdapter(
             b.ivThumb.showCover(item.thumbnail)
             val kind = ctx.getString(kindLabel(item))
             b.tvTrackKind.text = kind
-            b.tvTrackKind.setCompoundDrawablesRelative(
-                ContextCompat.getDrawable(ctx, if (item.isPlaylist) R.drawable.ic_playlist else R.drawable.ic_music_note)
-                    ?.mutate()?.apply {
-                        val size = (14 * ctx.resources.displayMetrics.density).toInt()
-                        setBounds(0, 0, size, size)
-                        setTint(ContextCompat.getColor(ctx, R.color.accent_cyan))
-                    }, null, null, null
-            )
+            b.tvTrackKind.showKindIcon(item)
             val meta = buildList {
                 if (item.channel.isNotBlank()) add(item.channel)
                 if (item.duration.isNotBlank()) add(item.duration)
@@ -132,7 +126,7 @@ class TrackAdapter(
             b.tvTrackMeta.text = meta
             b.tvTrackMeta.visibility = if (meta.isBlank()) View.GONE else View.VISIBLE
 
-            val canSelect = selectionMode && item.isPlayable
+            val canSelect = selectionMode && item.canDownload
             b.cbSelectTrack.visibility = if (canSelect) View.VISIBLE else View.GONE
             b.cbSelectTrack.setOnCheckedChangeListener(null)
             b.cbSelectTrack.isChecked = selectedUrls.contains(item.url)
@@ -163,7 +157,7 @@ class TrackAdapter(
                 null
             )
             b.llTrackBody.setOnLongClickListener {
-                if (!item.isPlaylist) {
+                if (item.canDownload) {
                     onItemLongClick(item)
                     true
                 } else {
@@ -196,6 +190,25 @@ class TrackAdapter(
         ItemKind.PLAYLIST -> R.string.kind_playlist
         ItemKind.ALBUM -> R.string.kind_album
         ItemKind.ARTIST -> R.string.kind_artist
+        ItemKind.LIVE -> R.string.kind_live
+    }
+
+    /** The words say the kind; the icon and the color only make it faster to find by eye. */
+    private fun TextView.showKindIcon(item: TrackItem) {
+        val color = ContextCompat.getColor(context, if (item.live) R.color.error_coral else R.color.accent_cyan)
+        val icon = when {
+            item.live -> R.drawable.ic_live
+            item.isPlaylist -> R.drawable.ic_playlist
+            else -> R.drawable.ic_music_note
+        }
+        setTextColor(color)
+        setCompoundDrawablesRelative(
+            ContextCompat.getDrawable(context, icon)?.mutate()?.apply {
+                val size = (14 * resources.displayMetrics.density).toInt()
+                setBounds(0, 0, size, size)
+                setTint(color)
+            }, null, null, null
+        )
     }
 
     private fun ImageView.showCover(address: String) {
@@ -205,7 +218,7 @@ class TrackAdapter(
     }
 
     private fun canDownload(item: TrackItem) = !selectionMode && !onPhone &&
-        (item.isPlaylist || (item.isPlayable && !DownloadLibrary.isLocal(item.url)))
+        (item.isPlaylist || (item.canDownload && !DownloadLibrary.isLocal(item.url)))
 
     private fun RecyclerView.ViewHolder.clicked(item: TrackItem) {
         val pos = bindingAdapterPosition

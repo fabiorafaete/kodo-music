@@ -14,6 +14,7 @@ object InterfaceText {
     const val SONG_UNAVAILABLE = "Música indisponível"
     const val INSECURE_CONNECTION = "Falha na conexão segura. Confira a data e a hora do celular"
     const val REFUSED = "O YouTube recusou o pedido. Tente de novo mais tarde"
+    const val LIVE_ENDED = "Esta transmissão ao vivo terminou"
     const val LIVE_UNSUPPORTED = "Transmissão ao vivo não é suportada aqui"
     const val FORMAT_CHANGED = "O YouTube mudou o formato da resposta. Atualize o app"
     const val LIBRARY_UNAVAILABLE = "Função indisponível nesta versão da biblioteca"
@@ -32,6 +33,32 @@ object InterfaceText {
     const val CONNECT_FOR_PLAYLISTS = "Busque uma playlist ou conecte sua conta para ver as suas"
     const val EMPTY_PLAYLIST = "Playlist vazia ou indisponível"
     const val DISCONNECTED = "Desconectado"
+
+    /**
+     * What each page of the "Ao vivo" tab looks for before the person searches: first in YouTube, then in YouTube Music.
+     * The filter of YouTube finds nothing with long sentences, and the stations of artists need the word "estação".
+     */
+    val LIVE_SUBJECTS: List<Pair<String, String>> = listOf(
+        "sertanejo 24h" to "estação sertanejo ao vivo",
+        "rádio música ao vivo 24 horas" to "rádio música ao vivo 24 horas",
+        "show ao vivo agora" to "show ao vivo agora",
+        "forró 24h" to "estação forró ao vivo",
+        "rádio pagode 24h" to "rádio pagode 24h",
+        "louvor gospel ao vivo" to "louvor gospel ao vivo",
+        "rock ao vivo 24/7" to "rock ao vivo 24/7",
+        "pop hits live radio" to "pop hits live radio",
+        "mpb ao vivo" to "estação mpb ao vivo",
+        "funk rap ao vivo" to "estação funk ao vivo",
+        "eletrônica house live radio" to "eletrônica house live radio",
+        "lofi hip hop radio" to "lofi hip hop radio",
+        "jazz live radio" to "jazz live radio"
+    )
+    const val NOTHING_LIVE = "Nenhuma transmissão ao vivo encontrada agora"
+    /** The reasons that say what the person can do. The others are technical. */
+    val PLAYBACK_REASONS get() = setOf(
+        LOGIN_REQUIRED, SONG_UNAVAILABLE, RATE_LIMITED, AGE_OR_GEO, REFUSED, LIVE_ENDED, LIVE_UNSUPPORTED
+    )
+    fun liveNow(n: Int) = if (n == 1) "1 transmissão ao vivo" else "$n transmissões ao vivo"
 
     fun items(n: Int) = if (n == 1) "1 item" else "$n itens"
     fun songs(n: Int) = if (n == 1) "1 música" else "$n músicas"

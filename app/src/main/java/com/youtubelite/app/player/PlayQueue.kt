@@ -49,15 +49,19 @@ class PlayQueue(
             if (!page.ok || source != from || nextCursor != cursor) return@launch
             nextCursor = if (page.hasMore) page.nextCursor else ""
             val known = (0 until player.mediaItemCount).mapTo(HashSet()) { player.getMediaItemAt(it).mediaId }
+            // A broadcast never ends: in the middle of songs it would stop the queue there.
+            val live = TrackMediaItems.isLive(player.currentMediaItem)
             player.addMediaItems(
-                page.items.filter { it.isPlayable }.map(TrackMediaItems::toMediaItem)
+                page.items.filter { it.isPlayable && it.live == live }.map(TrackMediaItems::toMediaItem)
                     .filter { known.add(it.mediaId) }
             )
             save()
         }
     }
 
+    /** Broadcasts are not kept: the next launch brings back the last songs. */
     fun save() {
+        if (TrackMediaItems.isLive(player.currentMediaItem)) return
         val count = player.mediaItemCount
         if (count == 0) return
         store.save(

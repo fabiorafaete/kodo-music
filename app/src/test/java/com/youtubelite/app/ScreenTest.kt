@@ -13,6 +13,9 @@ import android.database.Cursor
 import android.content.ContentValues
 import android.content.ContentProvider
 import android.view.KeyEvent
+import org.robolectric.Shadows.shadowOf
+import org.junit.Assert.assertFalse
+import android.view.accessibility.AccessibilityManager
 import android.view.View
 import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.SeekBar
@@ -29,8 +32,9 @@ import com.youtubelite.app.update.Release
 import com.youtubelite.app.update.UpdateChannel
 import com.youtubelite.app.update.UpdateState
 import org.robolectric.shadows.ShadowDialog
-import com.youtubelite.app.settings.GestureMode
+import com.youtubelite.app.ui.AppTab
 import com.youtubelite.app.ui.GesturePad
+import com.youtubelite.app.ui.NowPlaying
 import com.youtubelite.app.ui.SettingsActivity
 import com.youtubelite.app.ui.Timeline
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -66,6 +70,22 @@ class ScreenTest : ScreenTestBase() {
         assertNull(row(1).stateDescription) // setting this on the View would make it speak
         assertEquals("Tocando agora", info(row(1)).stateDescription)
         assertNull(info(row(0)).stateDescription)
+    }
+
+    @Test
+    fun broadcastsSayTheyAreLiveAndHaveNoDownloadNorPosition() {
+        val radio = songs[0].copy(title = "Rádio 24 horas", duration = "", live = true)
+        val a = open { it.copy(tab = AppTab.LIVE, items = listOf(radio), nowPlaying = NowPlaying(radio, playing = true)) }
+        val row = rowOf(a, "Rádio 24 horas")
+        assertEquals("Rádio 24 horas, Ao vivo, Artista 1", row.findViewById<View>(R.id.llTrackBody).contentDescription)
+        listOf(row.findViewById(R.id.btnDownloadItem), a.findViewById<View>(R.id.btnSelectMode), a.findViewById(R.id.rowSeek))
+            .forEach { assertTrue(it.resources.getResourceEntryName(it.id), !it.isShown) }
+        assertTrue(a.findViewById<View>(R.id.btnTabLive).isSelected)
+        assertEquals("Ao vivo", a.findViewById<TextView>(R.id.btnTabLive).text.toString())
+        assertEquals("Ao vivo • Artista 1", a.findViewById<TextView>(R.id.tvArtist).text.toString())
+        shot(a, "live")
+        set(a) { it.copy(items = songs, nowPlaying = NowPlaying(songs[0], playing = true)) }
+        assertTrue(a.findViewById<View>(R.id.rowSeek).isShown)
     }
 
     private fun dialogShot(name: String) {
@@ -123,15 +143,19 @@ class ScreenTest : ScreenTestBase() {
     }
 
     @Test
-    fun volumeIsInterceptedOnlyInItsMode() {
-        val settings = YoutubeLiteApp.instance.settings
-        settings.gestureMode = GestureMode.VOLUME
+    fun gestureAreaFollowsTheScreenReaderAndVolumeKeysAreOfTheSystem() {
         val a = open(::playing)
+        val pad = a.findViewById<View>(R.id.gesturePad)
+        assertFalse(pad.isShown)
+        val reader = shadowOf(a.getSystemService(AccessibilityManager::class.java))
+        reader.setTouchExplorationEnabled(true)
+        idle()
+        assertTrue("turned on with the app open", pad.isShown)
+        reader.setTouchExplorationEnabled(false)
+        idle()
+        assertFalse(pad.isShown)
         val down = KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_VOLUME_UP)
-        assertTrue(a.onKeyDown(down.keyCode, down))
-        settings.gestureMode = GestureMode.SYSTEM
-        val b = open(::playing)
-        assertTrue(!b.onKeyDown(down.keyCode, down))
+        assertFalse(a.onKeyDown(down.keyCode, down))
     }
 
     @Test @Config(qualifiers = "w393dp-h873dp-xxhdpi")
@@ -140,11 +164,8 @@ class ScreenTest : ScreenTestBase() {
         idle()
         shot(a, "settings")
         val s = YoutubeLiteApp.instance.settings
-        a.findViewById<View>(R.id.rbGestureVolume).performClick()
-        a.findViewById<View>(R.id.rbParallel3).performClick()
         a.findViewById<View>(R.id.swWifiOnly).performClick()
-        assertEquals(listOf(GestureMode.VOLUME, 3, true), listOf(s.gestureMode, s.parallelDownloads, s.playlistsOnlyOnWifi))
-        assertTrue(!a.findViewById<View>(R.id.rbQualityEconomy).isEnabled)
+        assertTrue(s.playlistsOnlyOnWifi)
         a.findViewById<View>(R.id.swSpeakerSound).performClick()
         a.findViewById<View>(R.id.rbChannelStable).performClick()
         assertEquals(false to UpdateChannel.STABLE, s.speakerSound to s.updateChannel)

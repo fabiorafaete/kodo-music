@@ -4,6 +4,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.os.Bundle
 import androidx.core.content.ContextCompat
+import androidx.media3.common.C
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
@@ -68,7 +69,7 @@ class PlayerConnection(private val context: Context, private val onChange: (NowP
     }
 
     fun play(tracks: List<TrackItem>, index: Int, source: ListSource?, nextCursor: String) = run { c ->
-        c.setMediaItems(tracks.map(TrackMediaItems::toMediaItem), index, 0L)
+        c.setMediaItems(tracks.map(TrackMediaItems::toMediaItem), index, if (tracks[index].live) C.TIME_UNSET else 0L)
         c.sendCustomCommand(PlaybackService.COMMAND_SOURCE, Bundle().apply {
             putString(PlaybackService.ARG_KIND, source?.kind?.name)
             putString(PlaybackService.ARG_QUERY, source?.arg)
@@ -126,12 +127,15 @@ class PlayerConnection(private val context: Context, private val onChange: (NowP
             track = c.currentMediaItem?.let(TrackMediaItems::toTrack),
             playing = wantsToPlay(c),
             buffering = wantsToPlay(c) && c.playbackState == Player.STATE_BUFFERING,
-            error = c.playerError?.let(::describe).orEmpty()
+            error = c.playerError?.let(::playbackReason).orEmpty()
         )
     )
-
-    private fun describe(error: PlaybackException): String =
-        if (error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED ||
-            error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT
-        ) InterfaceText.NO_CONNECTION else InterfaceText.CANNOT_PLAY
 }
+
+/** Why it does not play, in words of the person. The service sends only the messages of the causes, not their classes. */
+internal fun playbackReason(error: PlaybackException): String =
+    if (error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED ||
+        error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT
+    ) InterfaceText.NO_CONNECTION
+    else generateSequence<Throwable>(error) { it.cause }.mapNotNull { it.message }
+        .firstOrNull { it in InterfaceText.PLAYBACK_REASONS } ?: InterfaceText.CANNOT_PLAY

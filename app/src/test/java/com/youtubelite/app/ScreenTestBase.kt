@@ -54,6 +54,19 @@ abstract class ScreenTestBase {
         idle()
     }
 
+    /** The list compares its rows in another thread: on a busy computer they arrive later. */
+    protected fun rowOf(a: MainActivity, title: String): View {
+        val list = a.findViewById<RecyclerView>(R.id.rvTracks)
+        val limit = System.currentTimeMillis() + 5_000
+        while (System.currentTimeMillis() < limit) {
+            (0 until list.childCount).map(list::getChildAt)
+                .find { it.findViewById<TextView>(R.id.tvTrackTitle).text.toString() == title }?.let { return it }
+            Thread.sleep(10)
+            idle()
+        }
+        throw AssertionError("no row with $title")
+    }
+
     protected fun idle() = shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(50))
 
     protected fun playing(s: MainUiState, song: TrackItem = songs[0]) = s.copy(

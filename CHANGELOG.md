@@ -7,6 +7,38 @@ The notes that the app shows, in Portuguese, are in [release-notes/pt-BR](releas
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-24
+
+### Added
+
+- "Ao vivo" tab with what YouTube is broadcasting now: radios, stations of artists from YouTube Music and concerts.
+  Each page brings another kind of music, and the search finds broadcasts while this tab is open.
+
+### Changed
+
+- Live broadcasts no longer appear in any list of songs, nor in the queue saved by older versions. The ones found in the
+  home list, the liked songs and the playlists come first in the "Ao vivo" tab.
+- The tabs have icons, broadcasts have their own badge, and the player shows a drawing while there is no cover.
+- Going back to a tab shows its list at once for five minutes. Tapping the open tab loads it again, and so do likes,
+  changes to playlists and another account.
+- Gestures work without being set up: two fingers on any phone, and the gesture area on Realme, Oppo and OnePlus or
+  whenever a screen reader is on.
+- Live broadcasts cannot be selected or downloaded and are not kept as the last queue.
+
+### Removed
+
+- Settings the app now decides by itself: audio quality, which had a single choice, downloads at the same time, always
+  two, and hiding the YouTube Music filter.
+- The choice of gestures in the settings, and with it the mode that changed tracks with the volume keys.
+
+### Fixed
+
+- When YouTube first offers a song at 70 kbps or less, the download asks for the usual 128 kbps before accepting it.
+- Broadcasts, and sometimes songs, that YouTube refused until a login now play with the connected account.
+- When something does not play, the player says why, such as the need to connect an account.
+- A broadcast started up to one hour in the past. It now plays the present moment, also after a pause, a call or a
+  failure of the network.
+
 ## [1.1.0] - 2026-12-24
 
 ### Added

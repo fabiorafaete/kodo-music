@@ -15,7 +15,8 @@ The person using this app may be blind. Every screen must work with TalkBack alo
   every 10 percent, never on every change. Do not set the same text again (`setTextIfChanged`).
 - Update rows in place. Recreating a row makes the screen reader lose its focus.
 - Gestures always have another way: the buttons, and the actions "Próxima música" and "Música anterior". On Realme and
-  Oppo the two-finger gesture does not arrive whole; `GesturePad` exists for that.
+  Oppo the two-finger gesture does not arrive whole; `GesturePad` exists for that. The app decides when to show it
+  (`GestureSupport`): there is no setting for gestures.
 - Never give information only by color or position. Text contrast is at least 4.5:1.
 - Before finishing, ask: could a person do this without seeing the screen?
 

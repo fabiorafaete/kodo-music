@@ -15,6 +15,7 @@
     <string name="tab_liked">Curtidas</string>
     <string name="tab_playlists">Playlists</string>
     <string name="tab_downloaded">Baixadas</string>
+    <string name="tab_live">Ao vivo</string>
     <string name="create_playlist_btn">Nova playlist</string>
     <string name="select_mode_btn">Selecionar</string>
     <string name="select_cancel_btn">Cancelar seleção</string>
@@ -72,6 +73,7 @@
     <string name="kind_playlist">Playlist</string>
     <string name="kind_album">Álbum</string>
     <string name="kind_artist">Artista</string>
+    <string name="kind_live">Ao vivo</string>
     <string name="search_filter">Filtro da busca</string>
     <string name="filter_all">Tudo</string>
     <string name="filter_music">Só músicas</string>
@@ -118,29 +120,13 @@
     <string name="paused_item">parada</string>
     <!-- Settings -->
     <string name="settings">Configurações</string>
-    <string name="settings_gestures">Gestos</string>
-    <string name="gesture_system">Gesto do sistema</string>
-    <string name="gesture_system_desc">Dois dedos para baixo ou para cima em qualquer lugar da tela. Indicado para Samsung, Motorola e Xiaomi.</string>
-    <string name="gesture_player">Gesto no player</string>
-    <string name="gesture_player_desc">Mostra uma área de gestos acima dos botões do player. Indicado para Realme.</string>
-    <string name="gesture_volume">Botões de volume</string>
-    <string name="gesture_volume_desc">Dois toques rápidos em aumentar: próxima. Dois em diminuir: anterior. Um toque muda o volume. Funciona também com a tela desligada, enquanto a música toca.</string>
-    <string name="gestures_always">Em todos os modos continuam valendo os botões do player e as ações Próxima música e Música anterior do menu do leitor de tela.</string>
     <string name="settings_downloads">Downloads</string>
-    <string name="settings_quality">Qualidade do áudio</string>
-    <string name="quality_balanced">Equilibrada, cerca de 128 kbps estéreo</string>
-    <string name="quality_economy">Economia, de 64 a 96 kbps</string>
-    <string name="quality_maximum">Máxima disponível</string>
-    <string name="quality_unavailable">Economia e Máxima dependem de uma atualização da biblioteca do app.</string>
-    <string name="settings_parallel">Downloads ao mesmo tempo</string>
     <string name="wifi_only">Baixar playlists só no Wi-Fi</string>
     <string name="settings_folder">Pasta dos downloads</string>
     <string name="folder_default">Music/Kodo Music</string>
     <string name="folder_choose">Escolher outra pasta</string>
     <string name="folder_reset">Usar a pasta padrão</string>
     <string name="folder_unavailable">Este celular não tem um seletor de pastas</string>
-    <string name="settings_search">Busca</string>
-    <string name="show_youtube_music">Mostrar o filtro YouTube Music</string>
     <string name="settings_sound">Som</string>
     <string name="speaker_sound">Ajustar o som para caixas e TV</string>
     <string name="speaker_sound_help">Em caixa Bluetooth, TV ou cabo, reforça um pouco os graves e os agudos e evita distorção no volume alto. No alto-falante do celular nada muda.</string>

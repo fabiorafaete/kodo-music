@@ -5,24 +5,16 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.provider.DocumentsContract
-import android.text.SpannableStringBuilder
-import android.text.style.ForegroundColorSpan
-import android.text.style.RelativeSizeSpan
 import android.widget.RadioGroup
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.content.ContextCompat
-import androidx.core.text.inSpans
 import androidx.core.view.isVisible
 import com.youtubelite.app.BuildConfig
 import com.youtubelite.app.R
 import com.youtubelite.app.YoutubeLiteApp
 import com.youtubelite.app.databinding.ActivitySettingsBinding
-import com.youtubelite.app.settings.AudioQuality
-import com.youtubelite.app.settings.GestureMode
-import com.youtubelite.app.settings.NativeFeatures
 import com.youtubelite.app.update.UpdateChannel
 
 /** Every choice takes effect at once; there is no save button. */
@@ -43,47 +35,14 @@ class SettingsActivity : AppCompatActivity() {
         b.settingsRoot.avoidSystemBars()
         b.btnCloseSettings.setOnClickListener { finish() }
 
-        b.rbGestureSystem.text = option(R.string.gesture_system, R.string.gesture_system_desc)
-        b.rbGesturePlayer.text = option(R.string.gesture_player, R.string.gesture_player_desc)
-        b.rbGestureVolume.text = option(R.string.gesture_volume, R.string.gesture_volume_desc)
-        b.groupGestures.bind(
-            mapOf(
-                R.id.rbGestureSystem to GestureMode.SYSTEM,
-                R.id.rbGesturePlayer to GestureMode.PLAYER,
-                R.id.rbGestureVolume to GestureMode.VOLUME
-            ), settings.gestureMode
-        ) { settings.gestureMode = it }
-
         b.swSpeakerSound.isChecked = settings.speakerSound
         b.swSpeakerSound.setOnCheckedChangeListener { _, on -> settings.speakerSound = on }
-
-        b.rbQualityEconomy.isEnabled = NativeFeatures.QUALITY_SELECTION
-        b.rbQualityMaximum.isEnabled = NativeFeatures.QUALITY_SELECTION
-        b.tvQualityHelp.isVisible = !NativeFeatures.QUALITY_SELECTION
-        b.groupQuality.bind(
-            mapOf(
-                R.id.rbQualityBalanced to AudioQuality.BALANCED,
-                R.id.rbQualityEconomy to AudioQuality.ECONOMY,
-                R.id.rbQualityMaximum to AudioQuality.MAXIMUM
-            ), settings.quality
-        ) { settings.quality = it }
-
-        b.groupParallel.bind(
-            mapOf(R.id.rbParallel1 to 1, R.id.rbParallel2 to 2, R.id.rbParallel3 to 3), settings.parallelDownloads
-        ) {
-            settings.parallelDownloads = it
-            app.downloads.refresh()
-        }
 
         b.swWifiOnly.isChecked = settings.playlistsOnlyOnWifi
         b.swWifiOnly.setOnCheckedChangeListener { _, on ->
             settings.playlistsOnlyOnWifi = on
             app.downloads.refresh()
         }
-        b.swYouTubeMusic.isVisible = NativeFeatures.YOUTUBE_MUSIC_SEARCH
-        b.swYouTubeMusic.isChecked = settings.youtubeMusicSearch
-        b.swYouTubeMusic.setOnCheckedChangeListener { _, on -> settings.youtubeMusicSearch = on }
-
         b.btnChooseFolder.setOnClickListener {
             try {
                 folderPicker.launch(settings.downloadFolder)
@@ -129,13 +88,6 @@ class SettingsActivity : AppCompatActivity() {
             ?: getString(R.string.folder_default)
         b.btnResetFolder.isVisible = folder != null
     }
-
-    /** Name and explanation in the same button: the screen reader says both at once. */
-    private fun option(name: Int, description: Int): CharSequence = SpannableStringBuilder(getString(name))
-        .append('\n')
-        .inSpans(
-            RelativeSizeSpan(0.85f), ForegroundColorSpan(ContextCompat.getColor(this, R.color.text_secondary))
-        ) { append(getString(description)) }
 
     private fun <T> RadioGroup.bind(options: Map<Int, T>, current: T, onPick: (T) -> Unit) {
         check(options.entries.first { it.value == current }.key)

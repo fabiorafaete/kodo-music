@@ -24,7 +24,7 @@ class DownloadEngine(
     private val fetcher: Fetcher,
     private val store: DownloadStore,
     private val network: StateFlow<NetState>,
-    private val parallel: () -> Int,
+    private val parallel: () -> Int = { PARALLEL_DOWNLOADS },
     private val wifiOnly: () -> Boolean,
     private val retryDelayMs: (attempt: Int, retryAfterSec: Int) -> Long = DownloadRetry::delayMs,
     private val now: () -> Long = System::currentTimeMillis,
@@ -60,7 +60,7 @@ class DownloadEngine(
     fun enqueue(tracks: List<TrackItem>, fromPlaylist: Boolean = false): Int {
         val added = synchronized(lock) {
             if (list.none { it.isActive }) list = list.filter { it.state != DownloadState.DONE }
-            val wanted = tracks.filter { it.isPlayable }.map { DownloadTask(it, fromPlaylist) }.distinctBy { it.id }
+            val wanted = tracks.filter { it.canDownload }.map { DownloadTask(it, fromPlaylist) }.distinctBy { it.id }
             val busy = list.filter { it.isActive }.mapTo(HashSet()) { it.id }
             val fresh = wanted.filter { it.id !in busy }
             val ids = fresh.mapTo(HashSet()) { it.id }
@@ -251,5 +251,8 @@ class DownloadEngine(
 
     private companion object {
         const val PUBLISH_EVERY_MS = 400L
+
+        /** More at once makes YouTube refuse, and does not finish a playlist sooner. */
+        const val PARALLEL_DOWNLOADS = 2
     }
 }

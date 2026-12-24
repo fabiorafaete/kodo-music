@@ -11,6 +11,7 @@ import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
+import android.view.accessibility.AccessibilityManager
 import android.view.inputmethod.EditorInfo
 import android.widget.LinearLayout
 import android.widget.Toast
@@ -33,8 +34,6 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.youtubelite.app.R
 import com.youtubelite.app.YoutubeLiteApp
 import com.youtubelite.app.databinding.ActivityMainBinding
-import com.youtubelite.app.player.VolumeSkipController
-import com.youtubelite.app.settings.GestureMode
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -45,14 +44,16 @@ class MainActivity : AppCompatActivity() {
     private lateinit var twoFingerHelper: TwoFingerGestureHelper
 
     private lateinit var searchPanel: SearchPanel
-    private lateinit var volumeKeys: VolumeSkipController
     internal lateinit var playerPanel: PlayerPanel
     private lateinit var downloadPanel: DownloadPanel
     private lateinit var listPanel: ListPanel
     private val short by lazy { resources.configuration.screenHeightDp < SHORT_HEIGHT_DP }
     private val compact by lazy { resources.configuration.screenHeightDp < COMPACT_HEIGHT_DP }
-    private var gestureMode = GestureMode.SYSTEM
     private var touchInPad = false
+
+    /** The screen reader may be turned on or off with the app open. */
+    private val accessibility by lazy { getSystemService(AccessibilityManager::class.java) }
+    private val screenReaderListener = AccessibilityManager.TouchExplorationStateChangeListener(::showGesturePad)
 
     private val closeSearchOnBack = object : OnBackPressedCallback(false) {
         override fun handleOnBackPressed() = closeSearch()
@@ -98,8 +99,6 @@ class MainActivity : AppCompatActivity() {
             notifPermLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
 
-        volumeKeys = VolumeSkipController(this, onNext = { vm.playNext() }, onPrevious = { vm.playPrevious() })
-
         twoFingerHelper = TwoFingerGestureHelper(
             onTwoFingerDown = { vm.playNext() },
             onTwoFingerUp = { vm.playPrevious() }
@@ -142,27 +141,18 @@ class MainActivity : AppCompatActivity() {
 
     override fun onStart() {
         super.onStart()
-        gestureMode = YoutubeLiteApp.from(this).settings.gestureMode
-        binding.gesturePad.isVisible = gestureMode == GestureMode.PLAYER
-        vm.onSettingsChanged()
+        showGesturePad(accessibility.isTouchExplorationEnabled)
+        accessibility.addTouchExplorationStateChangeListener(screenReaderListener)
         YoutubeLiteApp.from(this).updater.checkQuietly()
     }
 
-    override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
-        val direction = volumeDirection(keyCode) ?: return super.onKeyDown(keyCode, event)
-        if (event.repeatCount == 0) volumeKeys.onTap(direction) else volumeKeys.step(direction)
-        return true
+    override fun onStop() {
+        accessibility.removeTouchExplorationStateChangeListener(screenReaderListener)
+        super.onStop()
     }
 
-    override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean =
-        volumeDirection(keyCode) != null || super.onKeyUp(keyCode, event)
-
-    /** Null when the key must follow the normal Android path. */
-    private fun volumeDirection(keyCode: Int): Int? = when {
-        gestureMode != GestureMode.VOLUME || vm.state.value.nowPlaying.track == null -> null
-        keyCode == KeyEvent.KEYCODE_VOLUME_UP -> 1
-        keyCode == KeyEvent.KEYCODE_VOLUME_DOWN -> -1
-        else -> null
+    private fun showGesturePad(screenReader: Boolean) {
+        binding.gesturePad.isVisible = GestureSupport.needsPad(Build.MANUFACTURER.orEmpty(), screenReader)
     }
 
     private fun isInPad(ev: MotionEvent): Boolean {
@@ -253,7 +243,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun submitSearch() {
         val query = binding.etSearch.text.toString()
-        if (query.isBlank() && vm.state.value.tab != AppTab.PLAYLISTS) {
+        if (query.isBlank() && vm.state.value.tab !in setOf(AppTab.PLAYLISTS, AppTab.LIVE)) {
             vm.search(query) // only says that something must be typed
             binding.etSearch.requestFocus()
             return

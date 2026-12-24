@@ -9,6 +9,7 @@ object TrackJson {
     fun encode(t: TrackItem): JSONObject = JSONObject()
         .put("id", t.id).put("title", t.title).put("url", t.url)
         .put("channel", t.channel).put("duration", t.duration).put("thumb", t.thumbnail)
+        .apply { if (t.live) put("live", true) }
 
     fun decode(j: JSONObject) = TrackItem(
         id = j.optString("id"),
@@ -16,7 +17,9 @@ object TrackJson {
         url = j.optString("url"),
         duration = j.optString("duration"),
         channel = j.optString("channel"),
-        thumbnail = j.optString("thumb")
+        thumbnail = j.optString("thumb"),
+        // Older versions saved broadcasts as songs.
+        live = j.optBoolean("live") || LiveCatalog.hasAudience(j.optString("channel"))
     )
 }
 

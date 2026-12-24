@@ -22,6 +22,18 @@ data class QueueSnapshot(
         })
         .toString()
 
+    /** A broadcast does not continue from where it stopped. Null when nothing else is left. */
+    fun withoutLive(): QueueSnapshot? {
+        if (tracks.none { it.live }) return this
+        val songs = tracks.filterNot { it.live }
+        if (songs.isEmpty()) return null
+        return copy(
+            tracks = songs,
+            index = tracks.take(index).count { !it.live }.coerceAtMost(songs.lastIndex),
+            positionMs = if (tracks[index].live) 0L else positionMs
+        )
+    }
+
     companion object {
         fun fromJson(raw: String): QueueSnapshot? = runCatching {
             val j = JSONObject(raw)

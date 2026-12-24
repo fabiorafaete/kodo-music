@@ -1,8 +1,10 @@
 package com.youtubelite.app
 
 import com.youtubelite.app.data.ListSource
+import com.youtubelite.app.data.NativeError
 import com.youtubelite.app.data.QueueSnapshot
 import com.youtubelite.app.data.TrackItem
+import com.youtubelite.app.player.LiveRules
 import com.youtubelite.app.player.RetryRules
 import com.youtubelite.app.ui.Pager
 import com.youtubelite.app.text.SpokenTime
@@ -32,6 +34,19 @@ class PlaybackRulesTest {
     }
 
     @Test
+    fun broadcastsSavedByOlderVersionsLeaveTheQueue() {
+        val old = track(2).copy(channel = "Ana • 45 assistindo")
+        fun reopened(index: Int, vararg tracks: TrackItem) =
+            QueueSnapshot.fromJson(QueueSnapshot(tracks.toList(), index, 9_000).toJson())!!.withoutLive()
+        val onSong = reopened(2, track(1), old, track(3))!!
+        assertEquals(listOf("T1", "T3") to 1, onSong.tracks.map { it.title } to onSong.index)
+        assertEquals(9_000, onSong.positionMs)
+        val onLive = reopened(1, track(1), old)!!
+        assertEquals("the moment was of the broadcast", 0 to 0L, onLive.index to onLive.positionMs)
+        assertNull(reopened(0, old))
+    }
+
+    @Test
     fun pagesGoForwardAndBack() {
         val p1 = Pager(source).loaded("B")
         assertNull(p1.previous())
@@ -58,6 +73,18 @@ class PlaybackRulesTest {
         assertEquals("https://y/abc?ytl_alt=9", RetryRules.retryUrl("https://y/abc", 40))
         assertTrue(RetryRules.isRefusal(403) && !RetryRules.isRefusal(500))
         assertTrue(RetryRules.isHls("https://m/api/manifest/hls_variant/x") && !RetryRules.isHls("https://a/v?x=.m3u8"))
+    }
+
+    @Test
+    fun liveReturnsToThePresent() {
+        assertEquals(LiveRules.Return.JUMP, LiveRules.afterPause(5_000))
+        assertEquals(LiveRules.Return.REOPEN, LiveRules.afterPause(60_000))
+        assertTrue(LiveRules.isLate(1_000, 60_000) && !LiveRules.isLate(50_000, 60_000))
+        assertEquals(1_000L, LiveRules.reopenDelayMs(1))
+        assertTrue(LiveRules.hasEnded(NativeError.NO_MEDIA))
+        assertFalse("refused for a moment", LiveRules.hasEnded(NativeError.LOGIN_REQUIRED) || LiveRules.hasEnded(NativeError.LIVE))
+        assertTrue(LiveRules.reopenDelayMs(3)!! > LiveRules.reopenDelayMs(2)!!)
+        assertNull(LiveRules.reopenDelayMs(6))
     }
 
     @Test

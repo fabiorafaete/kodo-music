@@ -6,7 +6,6 @@ import androidx.recyclerview.widget.RecyclerView
 import com.youtubelite.app.data.TrackItem
 import com.youtubelite.app.download.DownloadProgress
 import com.youtubelite.app.library.DownloadLibrary
-import com.youtubelite.app.settings.GestureMode
 import com.youtubelite.app.ui.AppTab
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -14,6 +13,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowBuild
 
 /** How the screens look: sizes, touch targets and labels. The pictures go to `app/build/screens`. */
 @RunWith(RobolectricTestRunner::class)
@@ -21,7 +21,7 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk = [35], qualifiers = "w393dp-h873dp-xxhdpi")
 class ScreenLayoutTest : ScreenTestBase() {
     private fun checkMain(name: String, minListDp: Int) {
-        YoutubeLiteApp.instance.settings.gestureMode = GestureMode.PLAYER
+        ShadowBuild.setManufacturer("realme")
         val a = open(::playing)
         shot(a, name)
         checkTargets(a.findViewById(R.id.rootContainer))
@@ -78,13 +78,16 @@ class ScreenLayoutTest : ScreenTestBase() {
         shot(a, "downloaded-songs")
     }
 
-    /** Baixadas is the last tab: it was once hidden beyond the edge, waiting for a scroll. */
+    /** The last tab was once hidden beyond the edge, waiting for a scroll. */
     @Test @Config(qualifiers = "w360dp-h760dp-xxhdpi")
     fun everyTabIsOnTheScreen() {
         val a = open { it }
-        val tabs = listOf(R.id.btnTabHome, R.id.btnTabMusic, R.id.btnTabLiked, R.id.btnTabPlaylists, R.id.btnTabDownloaded)
+        val tabs = listOf(R.id.btnTabHome, R.id.btnTabMusic, R.id.btnTabLiked, R.id.btnTabPlaylists, R.id.btnTabDownloaded,
+            R.id.btnTabLive)
             .map { a.findViewById<View>(it) }
         val row = a.findViewById<View>(R.id.rowTabs)
+        shot(a, "tabs")
+        checkTargets(row)
         tabs.forEach { assertTrue(it.isShown && it.width > 0 && it.left >= 0 && it.right <= row.width) }
         assertEquals("one row on an ordinary phone", 1, tabs.map { it.top }.distinct().size)
     }

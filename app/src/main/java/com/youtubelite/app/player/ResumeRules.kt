@@ -17,7 +17,7 @@ object ResumeRules {
         if (durationMs > 0 && positionMs >= durationMs - END_MS) 0L else positionMs.coerceAtLeast(0L)
 
     /** Restoring the queue and changing the address of the same song are not arrivals: those keep the position. */
-    fun mustRestart(transitionReason: Int, positionMs: Long): Boolean =
+    fun mustRestart(transitionReason: Int, positionMs: Long, live: Boolean = false): Boolean = !live &&
         (transitionReason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO ||
             transitionReason == Player.MEDIA_ITEM_TRANSITION_REASON_SEEK) && positionMs > START_MS
 }

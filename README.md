@@ -16,7 +16,7 @@ Everything is in `app/src/main/java/com/youtubelite/app`:
 | `data` | Search, lists, account session and error codes. `NativeGateway` gives every native call a time limit. |
 | `library` | What is on the phone: downloaded playlists and the file of each song. |
 | `download` | Queue, resume by `Range`, retries, foreground service and destination folder. |
-| `player` | Playback service, queue, stream addresses, volume keys and the sound for speakers and TVs. |
+| `player` | Playback service, queue, stream addresses and the sound for speakers and TVs. |
 | `session` | Silent renewal of the account session. |
 | `settings` | Preferences and what the installed native library supports. |
 | `update` | Self-update from GitHub Releases. |

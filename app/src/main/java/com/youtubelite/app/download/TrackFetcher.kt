@@ -78,10 +78,11 @@ class TrackFetcher(
     private fun resolve(task: DownloadTask): ExtractResult {
         val url = task.track.url
         val first = extracted(if (task.needsOtherSource) RetryRules.retryUrl(url, task.attempts) else url)
-        if (first.urlAudio.isNotBlank()) return first
-        // Only a video with audio came: before downloading all of it, look for the audio alone.
+        if (hasGoodAudio(first)) return first
+        // Only a video, or the audio for slow connections, came: before downloading it, look for a better one.
         val other = runCatching { extracted(RetryRules.retryUrl(url, task.attempts + 1)) }.getOrNull()
-        val best = other?.takeIf { it.urlAudio.isNotBlank() } ?: first
+        val found = listOfNotNull(first, other)
+        val best = found.find(::hasGoodAudio) ?: found.find { it.urlAudio.isNotBlank() } ?: first
         val address = best.urlAudio.ifBlank { best.urlVideo }
         if (address.isBlank()) throw DownloadException(Kind.PERMANENT, InterfaceText.SONG_UNAVAILABLE)
         if (RetryRules.isHls(address)) {
@@ -107,6 +108,13 @@ class TrackFetcher(
             NativeError.SSL_TLS, NativeError.HTTP_FORBIDDEN, NativeError.CAPTCHA,
             NativeError.PARSE_FAILED, NativeError.INTERNAL
         )
+
+        /** Formats of YouTube with 70 kbps or less. The usual one, 140, is AAC of 128 kbps. */
+        private val LOW_RATE = setOf("139", "249", "250", "599", "600")
+        private val ITAG = Regex("""[?&]itag=(\d+)""")
+
+        private fun hasGoodAudio(source: ExtractResult): Boolean =
+            source.urlAudio.isNotBlank() && ITAG.find(source.urlAudio)?.groupValues?.get(1) !in LOW_RATE
 
         /** The address changes on every request; format, size and version identify the file. */
         fun fingerprint(address: String): String {

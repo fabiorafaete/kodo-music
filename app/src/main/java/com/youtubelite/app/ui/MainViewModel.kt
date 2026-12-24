@@ -10,6 +10,7 @@ import com.youtubelite.app.data.TrackItem
 import com.youtubelite.app.download.DownloadTask
 import com.youtubelite.app.library.DownloadLibrary
 import com.youtubelite.app.text.InterfaceText
+import com.youtubelite.app.settings.NativeFeatures
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,7 +27,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val session = app.session
     private val downloads = app.downloads
 
-    private val _state = MutableStateFlow(MainUiState(autoNext = app.queueStore.autoNext, showYouTubeMusic = app.settings.youtubeMusicSearch))
+    private val _state = MutableStateFlow(
+        MainUiState(autoNext = app.queueStore.autoNext, showYouTubeMusic = NativeFeatures.YOUTUBE_MUSIC_SEARCH)
+    )
     val state: StateFlow<MainUiState> = _state.asStateFlow()
 
     private val account = AccountActions(repo, viewModelScope, _state)
@@ -103,14 +106,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     // --- Lists ---
 
+    /** The tab that is already open loads again; the others show what was loaded in the last minutes. */
     fun selectTab(tab: AppTab) {
+        val current = _state.value
+        if (tab == current.tab && current.collection == null) repo.forgetRecent()
         _state.update { it.copy(tab = tab).withoutSelection() }
         loadTab(tab)
     }
 
     fun search(rawQuery: String) {
         val query = rawQuery.trim()
-        val tab = if (_state.value.tab == AppTab.PLAYLISTS) AppTab.PLAYLISTS else AppTab.MUSIC
+        val tab = _state.value.tab.takeIf { it == AppTab.PLAYLISTS || it == AppTab.LIVE } ?: AppTab.MUSIC
         if (query.isEmpty() && tab == AppTab.MUSIC) {
             _state.update { it.copy(statusText = InterfaceText.TYPE_A_SONG) }
             return
@@ -124,13 +130,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         if (_state.value.filter == filter) return
         _state.update { it.copy(filter = filter).withoutSelection() }
         if (_state.value.showFilters) loadTab(AppTab.MUSIC)
-    }
-
-    /** When coming back from the settings. */
-    fun onSettingsChanged() {
-        val show = app.settings.youtubeMusicSearch
-        _state.update { it.copy(showYouTubeMusic = show) }
-        if (!show && _state.value.filter == SearchFilter.YOUTUBE_MUSIC) setFilter(SearchFilter.ALL)
     }
 
     fun nextPage() {
@@ -158,6 +157,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     showEmpty(InterfaceText.CONNECT_FOR_PLAYLISTS)
                 }
             AppTab.DOWNLOADED -> load(Pager(ListSource(ListSource.Kind.DOWNLOADED)), ::showDownloadedStatus)
+            AppTab.LIVE -> load(Pager(ListSource(ListSource.Kind.LIVE, query)), ::showLiveStatus)
         }
     }
 
@@ -205,6 +205,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun showPageStatus(page: SearchPage) =
         say(if (page.items.isEmpty()) InterfaceText.NOTHING_FOUND else InterfaceText.items(page.items.size))
+
+    private fun showLiveStatus(page: SearchPage) =
+        say(if (page.items.isEmpty()) InterfaceText.NOTHING_LIVE else InterfaceText.liveNow(page.items.size))
 
     private fun showDownloadedStatus(page: SearchPage) = say(
         if (page.items.isEmpty()) InterfaceText.NOTHING_DOWNLOADED
@@ -270,7 +273,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             return
         }
         if (!item.isPlayable) return
-        val tracks = list.filter { it.isPlayable }
+        val tracks = list.filter { it.isPlayable && it.live == item.live }
         player.play(tracks, tracks.indexOf(item), pager.source, pager.nextCursor)
     }
 
@@ -358,7 +361,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private companion object {
         val SEARCHES = setOf(
-            ListSource.Kind.SEARCH, ListSource.Kind.SEARCH_ALL, ListSource.Kind.MUSIC_SEARCH
+            ListSource.Kind.SEARCH, ListSource.Kind.SEARCH_ALL, ListSource.Kind.MUSIC_SEARCH, ListSource.Kind.LIVE
         )
     }
 }

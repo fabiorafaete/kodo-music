@@ -6,7 +6,7 @@ import com.youtubelite.app.data.TrackItem
 import com.youtubelite.app.download.DownloadProgress
 import com.youtubelite.app.text.InterfaceText
 
-enum class AppTab { HOME, MUSIC, LIKED, PLAYLISTS, DOWNLOADED }
+enum class AppTab { HOME, MUSIC, LIKED, PLAYLISTS, DOWNLOADED, LIVE }
 
 enum class SearchFilter(val kind: ListSource.Kind) {
     ALL(ListSource.Kind.SEARCH_ALL),
@@ -48,14 +48,14 @@ data class MainUiState(
     fun toggleSelectionMode() = copy(selectionMode = !selectionMode, selected = emptyMap())
 
     fun selecting(item: TrackItem) =
-        if (item.isPlayable) copy(selectionMode = true, selected = selected + (item.url to item)) else this
+        if (item.canDownload) copy(selectionMode = true, selected = selected + (item.url to item)) else this
 
     fun toggling(item: TrackItem) = when {
-        !item.isPlayable -> this
+        !item.canDownload -> this
         item.url in selected -> copy(selected = selected - item.url)
         else -> copy(selected = selected + (item.url to item))
     }
 
     /** Selects the ones on this page, adding to those selected on others. */
-    fun selectingAll() = copy(selected = selected + items.filter { it.isPlayable }.associateBy { it.url })
+    fun selectingAll() = copy(selected = selected + items.filter { it.canDownload }.associateBy { it.url })
 }
