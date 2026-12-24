@@ -42,4 +42,12 @@ The screen tests leave pictures in `app/build/screens`.
 
 - [AGENTS.md](AGENTS.md): rules for every change.
 - [CONTRIBUTING.md](CONTRIBUTING.md): how to take part.
+- [CHANGELOG.md](CHANGELOG.md): what changed in each version.
+- [SECURITY.md](SECURITY.md): how to report a security problem.
 - [docs/updates.md](docs/updates.md): versions, signing key, GitHub secrets and self-update.
+
+## License
+
+[GNU Affero General Public License 3.0](LICENSE), the license of the videourl library that is part of the app.
+
+This is an independent project, not affiliated with YouTube or Google. Download only what you have the right to.
