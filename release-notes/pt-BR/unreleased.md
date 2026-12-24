@@ -15,4 +15,5 @@
 - Depois de apagar o texto da busca, as guias Playlists e Músicas continuavam mostrando a última busca. Agora mostram o que é da sua conta.
 - Às vezes a música demorava mais de 10 segundos para começar, porque o servidor não respondia. Agora o app desiste mais cedo e tenta de novo na hora.
 - Quando o servidor de áudio não respondia, a música podia ficar muda por minutos ou ser pulada. Agora o app continua a mesma música por outro servidor.
+- Com a internet fraca, a música podia cortar várias vezes seguidas. Agora o app guarda pelo menos um minuto de música e, se ela parar, espera ter mais som pronto antes de continuar.
 - Pedir a música anterior por uma caixa Bluetooth, como o Echo da Alexa, voltava duas músicas. Agora volta uma.

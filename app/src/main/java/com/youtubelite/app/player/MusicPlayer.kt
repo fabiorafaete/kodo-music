@@ -19,6 +19,20 @@ import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 
 private const val PRELOAD_US = 10_000_000L
 
+/**
+ * How much sound is kept ready. A song starts with little and then keeps up to 90 s (about 1.5 MB), enough for a tunnel or
+ * an elevator.
+ */
+object SoundReserve {
+    /** Below this it downloads again: a silent server and the attempts after it must fit without being heard. */
+    const val MIN_MS = 60_000
+    const val MAX_MS = 90_000
+    const val TO_START_MS = 700
+
+    /** After running out, one longer wait instead of many cuts in a row. */
+    const val TO_GO_ON_MS = 4_000
+}
+
 /** The player, set up for music: only audio, long buffers, the next song ready and pauses for calls. */
 @OptIn(UnstableApi::class)
 fun createMusicPlayer(context: Context, resolver: StreamResolver, autoNext: Boolean): ExoPlayer {
@@ -27,9 +41,10 @@ fun createMusicPlayer(context: Context, resolver: StreamResolver, autoNext: Bool
         .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
         .build()
 
-    // Starts with little and then keeps up to 90 s (about 1.5 MB), enough for a tunnel or an elevator.
     val loadControl = DefaultLoadControl.Builder()
-        .setBufferDurationsMs(30_000, 90_000, 700, 1_500)
+        .setBufferDurationsMs(
+            SoundReserve.MIN_MS, SoundReserve.MAX_MS, SoundReserve.TO_START_MS, SoundReserve.TO_GO_ON_MS
+        )
         .setPrioritizeTimeOverSizeThresholds(true)
         .build()
 

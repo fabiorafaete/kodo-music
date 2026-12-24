@@ -30,6 +30,8 @@ The notes that the app shows, in Portuguese, are in [release-notes/pt-BR](releas
   gives up on it after 2.5 seconds for each address and asks again at once, with the usual patience for slow networks.
 - When an audio server stopped answering, a song could stay silent for minutes, or be skipped. The player now goes on from
   the second server that the address itself names, and the library no longer takes silence for a refusal.
+- On a weak network a song could cut many times in a row. The player now keeps at least a minute ready, and after running
+  out it waits for 4 seconds of sound instead of 1.5.
 - "Previous" went back two songs on Bluetooth speakers that send the button twice, such as the Echo.
 
 ## [1.2.0] - 2026-12-24
