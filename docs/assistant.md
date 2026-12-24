@@ -84,10 +84,11 @@ The numbers are the sure calls, and with the ones that the recognizer still has 
 | music as loud as the voice | 32 % (43) | 35 % (44) | 15 % (26) | 25 % (36) |
 
 There was about one false sure call per hour (0.96; 0.98 in the half of the sounds that did not choose the threshold), the same
-as before; with music on, 0.4 instead of 0.7. About 4 doubts per hour are read by the recognizer. "Kodo" alone is short: "Ei
+as before; with music on, 0.4 instead of 0.7, but with only speech around, 10 in 4.4 hours instead of 7. About 4 doubts per hour are read by the recognizer. "Kodo" alone is short: "Ei
 Kodo" was heard more often in an earlier model. The threshold comes from `FALSE_CALLS_AN_HOUR` in `train.py`. Real voices were
-not measured. On a Realme with Android 15,
-the feature extractor took 14 % of one small core with continuous sound, and it rests in silence.
+not measured.
+
+On a Realme with Android 15, the feature extractor took 14 % of one small core with continuous sound, and it rests in silence.
 
 ## Limits
 
