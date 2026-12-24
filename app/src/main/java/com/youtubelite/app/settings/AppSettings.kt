@@ -4,33 +4,16 @@ import android.content.SharedPreferences
 import android.net.Uri
 import com.youtubelite.app.update.UpdateChannel
 
-enum class AudioQuality { BALANCED, ECONOMY, MAXIMUM }
-
 /** What the installed native library can do. Change it here when the library gains the feature. */
 object NativeFeatures {
-    /** The library returns a single audio (AAC, ~128 kbps); it cannot choose another one yet. */
-    const val QUALITY_SELECTION = false
-
     /** Feeds `music_search` and `music_browse`. */
     const val YOUTUBE_MUSIC_SEARCH = true
 }
 
 class AppSettings(private val prefs: SharedPreferences) {
-    var quality: AudioQuality
-        get() = if (NativeFeatures.QUALITY_SELECTION) enum("quality", AudioQuality.BALANCED) else AudioQuality.BALANCED
-        set(value) = prefs.edit().putString("quality", value.name).apply()
-
-    var parallelDownloads: Int
-        get() = prefs.getInt("parallel", 2).coerceIn(1, 3)
-        set(value) = prefs.edit().putInt("parallel", value.coerceIn(1, 3)).apply()
-
     var playlistsOnlyOnWifi: Boolean
         get() = prefs.getBoolean("wifi_only", false)
         set(value) = prefs.edit().putBoolean("wifi_only", value).apply()
-
-    var youtubeMusicSearch: Boolean
-        get() = NativeFeatures.YOUTUBE_MUSIC_SEARCH && prefs.getBoolean("yt_music", true)
-        set(value) = prefs.edit().putBoolean("yt_music", value).apply()
 
     /** Adjusts the sound for Bluetooth speakers and TVs. Off = always as recorded. */
     var speakerSound: Boolean

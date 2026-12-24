@@ -121,20 +121,12 @@
     <!-- Settings -->
     <string name="settings">Configurações</string>
     <string name="settings_downloads">Downloads</string>
-    <string name="settings_quality">Qualidade do áudio</string>
-    <string name="quality_balanced">Equilibrada, cerca de 128 kbps estéreo</string>
-    <string name="quality_economy">Economia, de 64 a 96 kbps</string>
-    <string name="quality_maximum">Máxima disponível</string>
-    <string name="quality_unavailable">Economia e Máxima dependem de uma atualização da biblioteca do app.</string>
-    <string name="settings_parallel">Downloads ao mesmo tempo</string>
     <string name="wifi_only">Baixar playlists só no Wi-Fi</string>
     <string name="settings_folder">Pasta dos downloads</string>
     <string name="folder_default">Music/Kodo Music</string>
     <string name="folder_choose">Escolher outra pasta</string>
     <string name="folder_reset">Usar a pasta padrão</string>
     <string name="folder_unavailable">Este celular não tem um seletor de pastas</string>
-    <string name="settings_search">Busca</string>
-    <string name="show_youtube_music">Mostrar o filtro YouTube Music</string>
     <string name="settings_sound">Som</string>
     <string name="speaker_sound">Ajustar o som para caixas e TV</string>
     <string name="speaker_sound_help">Em caixa Bluetooth, TV ou cabo, reforça um pouco os graves e os agudos e evita distorção no volume alto. No alto-falante do celular nada muda.</string>

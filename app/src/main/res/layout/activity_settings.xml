@@ -61,63 +61,6 @@
 
             <TextView
                 style="@style/SettingsHeading"
-                android:text="@string/settings_quality" />
-
-            <RadioGroup
-                android:id="@+id/groupQuality"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:contentDescription="@string/settings_quality">
-
-                <RadioButton
-                    android:id="@+id/rbQualityBalanced"
-                    style="@style/SettingsOption"
-                    android:text="@string/quality_balanced" />
-
-                <RadioButton
-                    android:id="@+id/rbQualityEconomy"
-                    style="@style/SettingsOption"
-                    android:text="@string/quality_economy" />
-
-                <RadioButton
-                    android:id="@+id/rbQualityMaximum"
-                    style="@style/SettingsOption"
-                    android:text="@string/quality_maximum" />
-            </RadioGroup>
-
-            <TextView
-                android:id="@+id/tvQualityHelp"
-                style="@style/SettingsHelp"
-                android:text="@string/quality_unavailable" />
-
-            <TextView
-                style="@style/SettingsHeading"
-                android:text="@string/settings_parallel" />
-
-            <RadioGroup
-                android:id="@+id/groupParallel"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:contentDescription="@string/settings_parallel">
-
-                <RadioButton
-                    android:id="@+id/rbParallel1"
-                    style="@style/SettingsOption"
-                    android:text="1" />
-
-                <RadioButton
-                    android:id="@+id/rbParallel2"
-                    style="@style/SettingsOption"
-                    android:text="2" />
-
-                <RadioButton
-                    android:id="@+id/rbParallel3"
-                    style="@style/SettingsOption"
-                    android:text="3" />
-            </RadioGroup>
-
-            <TextView
-                style="@style/SettingsHeading"
                 android:text="@string/settings_downloads" />
 
             <com.google.android.material.materialswitch.MaterialSwitch
@@ -149,15 +92,6 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
                 android:text="@string/folder_reset" />
-
-            <TextView
-                style="@style/SettingsHeading"
-                android:text="@string/settings_search" />
-
-            <com.google.android.material.materialswitch.MaterialSwitch
-                android:id="@+id/swYouTubeMusic"
-                style="@style/SettingsOption"
-                android:text="@string/show_youtube_music" />
 
             <TextView
                 style="@style/SettingsHeading"

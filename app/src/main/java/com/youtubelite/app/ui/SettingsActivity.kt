@@ -15,8 +15,6 @@ import com.youtubelite.app.BuildConfig
 import com.youtubelite.app.R
 import com.youtubelite.app.YoutubeLiteApp
 import com.youtubelite.app.databinding.ActivitySettingsBinding
-import com.youtubelite.app.settings.AudioQuality
-import com.youtubelite.app.settings.NativeFeatures
 import com.youtubelite.app.update.UpdateChannel
 
 /** Every choice takes effect at once; there is no save button. */
@@ -40,33 +38,11 @@ class SettingsActivity : AppCompatActivity() {
         b.swSpeakerSound.isChecked = settings.speakerSound
         b.swSpeakerSound.setOnCheckedChangeListener { _, on -> settings.speakerSound = on }
 
-        b.rbQualityEconomy.isEnabled = NativeFeatures.QUALITY_SELECTION
-        b.rbQualityMaximum.isEnabled = NativeFeatures.QUALITY_SELECTION
-        b.tvQualityHelp.isVisible = !NativeFeatures.QUALITY_SELECTION
-        b.groupQuality.bind(
-            mapOf(
-                R.id.rbQualityBalanced to AudioQuality.BALANCED,
-                R.id.rbQualityEconomy to AudioQuality.ECONOMY,
-                R.id.rbQualityMaximum to AudioQuality.MAXIMUM
-            ), settings.quality
-        ) { settings.quality = it }
-
-        b.groupParallel.bind(
-            mapOf(R.id.rbParallel1 to 1, R.id.rbParallel2 to 2, R.id.rbParallel3 to 3), settings.parallelDownloads
-        ) {
-            settings.parallelDownloads = it
-            app.downloads.refresh()
-        }
-
         b.swWifiOnly.isChecked = settings.playlistsOnlyOnWifi
         b.swWifiOnly.setOnCheckedChangeListener { _, on ->
             settings.playlistsOnlyOnWifi = on
             app.downloads.refresh()
         }
-        b.swYouTubeMusic.isVisible = NativeFeatures.YOUTUBE_MUSIC_SEARCH
-        b.swYouTubeMusic.isChecked = settings.youtubeMusicSearch
-        b.swYouTubeMusic.setOnCheckedChangeListener { _, on -> settings.youtubeMusicSearch = on }
-
         b.btnChooseFolder.setOnClickListener {
             try {
                 folderPicker.launch(settings.downloadFolder)

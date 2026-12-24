@@ -10,6 +10,7 @@ import com.youtubelite.app.data.TrackItem
 import com.youtubelite.app.download.DownloadTask
 import com.youtubelite.app.library.DownloadLibrary
 import com.youtubelite.app.text.InterfaceText
+import com.youtubelite.app.settings.NativeFeatures
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,7 +27,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val session = app.session
     private val downloads = app.downloads
 
-    private val _state = MutableStateFlow(MainUiState(autoNext = app.queueStore.autoNext, showYouTubeMusic = app.settings.youtubeMusicSearch))
+    private val _state = MutableStateFlow(
+        MainUiState(autoNext = app.queueStore.autoNext, showYouTubeMusic = NativeFeatures.YOUTUBE_MUSIC_SEARCH)
+    )
     val state: StateFlow<MainUiState> = _state.asStateFlow()
 
     private val account = AccountActions(repo, viewModelScope, _state)
@@ -124,13 +127,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         if (_state.value.filter == filter) return
         _state.update { it.copy(filter = filter).withoutSelection() }
         if (_state.value.showFilters) loadTab(AppTab.MUSIC)
-    }
-
-    /** When coming back from the settings. */
-    fun onSettingsChanged() {
-        val show = app.settings.youtubeMusicSearch
-        _state.update { it.copy(showYouTubeMusic = show) }
-        if (!show && _state.value.filter == SearchFilter.YOUTUBE_MUSIC) setFilter(SearchFilter.ALL)
     }
 
     fun nextPage() {

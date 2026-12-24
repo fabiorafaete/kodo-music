@@ -23,6 +23,8 @@ The notes that the app shows, in Portuguese, are in [release-notes/pt-BR](releas
 
 ### Removed
 
+- Settings the app now decides by itself: audio quality, which had a single choice, downloads at the same time, always
+  two, and hiding the YouTube Music filter.
 - The choice of gestures in the settings, and with it the mode that changed tracks with the volume keys.
 
 ### Fixed

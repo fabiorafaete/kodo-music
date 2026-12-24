@@ -164,10 +164,8 @@ class ScreenTest : ScreenTestBase() {
         idle()
         shot(a, "settings")
         val s = YoutubeLiteApp.instance.settings
-        a.findViewById<View>(R.id.rbParallel3).performClick()
         a.findViewById<View>(R.id.swWifiOnly).performClick()
-        assertEquals(listOf(3, true), listOf(s.parallelDownloads, s.playlistsOnlyOnWifi))
-        assertTrue(!a.findViewById<View>(R.id.rbQualityEconomy).isEnabled)
+        assertTrue(s.playlistsOnlyOnWifi)
         a.findViewById<View>(R.id.swSpeakerSound).performClick()
         a.findViewById<View>(R.id.rbChannelStable).performClick()
         assertEquals(false to UpdateChannel.STABLE, s.speakerSound to s.updateChannel)

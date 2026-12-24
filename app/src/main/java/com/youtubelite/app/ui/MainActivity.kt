@@ -143,7 +143,6 @@ class MainActivity : AppCompatActivity() {
         super.onStart()
         showGesturePad(accessibility.isTouchExplorationEnabled)
         accessibility.addTouchExplorationStateChangeListener(screenReaderListener)
-        vm.onSettingsChanged()
         YoutubeLiteApp.from(this).updater.checkQuietly()
     }
 

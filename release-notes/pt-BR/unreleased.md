@@ -13,6 +13,7 @@
 
 ### Removido
 
+- Opções que o app agora resolve sozinho: qualidade do áudio, que só tinha uma escolha, quantidade de downloads ao mesmo tempo, que são sempre dois, e esconder o filtro YouTube Music.
 - A escolha de gestos nas configurações, e com ela o modo que trocava de música com os botões de volume. Esses botões agora só mudam o volume.
 
 ### Corrigido

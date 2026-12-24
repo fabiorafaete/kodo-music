@@ -74,7 +74,6 @@ class YoutubeLiteApp : Application(), ImageLoaderFactory {
             ),
             store = DownloadStore(File(dir, "queue.json")),
             network = NetworkMonitor(this).state,
-            parallel = { settings.parallelDownloads },
             wifiOnly = { settings.playlistsOnlyOnWifi },
             onWork = { DownloadService.run(this) }
         )
