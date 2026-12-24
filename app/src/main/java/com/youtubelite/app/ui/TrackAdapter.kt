@@ -3,6 +3,7 @@ package com.youtubelite.app.ui
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ImageView
 import androidx.core.content.ContextCompat
 import androidx.core.view.AccessibilityDelegateCompat
 import androidx.core.view.ViewCompat
@@ -14,6 +15,7 @@ import coil.load
 import com.youtubelite.app.R
 import com.youtubelite.app.data.ItemKind
 import com.youtubelite.app.data.TrackItem
+import com.youtubelite.app.databinding.ItemPlaylistCardBinding
 import com.youtubelite.app.databinding.ItemTrackBinding
 import com.youtubelite.app.library.DownloadLibrary
 import com.youtubelite.app.text.InterfaceText
@@ -26,7 +28,7 @@ class TrackAdapter(
     private val onAddPlaylistClick: (TrackItem) -> Unit,
     private val onRemoveClick: (TrackItem) -> Unit,
     private val onRenameClick: (TrackItem) -> Unit
-) : ListAdapter<TrackItem, TrackAdapter.TrackVH>(DIFF) {
+) : ListAdapter<TrackItem, RecyclerView.ViewHolder>(DIFF) {
 
     /** The list on the screen is of songs already on the phone. Set it before the rows. */
     var onPhone: Boolean = false
@@ -58,13 +60,37 @@ class TrackAdapter(
             currentList.forEachIndexed { i, t -> if (t.url == old || t.url == value) notifyItemChanged(i, REFRESH) }
         }
 
-    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): TrackVH {
-        val binding = ItemTrackBinding.inflate(LayoutInflater.from(parent.context), parent, false)
-        return TrackVH(binding)
+    override fun getItemViewType(position: Int): Int =
+        if (getItem(position).isDownloadedList) PLAYLIST_CARD else ROW
+
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
+        val inflater = LayoutInflater.from(parent.context)
+        return if (viewType == PLAYLIST_CARD) CardVH(ItemPlaylistCardBinding.inflate(inflater, parent, false))
+        else TrackVH(ItemTrackBinding.inflate(inflater, parent, false))
     }
 
-    override fun onBindViewHolder(holder: TrackVH, position: Int) {
-        holder.bind(getItem(position))
+    override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
+        if (holder is CardVH) holder.bind(getItem(position)) else (holder as TrackVH).bind(getItem(position))
+    }
+
+    /** A downloaded playlist, side by side with the others. */
+    inner class CardVH(private val b: ItemPlaylistCardBinding) : RecyclerView.ViewHolder(b.root) {
+        fun bind(item: TrackItem) {
+            val ctx = b.root.context
+            b.tvTrackTitle.text = item.title
+            b.tvTrackMeta.text = item.channel
+            b.ivThumb.showCover(item.thumbnail)
+            b.llTrackBody.contentDescription =
+                listOf(item.title, ctx.getString(kindLabel(item)), item.channel).joinToString(", ")
+            b.llTrackBody.setOnClickListener { clicked(item) }
+            ViewCompat.replaceAccessibilityAction(
+                b.llTrackBody, AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_CLICK,
+                ctx.getString(R.string.action_open), null
+            )
+            b.btnRenameItem.visibility = if (DownloadLibrary.canRename(item)) View.VISIBLE else View.GONE
+            b.btnRenameItem.contentDescription = ctx.getString(R.string.rename_playlist) + ": ${item.title}"
+            b.btnRenameItem.setOnClickListener { onRenameClick(item) }
+        }
     }
 
     inner class TrackVH(private val b: ItemTrackBinding) : RecyclerView.ViewHolder(b.root) {
@@ -88,18 +114,8 @@ class TrackAdapter(
             b.tvTrackTitle.setTextColor(
                 ContextCompat.getColor(ctx, if (playing) R.color.accent_cyan else R.color.text_primary)
             )
-            if (b.ivThumb.tag != item.thumbnail) {
-                b.ivThumb.tag = item.thumbnail
-                b.ivThumb.load(item.thumbnail.ifBlank { null }) { crossfade(true) }
-            }
-            val kind = ctx.getString(
-                when (item.kind) {
-                    ItemKind.MUSIC -> R.string.kind_music
-                    ItemKind.PLAYLIST -> R.string.kind_playlist
-                    ItemKind.ALBUM -> R.string.kind_album
-                    ItemKind.ARTIST -> R.string.kind_artist
-                }
-            )
+            b.ivThumb.showCover(item.thumbnail)
+            val kind = ctx.getString(kindLabel(item))
             b.tvTrackKind.text = kind
             b.tvTrackKind.setCompoundDrawablesRelative(
                 ContextCompat.getDrawable(ctx, if (item.isPlaylist) R.drawable.ic_playlist else R.drawable.ic_music_note)
@@ -172,22 +188,34 @@ class TrackAdapter(
             b.btnRemoveItem.visibility = if (onPhone && item.isPlayable) View.VISIBLE else View.GONE
             b.btnRemoveItem.contentDescription = ctx.getString(R.string.remove_from_phone) + ": ${item.title}"
             b.btnRemoveItem.setOnClickListener { onRemoveClick(item) }
-
-            b.btnRenameItem.visibility = if (DownloadLibrary.canRename(item)) View.VISIBLE else View.GONE
-            b.btnRenameItem.contentDescription = ctx.getString(R.string.rename_playlist) + ": ${item.title}"
-            b.btnRenameItem.setOnClickListener { onRenameClick(item) }
         }
     }
 
-    private fun canDownload(item: TrackItem) = !selectionMode && !onPhone && !item.isDownloadedList &&
+    private fun kindLabel(item: TrackItem): Int = when (item.kind) {
+        ItemKind.MUSIC -> R.string.kind_music
+        ItemKind.PLAYLIST -> R.string.kind_playlist
+        ItemKind.ALBUM -> R.string.kind_album
+        ItemKind.ARTIST -> R.string.kind_artist
+    }
+
+    private fun ImageView.showCover(address: String) {
+        if (tag == address) return
+        tag = address
+        load(address.ifBlank { null }) { crossfade(true) }
+    }
+
+    private fun canDownload(item: TrackItem) = !selectionMode && !onPhone &&
         (item.isPlaylist || (item.isPlayable && !DownloadLibrary.isLocal(item.url)))
 
-    private fun TrackVH.clicked(item: TrackItem) {
+    private fun RecyclerView.ViewHolder.clicked(item: TrackItem) {
         val pos = bindingAdapterPosition
         if (pos != RecyclerView.NO_POSITION) onItemClick(pos, item)
     }
 
     companion object {
+        const val ROW = 0
+        const val PLAYLIST_CARD = 1
+
         /** Updates the row in place; otherwise it would be recreated and the screen reader would lose the focus. */
         private val REFRESH = Any()
 

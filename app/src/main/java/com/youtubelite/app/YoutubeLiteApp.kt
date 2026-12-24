@@ -3,6 +3,8 @@ package com.youtubelite.app
 import android.app.Application
 import android.content.Context
 import android.webkit.CookieManager
+import coil.ImageLoader
+import coil.ImageLoaderFactory
 import com.youtubelite.app.data.AccountReader
 import com.youtubelite.app.data.CookieStorage
 import com.youtubelite.app.data.ListSource
@@ -39,7 +41,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** Holds what must outlive the screens: session, downloads, library, history, queue and updates. */
-class YoutubeLiteApp : Application() {
+class YoutubeLiteApp : Application(), ImageLoaderFactory {
 
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
@@ -126,6 +128,9 @@ class YoutubeLiteApp : Application() {
             withContext(Dispatchers.Main) { onDone(result, queued) }
         }
     }
+
+    /** YouTube lets covers be kept for two hours only; kept longer, they also show up offline. */
+    override fun newImageLoader(): ImageLoader = ImageLoader.Builder(this).respectCacheHeaders(false).build()
 
     fun onConnected() = SessionRenewJob.schedule(this)
 

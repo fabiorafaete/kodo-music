@@ -101,6 +101,18 @@ class LibraryTest {
     }
 
     @Test
+    fun playlistWithoutCoverUsesTheOneOfASong() {
+        val library = open()
+        library.addToPlaylist(playlist("VLPL1", "Rock"), listOf(track(1), track(2)))
+        library.onDownloaded(track(1), "content://1")
+        assertEquals("", library.list().single().thumbnail)
+        library.onDownloaded(track(2).copy(thumbnail = "https://i/2.jpg"), "content://2")
+        assertEquals("https://i/2.jpg", library.list().single().thumbnail)
+        library.addToPlaylist(playlist("VLPL1", "Rock").copy(thumbnail = "https://i/own.jpg"), emptyList())
+        assertEquals("https://i/own.jpg", library.list().single().thumbnail)
+    }
+
+    @Test
     fun renamedPlaylistKeepsItsNameAndPlace() {
         val library = open()
         listOf("VLPL1" to "A", "VLPL2" to "B").forEachIndexed { i, (id, title) ->

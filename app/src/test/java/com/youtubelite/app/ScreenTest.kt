@@ -187,7 +187,6 @@ class ScreenTest : ScreenTestBase() {
         waitFor(1)
         assertEquals("Rock nacional, Playlist, 6 de 8 músicas", body(0).contentDescription.toString())
         assertEquals("1 playlist baixada", a.findViewById<TextView>(R.id.tvStatus).text.toString())
-        assertTrue(!rows.findViewHolderForAdapterPosition(0)!!.itemView.findViewById<View>(R.id.btnDownloadItem).isShown)
         shot(a, "downloaded")
         body(0).performClick()
         waitFor(6)
@@ -227,7 +226,6 @@ class ScreenTest : ScreenTestBase() {
         while (!body(0).contentDescription.startsWith("Para dormir") && System.currentTimeMillis() < limit) { Thread.sleep(10); idle() }
         assertEquals("Para dormir, Playlist, 5 de 7 músicas", body(0).contentDescription.toString())
         assertEquals("Renomear playlist: Para dormir", button(0, R.id.btnRenameItem).contentDescription)
-        assertTrue(!button(0, R.id.btnRemoveItem).isShown)
         checkTargets(a.findViewById(R.id.rootContainer))
     }
 

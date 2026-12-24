@@ -3,7 +3,7 @@ package com.youtubelite.app.ui
 import android.os.Parcelable
 import android.view.View
 import androidx.core.view.isVisible
-import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.GridLayoutManager
 import com.youtubelite.app.R
 import com.youtubelite.app.databinding.ActivityMainBinding
 import com.youtubelite.app.library.DownloadLibrary
@@ -33,7 +33,13 @@ class ListPanel(
     private var listPlace: Parcelable? = null
 
     init {
-        b.rvTracks.layoutManager = LinearLayoutManager(context)
+        val columns = (context.resources.configuration.screenWidthDp / CARD_WIDTH_DP).coerceAtLeast(2)
+        b.rvTracks.layoutManager = GridLayoutManager(context, columns).apply {
+            spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() {
+                override fun getSpanSize(position: Int) =
+                    if (adapter.getItemViewType(position) == TrackAdapter.PLAYLIST_CARD) 1 else columns
+            }
+        }
         b.rvTracks.adapter = adapter
         b.rvTracks.setHasFixedSize(true)
 
@@ -133,6 +139,8 @@ class ListPanel(
     }
 
     private companion object {
+        const val CARD_WIDTH_DP = 180
+
         val FILTER_CHIPS = mapOf(
             R.id.chipAll to SearchFilter.ALL,
             R.id.chipMusic to SearchFilter.MUSIC,

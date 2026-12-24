@@ -2,8 +2,12 @@ package com.youtubelite.app
 
 import org.junit.Assert.assertEquals
 import android.view.View
+import androidx.recyclerview.widget.RecyclerView
+import com.youtubelite.app.data.TrackItem
 import com.youtubelite.app.download.DownloadProgress
+import com.youtubelite.app.library.DownloadLibrary
 import com.youtubelite.app.settings.GestureMode
+import com.youtubelite.app.ui.AppTab
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -53,6 +57,26 @@ class ScreenLayoutTest : ScreenTestBase() {
 
     @Test @Config(qualifiers = "w393dp-h873dp-xxhdpi", fontScale = 1.5f)
     fun largeFont() = checkMain("large-font", 100)
+
+    /** Downloaded playlists fill the width side by side; the songs of one of them stay one per row. */
+    @Test @Config(qualifiers = "w360dp-h760dp-xxhdpi")
+    fun downloadedPlaylistsAreSideBySide() {
+        val lists = listOf("Rock nacional para viagem com nome comprido", "Ana", "Músicas avulsas").mapIndexed { i, name ->
+            TrackItem("", name, "", isPlaylist = true, channel = "92 de 100 músicas",
+                browseId = if (i == 2) DownloadLibrary.SINGLE_LIST else TrackItem.DOWNLOADED_PREFIX + "VL$i")
+        }
+        val a = open { it.copy(tab = AppTab.DOWNLOADED, items = lists) }
+        val rows = a.findViewById<RecyclerView>(R.id.rvTracks)
+        fun row(i: Int) = rows.findViewHolderForAdapterPosition(i)!!.itemView
+        assertTrue(row(0).top == row(1).top && row(1).left >= row(0).right && row(0).height == row(1).height)
+        assertTrue(row(2).top >= row(0).bottom)
+        assertTrue(row(0).findViewById<View>(R.id.btnRenameItem).isShown && !row(2).findViewById<View>(R.id.btnRenameItem).isShown)
+        checkTargets(a.findViewById(R.id.rootContainer))
+        shot(a, "downloaded-grid")
+        set(a) { it.copy(collection = lists[0], items = songs) }
+        assertTrue(row(1).top >= row(0).bottom && row(0).width > rows.width * 3 / 4)
+        shot(a, "downloaded-songs")
+    }
 
     /** Baixadas is the last tab: it was once hidden beyond the edge, waiting for a scroll. */
     @Test @Config(qualifiers = "w360dp-h760dp-xxhdpi")

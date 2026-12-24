@@ -128,11 +128,17 @@ class DownloadLibrary(
         return all.mapNotNull { p ->
             val count = p.songs.count { it in available }
             if (count == 0) null
-            else item(p.id, p.name, InterfaceText.downloadedSongs(count, p.songs.size), p.thumbnail)
+            else item(p.id, p.name, InterfaceText.downloadedSongs(count, p.songs.size),
+                p.thumbnail.ifBlank { coverOf(p.songs) })
         } + single.count { it in available }.let { count ->
             if (count == 0) emptyList()
-            else listOf(item(SINGLE, InterfaceText.SINGLE_SONGS, InterfaceText.songs(count), ""))
+            else listOf(item(SINGLE, InterfaceText.SINGLE_SONGS, InterfaceText.songs(count), coverOf(single)))
         }
+    }
+
+    /** The cover of the first song that has one. */
+    private fun coverOf(keys: Collection<String>): String = synchronized(this) {
+        keys.firstNotNullOfOrNull { key -> songs[key]?.track?.thumbnail?.ifBlank { null } }.orEmpty()
     }
 
     private fun songsOf(id: String): List<TrackItem> = synchronized(this) {
