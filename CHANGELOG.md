@@ -19,6 +19,8 @@ The notes that the app shows, in Portuguese, are in [release-notes/pt-BR](releas
 
 ### Fixed
 
+- Broadcasts, and sometimes songs, that YouTube refused until a login now play with the connected account.
+- When something does not play, the player says why, such as the need to connect an account.
 - A broadcast started up to one hour in the past. It now plays the present moment, also after a pause, a call or a
   failure of the network.
 

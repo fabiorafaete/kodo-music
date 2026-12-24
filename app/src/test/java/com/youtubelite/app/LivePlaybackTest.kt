@@ -20,6 +20,8 @@ import com.youtubelite.app.player.StreamResolver
 import com.youtubelite.app.player.StreamUnavailableException
 import com.youtubelite.app.player.TrackMediaItems
 import com.youtubelite.app.player.createMusicPlayer
+import com.youtubelite.app.text.InterfaceText
+import com.youtubelite.app.ui.playbackReason
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
@@ -168,6 +170,14 @@ class LivePlaybackTest {
             assertTrue("came back to ${it.currentPosition}", it.currentPosition in 3_570_000..3_600_000)
         }
         openFromServer(live = false) { assertEquals("the beginning is an hour ago", 0L, it.currentPosition) }
+    }
+
+    @Test
+    fun theReasonSaysWhatThePersonCanDo() {
+        fun reason(cause: Throwable) = playbackReason(PlaybackException.fromBundle(failure(cause).toBundle()))
+        assertEquals(InterfaceText.LOGIN_REQUIRED, reason(StreamUnavailableException(10, InterfaceText.LOGIN_REQUIRED)))
+        assertEquals("technical", InterfaceText.CANNOT_PLAY, reason(IOException("Response code: 403")))
+        assertEquals(InterfaceText.CANNOT_PLAY, reason(IOException()))
     }
 
     private fun resolve(track: TrackItem, address: String): DataSpec {

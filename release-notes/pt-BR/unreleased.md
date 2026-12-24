@@ -11,4 +11,6 @@
 
 ### Corrigido
 
+- Quando o YouTube exige login para tocar, o app usa a conta conectada. Isso acontece principalmente nas transmissões ao vivo.
+- Quando algo não toca, o player diz o motivo, como a falta de uma conta conectada.
 - As transmissões tocavam com até uma hora de atraso. Agora tocam o que está no ar naquele momento, também depois de pausar, de uma ligação ou de uma queda da internet.

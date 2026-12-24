@@ -127,12 +127,15 @@ class PlayerConnection(private val context: Context, private val onChange: (NowP
             track = c.currentMediaItem?.let(TrackMediaItems::toTrack),
             playing = wantsToPlay(c),
             buffering = wantsToPlay(c) && c.playbackState == Player.STATE_BUFFERING,
-            error = c.playerError?.let(::describe).orEmpty()
+            error = c.playerError?.let(::playbackReason).orEmpty()
         )
     )
-
-    private fun describe(error: PlaybackException): String =
-        if (error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED ||
-            error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT
-        ) InterfaceText.NO_CONNECTION else InterfaceText.CANNOT_PLAY
 }
+
+/** Why it does not play, in words of the person. The service sends only the messages of the causes, not their classes. */
+internal fun playbackReason(error: PlaybackException): String =
+    if (error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED ||
+        error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT
+    ) InterfaceText.NO_CONNECTION
+    else generateSequence<Throwable>(error) { it.cause }.mapNotNull { it.message }
+        .firstOrNull { it in InterfaceText.PLAYBACK_REASONS } ?: InterfaceText.CANNOT_PLAY
