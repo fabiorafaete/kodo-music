@@ -25,6 +25,11 @@ class AppSettings(private val prefs: SharedPreferences) {
         get() = prefs.getBoolean("assistant", false)
         set(value) = prefs.edit().putBoolean("assistant", value).apply()
 
+    /** The practice of the first time was done or skipped. */
+    var assistantConfigured: Boolean
+        get() = prefs.getBoolean("assistant_configured", false)
+        set(value) = prefs.edit().putBoolean("assistant_configured", value).apply()
+
     var updateChannel: UpdateChannel
         get() = enum("update_channel", UpdateChannel.DEFAULT)
         set(value) = prefs.edit().putString("update_channel", value.name).apply()

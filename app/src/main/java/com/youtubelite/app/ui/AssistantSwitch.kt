@@ -55,6 +55,18 @@ class AssistantSwitch(private val activity: ComponentActivity, private val say: 
     }
 
     private fun turnOn() {
+        if (!settings.assistantConfigured) {
+            AssistantSetupDialog(
+                activity,
+                onComplete = { startListening() },
+                onCancel = { show() }
+            ).show()
+            return
+        }
+        startListening()
+    }
+
+    private fun startListening() {
         settings.assistant = true
         AssistantService.start(activity)
         show()

@@ -142,6 +142,21 @@
     <string name="assistant_examples">Exemplos: \"Kodo, toque Evidências de Chitãozinho e Xororó\", \"toque a playlist forró\", \"próxima\", \"anterior\", \"próxima playlist\", \"pula para a música 5\", \"pausa\", \"continua\", \"volume 5\", \"modo aleatório\", \"que música é essa\", \"ajuda\".</string>
     <string name="assistant_battery">Permitir com a tela apagada</string>
     <string name="assistant_battery_help">Alguns celulares param o assistente para poupar bateria. Neste botão, escolha o Kodo Music e permita o uso sem restrições.</string>
+    <string name="assistant_setup_title">Configurar Assistente Kodo</string>
+    <string name="assistant_setup_step">Passo %1$d de %2$d</string>
+    <string name="assistant_setup_listening">Ouvindo… fale agora</string>
+    <string name="assistant_setup_heard">Reconhecido!</string>
+    <string name="assistant_setup_retry">Não entendi ainda, tente repetir a frase</string>
+    <string name="assistant_setup_skip">Pular</string>
+    <string name="assistant_setup_cancel">Cancelar</string>
+    <string name="assistant_setup_phrase_1">Kodo</string>
+    <string name="assistant_setup_phrase_2">Próxima</string>
+    <string name="assistant_setup_phrase_3">Volta</string>
+    <string name="assistant_setup_phrase_4">Pausa</string>
+    <string name="assistant_setup_phrase_5">Continua</string>
+    <string name="assistant_setup_phrase_6">Volume 5</string>
+    <string name="assistant_setup_say">Diga: \"%1$s\"</string>
+    <string name="assistant_setup_done">Assistente Kodo configurado</string>
     <!-- App update -->
     <string name="settings_updates">Atualizações</string>
     <string name="app_version">Versão instalada: %1$s</string>
