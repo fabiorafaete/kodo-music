@@ -70,7 +70,7 @@ class ScreenLayoutTest : ScreenTestBase() {
         fun row(i: Int) = rows.findViewHolderForAdapterPosition(i)!!.itemView
         assertTrue(row(0).top == row(1).top && row(1).left >= row(0).right && row(0).height == row(1).height)
         assertTrue(row(2).top >= row(0).bottom)
-        assertTrue(row(0).findViewById<View>(R.id.btnRenameItem).isShown && !row(2).findViewById<View>(R.id.btnRenameItem).isShown)
+        assertTrue(row(0).findViewById<View>(R.id.btnPlaylistOptions).isShown && !row(2).findViewById<View>(R.id.btnPlaylistOptions).isShown)
         checkTargets(a.findViewById(R.id.rootContainer))
         shot(a, "downloaded-grid")
         set(a) { it.copy(collection = lists[0], items = songs) }

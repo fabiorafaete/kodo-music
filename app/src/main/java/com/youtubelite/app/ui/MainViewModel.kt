@@ -30,7 +30,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val state: StateFlow<MainUiState> = _state.asStateFlow()
 
     private val account = AccountActions(repo, viewModelScope, _state)
-    val downloaded = DownloadedActions(app.library, viewModelScope, _state, ::showDownloadedAgain)
+    val downloaded = DownloadedActions(app.library, downloads, viewModelScope, _state, ::showDownloadedAgain)
     private val player = PlayerConnection(application) { now -> _state.update { it.copy(nowPlaying = now) } }
 
     /** Position in the current list. Only changes when the page arrives, so a failure keeps the place. */

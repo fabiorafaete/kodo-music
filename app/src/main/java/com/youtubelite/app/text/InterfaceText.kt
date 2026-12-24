@@ -46,6 +46,15 @@ object InterfaceText {
 
     const val REMOVE_FAILED = "O Android não deixou apagar o arquivo. A música continua no celular"
     fun songRemoved(title: String) = "Removida: $title"
+    fun playlistRemoved(name: String) = "Playlist removida: $name"
+    fun playlistPartlyRemoved(kept: Int) =
+        "O Android não deixou apagar ${songs(kept)}. O resto da playlist foi removido"
+    fun removePlaylist(name: String, deleted: Int, shared: Int) = buildList {
+        add("A playlist $name vai sair do celular.")
+        if (deleted > 0) add(if (deleted == 1) "1 música vai ser apagada." else "$deleted músicas vão ser apagadas.")
+        if (shared == 1) add("1 música continua, porque também está em outra playlist baixada.")
+        if (shared > 1) add("$shared músicas continuam, porque também estão em outras playlists baixadas.")
+    }.joinToString(" ")
     fun playlistRenamed(name: String) = "Playlist renomeada: $name"
     fun removeSong(title: String) = "$title vai ser apagada do celular."
     fun removeFromListOnly(title: String, others: List<String>) =

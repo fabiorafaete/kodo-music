@@ -38,7 +38,26 @@ class PlaylistDialogs(private val context: Context, private val vm: MainViewMode
             .show()
     }
 
-    fun rename(list: TrackItem) =
+    /** What can be done with a downloaded playlist. */
+    fun options(list: TrackItem) {
+        val names = arrayOf(context.getString(R.string.rename_playlist), context.getString(R.string.remove_playlist))
+        MaterialAlertDialogBuilder(context)
+            .setTitle(list.title)
+            .setItems(names) { _, which -> if (which == 0) rename(list) else removePlaylist(list) }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun removePlaylist(list: TrackItem) = vm.downloaded.countRemoval(list) { count ->
+        MaterialAlertDialogBuilder(context)
+            .setTitle(R.string.remove_playlist_question)
+            .setMessage(InterfaceText.removePlaylist(list.title, count.deleted, count.shared))
+            .setPositiveButton(R.string.remove_download) { _, _ -> vm.downloaded.removePlaylist(list) }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun rename(list: TrackItem) =
         askPlaylistName(R.string.rename_playlist, R.string.rename, list.title) { name -> vm.downloaded.rename(list, name) }
 
     fun removeFromPhone(track: TrackItem) = vm.downloaded.findOtherPlaylists(track) { others ->

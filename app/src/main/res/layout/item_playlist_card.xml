@@ -61,9 +61,9 @@
             android:textSize="13sp" />
 
         <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnRenameItem"
+            android:id="@+id/btnPlaylistOptions"
             style="@style/Button.Icon"
-            app:icon="@drawable/ic_edit"
+            app:icon="@drawable/ic_more"
             app:iconTint="@color/text_secondary" />
     </LinearLayout>
 </LinearLayout>

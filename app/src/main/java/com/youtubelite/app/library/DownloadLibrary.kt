@@ -106,6 +106,43 @@ class DownloadLibrary(
         return true
     }
 
+    /** Songs that leave the phone with a playlist, and those that stay because another one has them. */
+    data class Removal(val deleted: Int, val shared: Int)
+
+    @Synchronized
+    fun countRemoval(list: TrackItem): Removal {
+        load()
+        val (own, shared) = playlists[idOf(list)]?.songs.orEmpty()
+            .filter { key -> songs[key]?.let { exists(it.uri) } == true }.partition { it in onlyIn(idOf(list)) }
+        return Removal(own.size, shared.size)
+    }
+
+    /** Whether no other downloaded playlist wants this song: its download can stop with the playlist. */
+    @Synchronized
+    fun isOnlyIn(list: TrackItem, track: TrackItem): Boolean {
+        load()
+        return keyOf(track.url) in onlyIn(idOf(list))
+    }
+
+    /** Removes the playlist and the files only it uses. Returns how many files Android refused to delete: they stay in it. */
+    @Synchronized
+    fun removePlaylist(list: TrackItem): Int {
+        load()
+        val playlist = playlists[idOf(list)] ?: return 0
+        val refused = onlyIn(playlist.id).filterTo(HashSet()) { key ->
+            val uri = songs[key]?.uri
+            (uri != null && exists(uri) && !delete(uri)).also { if (!it) songs.remove(key) }
+        }
+        if (refused.isEmpty()) playlists.remove(playlist.id) else playlist.songs.retainAll(refused)
+        save()
+        return refused.size
+    }
+
+    private fun onlyIn(id: String): Set<String> {
+        val others = playlists.values.filter { it.id != id }.flatMapTo(HashSet()) { it.songs }
+        return playlists[id]?.songs.orEmpty().filterTo(HashSet()) { it !in others }
+    }
+
     /** Address of the file of this song, if it is on the phone and opens. */
     fun localUri(trackUrl: String): String? {
         if (isLocal(trackUrl)) return trackUrl
@@ -231,8 +268,8 @@ class DownloadLibrary(
         /** `browseId` of the list of songs downloaded one by one. */
         const val SINGLE_LIST = TrackItem.DOWNLOADED_PREFIX + SINGLE
 
-        /** The list of single songs is of the app and keeps its name. */
-        fun canRename(list: TrackItem): Boolean = list.isDownloadedList && list.browseId != SINGLE_LIST
+        /** A playlist the person downloaded, and not the list of single songs, which is of the app. */
+        fun isPlaylist(list: TrackItem): Boolean = list.isDownloadedList && list.browseId != SINGLE_LIST
 
         fun idOf(playlist: TrackItem): String =
             playlist.browseId.removePrefix(TrackItem.DOWNLOADED_PREFIX).ifBlank { playlist.id }

@@ -27,7 +27,7 @@ class TrackAdapter(
     private val onDownloadClick: (TrackItem) -> Unit,
     private val onAddPlaylistClick: (TrackItem) -> Unit,
     private val onRemoveClick: (TrackItem) -> Unit,
-    private val onRenameClick: (TrackItem) -> Unit
+    private val onOptionsClick: (TrackItem) -> Unit
 ) : ListAdapter<TrackItem, RecyclerView.ViewHolder>(DIFF) {
 
     /** The list on the screen is of songs already on the phone. Set it before the rows. */
@@ -87,9 +87,9 @@ class TrackAdapter(
                 b.llTrackBody, AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_CLICK,
                 ctx.getString(R.string.action_open), null
             )
-            b.btnRenameItem.visibility = if (DownloadLibrary.canRename(item)) View.VISIBLE else View.GONE
-            b.btnRenameItem.contentDescription = ctx.getString(R.string.rename_playlist) + ": ${item.title}"
-            b.btnRenameItem.setOnClickListener { onRenameClick(item) }
+            b.btnPlaylistOptions.visibility = if (DownloadLibrary.isPlaylist(item)) View.VISIBLE else View.GONE
+            b.btnPlaylistOptions.contentDescription = ctx.getString(R.string.playlist_options) + ": ${item.title}"
+            b.btnPlaylistOptions.setOnClickListener { onOptionsClick(item) }
         }
     }
 

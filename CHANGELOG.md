@@ -10,7 +10,7 @@ The notes that the app shows, in Portuguese, are in [release-notes/pt-BR](releas
 ### Added
 
 - Songs of a downloaded playlist can be removed from the phone. A file used by another playlist stays.
-- Downloaded playlists can be renamed.
+- Downloaded playlists can be renamed or removed from the phone, in their options.
 - Downloaded playlists are shown side by side with their covers, which also show up offline.
 - The notice of finished downloads can be closed when songs failed.
 

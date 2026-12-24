@@ -126,7 +126,7 @@ class LibraryTest {
         assertFalse("unknown", library.rename(playlist("downloaded:VLPL9", "X"), "Y"))
         library.addToPlaylist(playlist("VLPL1", "A"), listOf(track(5)))
         assertEquals("downloading again keeps the chosen name", "Para dormir", library.list().first().title)
-        assertTrue(DownloadLibrary.canRename(a) && !DownloadLibrary.canRename(playlist(DownloadLibrary.SINGLE_LIST, "S")))
+        assertTrue(DownloadLibrary.isPlaylist(a) && !DownloadLibrary.isPlaylist(playlist(DownloadLibrary.SINGLE_LIST, "S")))
     }
 
     @Test
@@ -147,6 +147,27 @@ class LibraryTest {
         assertTrue(library.remove(track(1), ana))
         assertEquals(setOf("content://1"), missing)
         assertEquals("an empty playlist goes away", listOf("Rock" to "1 música"), open().list().map { it.title to it.channel })
+    }
+
+    @Test
+    fun removingAPlaylistKeepsWhatOthersUseAndWhatAndroidRefuses() {
+        val library = open()
+        library.addToPlaylist(playlist("VLPL1", "Rock"), listOf(track(1), track(2), track(3)))
+        library.addToPlaylist(playlist("VLPL2", "Ana"), listOf(track(1)))
+        listOf(1, 2).forEach { library.onDownloaded(track(it), "content://$it") }
+        val rock = library.list().single { it.title == "Rock" }
+        assertEquals(DownloadLibrary.Removal(deleted = 1, shared = 1), library.countRemoval(rock))
+        assertTrue(library.isOnlyIn(rock, track(3)) && !library.isOnlyIn(rock, track(1)))
+
+        deletes = false
+        assertEquals(1, library.removePlaylist(rock))
+        assertEquals(listOf("T2"), library.list("VLPL1").map { it.title })
+        deletes = true
+        assertEquals(0, library.removePlaylist(rock))
+        assertEquals(setOf("content://2"), missing)
+        assertEquals("nothing became a single song", listOf("Ana" to "1 música"), open().list().map { it.title to it.channel })
+        assertEquals("unknown", 0, library.removePlaylist(playlist("downloaded:VLPL9", "X")))
+        assertEquals(DownloadLibrary.Removal(0, 0), library.countRemoval(rock))
     }
 
     @Test

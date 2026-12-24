@@ -262,10 +262,10 @@
                 android:visibility="gone" />
 
             <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnRenamePlaylist"
+                android:id="@+id/btnCollectionOptions"
                 style="@style/Button.Link"
-                android:contentDescription="@string/rename_playlist"
-                android:text="@string/rename"
+                android:contentDescription="@string/playlist_options"
+                android:text="@string/options"
                 android:visibility="gone" />
 
             <com.google.android.material.button.MaterialButton
