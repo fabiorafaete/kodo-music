@@ -1,0 +1,28 @@
+# Build output
+build/
+.gradle/
+.kotlin/
+local.properties
+*.apk
+*.aab
+
+# Native library: built from the videourl repository (tools/build_native.sh), never committed
+app/src/main/jniLibs/**/*.so
+
+# Signing key and passwords: never in the repository
+keystore/
+keystore.properties
+*.jks
+*.keystore
+*.p12
+*.pem
+*.key
+.env
+.env.*
+
+# Local tools
+__pycache__/
+dist/
+.idea/
+.vscode/
+CLAUDE.local.md

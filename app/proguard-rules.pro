@@ -1,0 +1,2 @@
+-keep class com.youtubelite.app.nativebridge.NativeBridge { *; }
+-keep class com.youtubelite.app.nativebridge.** { *; }

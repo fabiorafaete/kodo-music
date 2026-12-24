@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/settingsRoot"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg_navy"
+    android:paddingHorizontal="@dimen/screen_padding">
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnCloseSettings"
+        style="@style/Button.Icon"
+        android:layout_marginTop="8dp"
+        android:contentDescription="@string/back"
+        app:icon="@drawable/ic_back"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <TextView
+        android:id="@+id/tvSettingsTitle"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="8dp"
+        android:accessibilityHeading="true"
+        android:text="@string/settings"
+        android:textColor="@color/text_primary"
+        android:textSize="24sp"
+        android:textStyle="bold"
+        app:layout_constraintBottom_toBottomOf="@id/btnCloseSettings"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toEndOf="@id/btnCloseSettings"
+        app:layout_constraintTop_toTopOf="@id/btnCloseSettings" />
+
+    <androidx.core.widget.NestedScrollView
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/btnCloseSettings"
+        app:layout_constraintWidth_max="720dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingBottom="24dp">
+
+            <TextView
+                style="@style/SettingsHeading"
+                android:text="@string/settings_gestures" />
+
+            <RadioGroup
+                android:id="@+id/groupGestures"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:contentDescription="@string/settings_gestures">
+
+                <RadioButton
+                    android:id="@+id/rbGestureSystem"
+                    style="@style/SettingsOption" />
+
+                <RadioButton
+                    android:id="@+id/rbGesturePlayer"
+                    style="@style/SettingsOption" />
+
+                <RadioButton
+                    android:id="@+id/rbGestureVolume"
+                    style="@style/SettingsOption" />
+            </RadioGroup>
+
+            <TextView
+                style="@style/SettingsHelp"
+                android:text="@string/gestures_always" />
+
+            <TextView
+                style="@style/SettingsHeading"
+                android:text="@string/settings_quality" />
+
+            <RadioGroup
+                android:id="@+id/groupQuality"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:contentDescription="@string/settings_quality">
+
+                <RadioButton
+                    android:id="@+id/rbQualityBalanced"
+                    style="@style/SettingsOption"
+                    android:text="@string/quality_balanced" />
+
+                <RadioButton
+                    android:id="@+id/rbQualityEconomy"
+                    style="@style/SettingsOption"
+                    android:text="@string/quality_economy" />
+
+                <RadioButton
+                    android:id="@+id/rbQualityMaximum"
+                    style="@style/SettingsOption"
+                    android:text="@string/quality_maximum" />
+            </RadioGroup>
+
+            <TextView
+                android:id="@+id/tvQualityHelp"
+                style="@style/SettingsHelp"
+                android:text="@string/quality_unavailable" />
+
+            <TextView
+                style="@style/SettingsHeading"
+                android:text="@string/settings_parallel" />
+
+            <RadioGroup
+                android:id="@+id/groupParallel"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:contentDescription="@string/settings_parallel">
+
+                <RadioButton
+                    android:id="@+id/rbParallel1"
+                    style="@style/SettingsOption"
+                    android:text="1" />
+
+                <RadioButton
+                    android:id="@+id/rbParallel2"
+                    style="@style/SettingsOption"
+                    android:text="2" />
+
+                <RadioButton
+                    android:id="@+id/rbParallel3"
+                    style="@style/SettingsOption"
+                    android:text="3" />
+            </RadioGroup>
+
+            <TextView
+                style="@style/SettingsHeading"
+                android:text="@string/settings_downloads" />
+
+            <com.google.android.material.materialswitch.MaterialSwitch
+                android:id="@+id/swWifiOnly"
+                style="@style/SettingsOption"
+                android:text="@string/wifi_only" />
+
+            <TextView
+                style="@style/SettingsHeading"
+                android:text="@string/settings_folder" />
+
+            <TextView
+                android:id="@+id/tvFolder"
+                style="@style/SettingsHelp"
+                android:text="@string/folder_default" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnChooseFolder"
+                style="@style/Button.Tonal"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="@string/folder_choose" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnResetFolder"
+                style="@style/Button.Tonal"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="@string/folder_reset" />
+
+            <TextView
+                style="@style/SettingsHeading"
+                android:text="@string/settings_search" />
+
+            <com.google.android.material.materialswitch.MaterialSwitch
+                android:id="@+id/swYouTubeMusic"
+                style="@style/SettingsOption"
+                android:text="@string/show_youtube_music" />
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+</androidx.constraintlayout.widget.ConstraintLayout>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="screen_padding">32dp</dimen>
+    <dimen name="player_art">96dp</dimen>
+    <dimen name="gesture_pad">96dp</dimen>
+</resources>
