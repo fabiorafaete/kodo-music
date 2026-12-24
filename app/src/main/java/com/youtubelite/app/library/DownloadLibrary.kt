@@ -6,9 +6,12 @@ import com.youtubelite.app.data.SearchPage
 import com.youtubelite.app.data.TrackItem
 import com.youtubelite.app.data.TrackJson
 import com.youtubelite.app.data.replaceText
+import com.youtubelite.app.download.AudioFiles
+import com.youtubelite.app.player.TrackDuration
 import com.youtubelite.app.text.InterfaceText
 import java.io.File
 import java.io.IOException
+import kotlin.math.abs
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -36,6 +39,8 @@ class DownloadLibrary(
     @Synchronized
     fun addToPlaylist(playlist: TrackItem, tracks: List<TrackItem>) {
         load()
+        importOlder()
+        tracks.forEach(::adoptOlder)
         val id = idOf(playlist)
         // Downloaded again: back to the end, which is the top of the list on the screen.
         val old = playlists.remove(id)
@@ -106,6 +111,27 @@ class DownloadLibrary(
         save()
     }
 
+    /**
+     * Older versions kept only the file. The same name and length tell which song it is: the playlist gets it
+     * without downloading again.
+     */
+    private fun adoptOlder(track: TrackItem) {
+        val key = keyOf(track.url)
+        if (songs[key]?.let { exists(it.uri) } == true) return
+        val name = AudioFiles.sanitizeFileName(track.title)
+        val old = songs.entries.find { (_, saved) ->
+            isLocal(saved.track.url) && saved.track.title == name &&
+                sameLength(saved.track.duration, track.duration) && exists(saved.uri)
+        } ?: return
+        songs.remove(old.key)
+        songs[key] = Saved(track, old.value.uri)
+    }
+
+    private fun sameLength(a: String, b: String): Boolean {
+        val (x, y) = TrackDuration.parse(a) to TrackDuration.parse(b)
+        return x == 0L || y == 0L || abs(x - y) <= SAME_LENGTH_MS
+    }
+
     private fun load() {
         if (loaded) return
         loaded = true
@@ -143,6 +169,7 @@ class DownloadLibrary(
 
     companion object {
         private const val SINGLE = "single"
+        private const val SAME_LENGTH_MS = 3_000L
 
         /** `browseId` of the list of songs downloaded one by one. */
         const val SINGLE_LIST = TrackItem.DOWNLOADED_PREFIX + SINGLE

@@ -98,4 +98,19 @@ class LibraryTest {
         assertEquals(listOf("A" to "1 de 2 músicas", "B" to "1 música"), library.list().map { it.title to it.channel })
         assertFalse(library.page(ListSource(ListSource.Kind.DOWNLOADED)).hasMore)
     }
+
+    @Test
+    fun playlistTakesTheSongsOfOlderVersionsWithoutDownloadingAgain() {
+        fun old(title: String, duration: String, n: Int) = TrackItem("", title, "content://media/$n", duration)
+        val library = open(listOf(old("T1", "3:02", 1), old("T2", "9:59", 2), old("AC_DC live", "", 3)))
+        val acdc = track(3).copy(title = "AC/DC live")
+        library.addToPlaylist(playlist("VLPL1", "Rock"), listOf(track(1), track(2), acdc))
+        assertEquals("content://media/1", library.localUri(track(1).url))
+        assertNull("same name, another song", library.localUri(track(2).url))
+        assertEquals("content://media/3", library.localUri(acdc.url))
+        assertEquals(
+            listOf("Rock" to "2 de 3 músicas", "Músicas avulsas" to "1 música"),
+            library.list().map { it.title to it.channel }
+        )
+    }
 }
