@@ -1,5 +1,5 @@
 name: Set up the build
-description: Java, Android SDK, Rust and the native library of this commit.
+description: Java, Android SDK, Rust and the native libraries of this commit.
 
 runs:
   using: composite
@@ -20,14 +20,14 @@ runs:
       with:
         targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
 
-    # The library only changes with these files.
+    # The libraries only change with these files.
     - id: native
       uses: actions/cache@v4
       with:
         path: app/src/main/jniLibs
-        key: native-${{ hashFiles('native.lock', 'tools/build_native.py', '**/NativeBridge.kt') }}
+        key: native-${{ hashFiles('native.lock', 'tools/build_native.py', '**/*Bridge.kt', 'voice/Cargo.*', 'voice/src/**') }}
 
-    - name: Build the native library
+    - name: Build the native libraries
       if: steps.native.outputs.cache-hit != 'true'
       shell: bash
       run: |

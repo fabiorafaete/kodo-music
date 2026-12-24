@@ -79,7 +79,7 @@ captures/
 *.log
 __pycache__/
 
-# Native library: built from the videourl repository by tools/build_native.py
+# Native libraries: built by tools/build_native.py
 app/src/main/jniLibs/**/*.so
 
 # ---------------------------------------------------------------------------
