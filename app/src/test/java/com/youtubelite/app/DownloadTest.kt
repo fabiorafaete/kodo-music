@@ -309,6 +309,29 @@ class DownloadTest {
     }
 
     @Test
+    fun closingTheNoticeForgetsFailuresAndKeepsWhatIsPaused() {
+        val fetcher = FakeFetcher {
+            when (it.track.id) {
+                "id1" -> throw DownloadException(Kind.PERMANENT, "Música indisponível")
+                "id3" -> awaitCancellation()
+            }
+        }
+        val e = engine(fetcher)
+        e.enqueue(listOf(track(1), track(2)))
+        until("one failed") { !e.progress.value.active }
+        e.dismiss()
+        assertEquals("", e.progress.value.message)
+        until("partial file deleted") { fetcher.discarded.toList() == listOf(DownloadTask(track(1)).id) }
+
+        e.enqueue(listOf(track(3)))
+        until("third running") { fetcher.calls.last().track.id == "id3" }
+        e.cancelAll(keepPartial = true)
+        e.dismiss()
+        assertEquals("1 parada", e.progress.value.message)
+        assertEquals(1, fetcher.discarded.size)
+    }
+
+    @Test
     fun queueSurvivesTheEndOfTheProcess() {
         val file = File(tmp.root, "q.json")
         val first = engine(FakeFetcher { awaitCancellation() }, file)

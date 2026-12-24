@@ -130,7 +130,7 @@ class UpdateDialogs(private val activity: AppCompatActivity, private val updater
 
     private fun show(builder: MaterialAlertDialogBuilder) {
         close()
-        dialog = builder.show()
+        dialog = builder.show().apply { showAllButtons() }
     }
 
     private fun close() {

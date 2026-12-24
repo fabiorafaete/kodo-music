@@ -7,6 +7,20 @@ The notes that the app shows, in Portuguese, are in [release-notes/pt-BR](releas
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-24
+
+### Added
+
+- Songs of a downloaded playlist can be removed from the phone. A file used by another playlist stays.
+- Downloaded playlists can be renamed or removed from the phone, in their options.
+- Downloaded playlists are shown side by side with their covers, which also show up offline.
+- The notice of finished downloads can be closed when songs failed.
+
+### Fixed
+
+- Videos made for kids play and download. YouTube refuses them to most of its own apps.
+- Dialogs with long texts show all of their buttons.
+
 ## [1.0.1] - 2026-12-24
 
 ### Fixed

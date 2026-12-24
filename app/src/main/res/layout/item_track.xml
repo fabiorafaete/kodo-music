@@ -36,7 +36,7 @@
             android:layout_width="56dp"
             android:layout_height="56dp"
             android:layout_marginEnd="12dp"
-            android:background="@drawable/bg_thumb"
+            android:background="@drawable/bg_cover"
             android:importantForAccessibility="no"
             android:scaleType="centerCrop"
             app:shapeAppearanceOverlay="@style/Thumb" />
@@ -101,5 +101,12 @@
         android:id="@+id/btnAddPlaylist"
         style="@style/Button.Icon"
         app:icon="@drawable/ic_playlist_add"
+        app:iconTint="@color/text_secondary" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnRemoveItem"
+        style="@style/Button.Icon"
+        android:visibility="gone"
+        app:icon="@drawable/ic_delete"
         app:iconTint="@color/text_secondary" />
 </LinearLayout>

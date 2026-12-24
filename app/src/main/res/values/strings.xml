@@ -106,6 +106,15 @@
     <string name="keep_downloading">Continuar baixando</string>
     <string name="remove_all_pending">Remover todas</string>
     <string name="remove_download">Remover</string>
+    <string name="remove_from_phone">Remover do celular</string>
+    <string name="remove_from_phone_question">Remover do celular?</string>
+    <string name="rename_playlist">Renomear playlist</string>
+    <string name="clear_name">Limpar o nome</string>
+    <string name="playlist_options">Opções da playlist</string>
+    <string name="options">Opções</string>
+    <string name="remove_playlist">Remover playlist do celular</string>
+    <string name="remove_playlist_question">Remover a playlist do celular?</string>
+    <string name="rename">Renomear</string>
     <string name="paused_item">parada</string>
     <!-- Settings -->
     <string name="settings">Configurações</string>

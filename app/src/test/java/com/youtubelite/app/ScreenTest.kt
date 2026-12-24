@@ -1,5 +1,10 @@
 package com.youtubelite.app
 
+import android.content.DialogInterface
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Rect
+import androidx.appcompat.app.AlertDialog
 import com.youtubelite.app.ui.MainViewModel
 import androidx.lifecycle.ViewModelProvider
 import android.os.ParcelFileDescriptor
@@ -61,6 +66,14 @@ class ScreenTest : ScreenTestBase() {
         assertNull(row(1).stateDescription) // setting this on the View would make it speak
         assertEquals("Tocando agora", info(row(1)).stateDescription)
         assertNull(info(row(0)).stateDescription)
+    }
+
+    private fun dialogShot(name: String) {
+        idle()
+        val v = ShadowDialog.getLatestDialog().window!!.decorView
+        val bmp = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888)
+        v.draw(Canvas(bmp))
+        File("build/screens/dialog-$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
     private fun info(v: View): AccessibilityNodeInfo = AccessibilityNodeInfo.obtain().also {
@@ -184,7 +197,6 @@ class ScreenTest : ScreenTestBase() {
         waitFor(1)
         assertEquals("Rock nacional, Playlist, 6 de 8 músicas", body(0).contentDescription.toString())
         assertEquals("1 playlist baixada", a.findViewById<TextView>(R.id.tvStatus).text.toString())
-        assertTrue(!rows.findViewHolderForAdapterPosition(0)!!.itemView.findViewById<View>(R.id.btnDownloadItem).isShown)
         shot(a, "downloaded")
         body(0).performClick()
         waitFor(6)
@@ -193,8 +205,61 @@ class ScreenTest : ScreenTestBase() {
         assertTrue(!a.findViewById<View>(R.id.btnDownloadPlaylist).isShown)
         assertTrue(!rows.findViewHolderForAdapterPosition(0)!!.itemView.findViewById<View>(R.id.btnDownloadItem).isShown)
         shot(a, "downloaded-open")
+
+        fun button(i: Int, id: Int) = rows.findViewHolderForAdapterPosition(i)!!.itemView.findViewById<View>(id)
+        assertTrue(!button(0, R.id.btnAddPlaylist).isShown)
+        assertEquals("Remover do celular: Música número 1", button(0, R.id.btnRemoveItem).contentDescription)
+        fun answer() {
+            val limit = System.currentTimeMillis() + 5_000
+            while (ShadowDialog.getLatestDialog()?.isShowing != true && System.currentTimeMillis() < limit) { Thread.sleep(10); idle() }
+            (ShadowDialog.getLatestDialog() as AlertDialog).getButton(DialogInterface.BUTTON_POSITIVE).performClick()
+        }
+        button(0, R.id.btnRemoveItem).performClick()
+        answer()
+        waitFor(5)
+        assertTrue("the file is gone", !File(YoutubeLiteApp.instance.filesDir, songs[0].id).exists())
+        idle()
+        assertEquals("Removida: Música número 1", a.findViewById<TextView>(R.id.tvStatus).text.toString())
+
+        fun choose(option: Int) = (ShadowDialog.getLatestDialog() as AlertDialog).listView.let {
+            it.performItemClick(it.getChildAt(option), option, option.toLong()); idle()
+        }
+        a.findViewById<View>(R.id.btnCollectionOptions).performClick()
+        choose(0)
+        dialogShot("rename")
+        ShadowDialog.getLatestDialog().findViewById<TextView>(R.id.etPlaylistName).let {
+            assertEquals("Rock nacional", it.text.toString())
+            val save = (ShadowDialog.getLatestDialog() as AlertDialog).getButton(DialogInterface.BUTTON_POSITIVE)
+            it.text = "  "
+            assertTrue("a blank name cannot be saved", !save.isEnabled)
+            it.text = "Para dormir"
+            assertTrue(save.isEnabled)
+        }
+        answer()
+        val limit = System.currentTimeMillis() + 5_000
+        val name = a.findViewById<TextView>(R.id.tvCollectionTitle)
+        while (name.text.toString() != "Para dormir" && System.currentTimeMillis() < limit) { Thread.sleep(10); idle() }
+        assertEquals("Para dormir", name.text.toString())
         a.findViewById<View>(R.id.btnBack).performClick()
         waitFor(1)
+        while (!body(0).contentDescription.startsWith("Para dormir") && System.currentTimeMillis() < limit) { Thread.sleep(10); idle() }
+        assertEquals("Para dormir, Playlist, 5 de 7 músicas", body(0).contentDescription.toString())
+        assertEquals("Opções da playlist: Para dormir", button(0, R.id.btnPlaylistOptions).contentDescription)
+        checkTargets(a.findViewById(R.id.rootContainer))
+
+        button(0, R.id.btnPlaylistOptions).performClick()
+        dialogShot("options")
+        choose(1)
+        val asked = ShadowDialog.getLatestDialog()
+        val end = System.currentTimeMillis() + 5_000
+        while (ShadowDialog.getLatestDialog() === asked && !asked.isShowing && System.currentTimeMillis() < end) { Thread.sleep(10); idle() }
+        assertEquals("A playlist Para dormir vai sair do celular. 5 músicas vão ser apagadas.",
+            ShadowDialog.getLatestDialog().findViewById<TextView>(android.R.id.message).text.toString())
+        answer()
+        waitFor(0)
+        idle()
+        assertEquals("Playlist removida: Para dormir", a.findViewById<TextView>(R.id.tvStatus).text.toString())
+        assertTrue(songs.none { File(YoutubeLiteApp.instance.filesDir, it.id).exists() })
     }
 
     @Test
@@ -221,6 +286,12 @@ class ScreenTest : ScreenTestBase() {
         val release = Release("9.0.0", "- Novidade", false, "https://x/a", "https://x/s")
         fun dialog() = ShadowDialog.getLatestDialog()
         fun text(id: Int) = dialog().findViewById<TextView>(id)!!.text.toString()
+        flow.value = UpdateState.Available(release.copy(notes = "- Novidade\n".repeat(60))); idle()
+        listOf(DialogInterface.BUTTON_POSITIVE, DialogInterface.BUTTON_NEGATIVE, DialogInterface.BUTTON_NEUTRAL).forEach {
+            val button = (dialog() as AlertDialog).getButton(it)
+            val seen = Rect()
+            assertTrue("${button.text} is cut", button.getLocalVisibleRect(seen) && seen.height() == button.height)
+        }
         flow.value = UpdateState.Available(release); idle()
         assertTrue(text(android.R.id.message).contains("Versão nova: 9.0.0") && text(android.R.id.message).contains("Novidade"))
         val spoken = (0..100).map { flow.value = UpdateState.Downloading(release, it * 100_000L, 10_000_000L); idle(); text(R.id.tvUpdateStatus) }
@@ -242,6 +313,7 @@ class SongFiles : ContentProvider() {
     override fun query(uri: Uri, p: Array<String>?, s: String?, a: Array<String>?, o: String?): Cursor? = null
     override fun getType(uri: Uri): String? = null
     override fun insert(uri: Uri, values: ContentValues?): Uri? = null
-    override fun delete(uri: Uri, s: String?, a: Array<String>?) = 0
+    override fun delete(uri: Uri, s: String?, a: Array<String>?) =
+        if (File(context!!.filesDir, uri.lastPathSegment!!).delete()) 1 else 0
     override fun update(uri: Uri, values: ContentValues?, s: String?, a: Array<String>?) = 0
 }

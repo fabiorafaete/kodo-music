@@ -30,6 +30,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val state: StateFlow<MainUiState> = _state.asStateFlow()
 
     private val account = AccountActions(repo, viewModelScope, _state)
+    val downloaded = DownloadedActions(app.library, downloads, viewModelScope, _state, ::showDownloadedAgain)
     private val player = PlayerConnection(application) { now -> _state.update { it.copy(nowPlaying = now) } }
 
     /** Position in the current list. Only changes when the page arrives, so a failure keeps the place. */
@@ -218,6 +219,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         if (pager.source == source) _state.update { it.copy(items = page.items) }
     }
 
+    /** The person removed or renamed something. A playlist left without songs closes. */
+    private suspend fun showDownloadedAgain() {
+        refreshDownloaded()
+        if (_state.value.items.isEmpty()) closePlaylist()
+    }
+
     private fun openPlaylist(playlist: TrackItem) {
         val from = _state.value
         parent = from.copy(loading = false) to pager
@@ -248,6 +255,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 canPrevPage = list.canPrevPage, canNextPage = list.canNextPage
             )
         }
+        // Songs removed or a new name while it was open.
+        viewModelScope.launch { refreshDownloaded() }
         return true
     }
 
@@ -338,7 +347,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun resumeDownloads(id: String? = null) = downloads.resume(id)
     fun removeDownload(id: String) = downloads.remove(id)
     fun removePendingDownloads() = downloads.removeUnfinished()
-    fun dismissDownloads() = downloads.clearFinished()
+    fun dismissDownloads() = downloads.dismiss()
 
     // --- Account ---
 

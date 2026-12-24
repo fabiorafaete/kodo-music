@@ -262,6 +262,13 @@
                 android:visibility="gone" />
 
             <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnCollectionOptions"
+                style="@style/Button.Link"
+                android:contentDescription="@string/playlist_options"
+                android:text="@string/options"
+                android:visibility="gone" />
+
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnDownloadPlaylist"
                 style="@style/Button.Link"
                 android:text="@string/download_all"

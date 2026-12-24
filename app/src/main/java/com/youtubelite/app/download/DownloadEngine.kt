@@ -110,9 +110,10 @@ class DownloadEngine(
         start()
     }
 
-    /** Forgets the finished ones (the panel goes away). */
-    fun clearFinished() = synchronized(lock) {
-        list = list.filter { it.state != DownloadState.DONE }
+    /** Closes the notice: forgets what finished or failed. Paused ones stay, because the person asked to keep them. */
+    fun dismiss() = synchronized(lock) {
+        list.filter { it.state == DownloadState.FAILED }.forEach { release(it.id, discard = true) }
+        list = list.filter { it.isActive || it.state == DownloadState.PAUSED }
         changed()
     }
 

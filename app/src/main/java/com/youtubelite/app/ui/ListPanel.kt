@@ -3,9 +3,10 @@ package com.youtubelite.app.ui
 import android.os.Parcelable
 import android.view.View
 import androidx.core.view.isVisible
-import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.GridLayoutManager
 import com.youtubelite.app.R
 import com.youtubelite.app.databinding.ActivityMainBinding
+import com.youtubelite.app.library.DownloadLibrary
 
 /** The list of the main screen: tabs, filters, rows, actions over them and pages. */
 class ListPanel(
@@ -22,7 +23,9 @@ class ListPanel(
         onItemLongClick = { track -> vm.enterSelectionWith(track) },
         onToggleSelect = { track -> vm.toggleSelectItem(track) },
         onDownloadClick = { track -> vm.downloadTrackOrPlaylist(track) },
-        onAddPlaylistClick = { track -> dialogs.add(track) }
+        onAddPlaylistClick = { track -> dialogs.add(track) },
+        onRemoveClick = { track -> dialogs.removeFromPhone(track) },
+        onOptionsClick = { list -> dialogs.options(list) }
     )
     /** The tabs take two rows: an open playlist needs that space, and "back" returns to them. */
     private val largeText = context.resources.configuration.fontScale > 1.15f
@@ -30,7 +33,13 @@ class ListPanel(
     private var listPlace: Parcelable? = null
 
     init {
-        b.rvTracks.layoutManager = LinearLayoutManager(context)
+        val columns = (context.resources.configuration.screenWidthDp / CARD_WIDTH_DP).coerceAtLeast(2)
+        b.rvTracks.layoutManager = GridLayoutManager(context, columns).apply {
+            spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() {
+                override fun getSpanSize(position: Int) =
+                    if (adapter.getItemViewType(position) == TrackAdapter.PLAYLIST_CARD) 1 else columns
+            }
+        }
         b.rvTracks.adapter = adapter
         b.rvTracks.setHasFixedSize(true)
 
@@ -45,6 +54,7 @@ class ListPanel(
         b.btnDownloadPlaylist.setOnClickListener { vm.downloadCurrentPlaylist() }
         b.btnSelectAll.setOnClickListener { vm.selectAll() }
         b.btnPlayAll.setOnClickListener { vm.playFirst() }
+        b.btnCollectionOptions.setOnClickListener { vm.state.value.collection?.let(dialogs::options) }
         b.btnBack.setOnClickListener { vm.closePlaylist() }
         b.groupFilters.setOnCheckedStateChangeListener { _, ids ->
             FILTER_CHIPS[ids.firstOrNull()]?.let(vm::setFilter)
@@ -104,6 +114,7 @@ class ListPanel(
         val playlistReady = s.collection != null && !s.selectionMode && s.items.isNotEmpty()
         b.btnPlayAll.isVisible = playlistReady
         b.btnDownloadPlaylist.isVisible = playlistReady && !onPhone
+        b.btnCollectionOptions.isVisible = s.collection?.let(DownloadLibrary::isPlaylist) == true
         b.btnSelectAll.isVisible = s.selectionMode
         b.btnCreatePlaylist.isVisible = s.connected && !s.selectionMode && s.collection == null && s.tab != AppTab.DOWNLOADED
     }
@@ -128,6 +139,8 @@ class ListPanel(
     }
 
     private companion object {
+        const val CARD_WIDTH_DP = 180
+
         val FILTER_CHIPS = mapOf(
             R.id.chipAll to SearchFilter.ALL,
             R.id.chipMusic to SearchFilter.MUSIC,
