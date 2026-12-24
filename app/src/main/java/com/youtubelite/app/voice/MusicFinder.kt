@@ -21,7 +21,9 @@ data class Found(
     val nextCursor: String = "",
     val relatedTo: String = "",
     /** Name of the playlist, when what was found is one. */
-    val playlist: String = ""
+    val playlist: String = "",
+    /** Only the first result of the search: its name is not the one that was said. */
+    val guessed: Boolean = false
 )
 
 /** Everything on the phone, as [DownloadLibrary] has it. */
@@ -43,12 +45,19 @@ class MusicFinder(
     private val connected: () -> Boolean,
     private val io: CoroutineDispatcher = Dispatchers.IO
 ) {
-    private class Option(val item: TrackItem, val local: Boolean, val open: suspend () -> Found?)
+    private class Option(
+        val item: TrackItem,
+        val local: Boolean,
+        /** Came from a search for the name, and not from the lists of the person. */
+        val searched: Boolean = false,
+        val open: suspend () -> Found?
+    )
 
     suspend fun find(command: VoiceCommand): Found? = withContext(io) {
         val onPhone = phoneOptions(command)
         best(command, onPhone, GOOD_ON_PHONE)?.let { return@withContext it }
-        best(command, onPhone + onlineOptions(command), GOOD_ENOUGH)
+        val online = onlineOptions(command)
+        best(command, onPhone + online, GOOD_ENOUGH) ?: firstPlaylist(command, online)
     }
 
     /** The first page of a list. A failure or a delay is a page that is not [SearchPage.ok]. */
@@ -92,15 +101,21 @@ class MusicFinder(
             .firstNotNullOfOrNull { options[it.index].open() }
     }
 
+    /** The search knows what is in a playlist even when its name does not say it. */
+    private suspend fun firstPlaylist(command: VoiceCommand, options: List<Option>): Found? =
+        if (command.kind != VoiceKind.PLAYLIST) null
+        else options.filter { it.searched && fits(command, it.item) }.take(MAX_TRIES)
+            .firstNotNullOfOrNull { it.open() }?.copy(guessed = true)
+
     /** Who asks for a playlist does not want a song with that name. */
     private fun fits(command: VoiceCommand, item: TrackItem) = command.kind != VoiceKind.PLAYLIST || item.isPlaylist
 
     private fun phoneOptions(command: VoiceCommand): List<Option> {
-        val lists = phone.playlists().filter(DownloadLibrary::isPlaylist).map { Option(it, true) { openPlaylist(it) } }
+        val lists = phone.playlists().filter(DownloadLibrary::isPlaylist).map { Option(it, local = true) { openPlaylist(it) } }
         if (command.kind == VoiceKind.PLAYLIST) return lists
         val songs = phone.songs()
         return lists + songs.map { place ->
-            Option(place.track, true) {
+            Option(place.track, local = true) {
                 if (command.kind == VoiceKind.ARTIST) songsOf(command, songs.map { it.track })
                 else openInItsList(place)
             }
@@ -130,11 +145,13 @@ class MusicFinder(
         val others = async {
             if (wantsLists) loadPage(ListSource(ListSource.Kind.PLAYLISTS, command.query)).items else emptyList()
         }
-        val lists = (own.await() + others.await()).filter { it.isPlaylist }.map { Option(it, false) { openPlaylist(it) } }
+        fun lists(items: List<TrackItem>, searched: Boolean) =
+            items.filter { it.isPlaylist }.map { Option(it, local = false, searched) { openPlaylist(it) } }
+        val lists = lists(own.await(), searched = false) + lists(others.await(), searched = true)
         val page = songs.await()
         val tracks = page?.items?.let(::playable).orEmpty()
         lists + tracks.mapIndexed { i, track ->
-            Option(track, false) {
+            Option(track, local = false) {
                 if (command.kind == VoiceKind.ARTIST) Found(tracks, i, source, cursorOf(page!!))
                 // The rest of this search is the same song by others: what follows comes from the artist.
                 else Found(listOf(track), 0, null, relatedTo = artistOf(track))

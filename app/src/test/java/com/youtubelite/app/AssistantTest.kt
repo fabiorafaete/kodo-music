@@ -262,6 +262,30 @@ class AssistantTest {
     }
 
     @Test
+    fun theFirstPlaylistOfTheSearchPlaysWhenNoNameIsAlike() = runTest {
+        val empty = list("Vazia", "VLPL6")
+        val w = World(this, phoneSongs = mapOf(rock), online = mapOf(
+            ListSource(ListSource.Kind.PLAYLISTS, "jazz") to listOf(empty, list("Noite calma", "VLPL7"), list("Outra", "VLPL8")),
+            ListSource(ListSource.Kind.COLLECTION, "VLPL7") to listOf(song("Um")),
+            ListSource(ListSource.Kind.COLLECTION, "VLPL8") to listOf(song("Dois"))
+        ))
+        assertEquals("says which one, because it was not asked by name", "Playlist Noite calma", w.play("jazz", VoiceKind.PLAYLIST))
+        assertEquals("play Um", w.music.log.single())
+        assertEquals("a song is never guessed", InterfaceText.notFound("jazz"), w.play("jazz"))
+    }
+
+    @Test
+    fun theNameThatWasSaidWinsOverTheFirstPlaylist() = runTest {
+        val w = World(this, online = mapOf(
+            ListSource(ListSource.Kind.PLAYLISTS, "jazz") to listOf(list("Noite calma", "VLPL7"), list("jazz", "VLPL8")),
+            ListSource(ListSource.Kind.COLLECTION, "VLPL7") to listOf(song("Um")),
+            ListSource(ListSource.Kind.COLLECTION, "VLPL8") to listOf(song("Dois"))
+        ))
+        assertEquals("", w.play("jazz", VoiceKind.PLAYLIST))
+        assertEquals("play Dois", w.music.log.single())
+    }
+
+    @Test
     fun aSongThatIsNotFoundDoesNotChangeTheMusic() = runTest {
         val w = World(this, phoneSongs = mapOf(forro))
         assertEquals(InterfaceText.notFound("xyz"), w.play("xyz"))

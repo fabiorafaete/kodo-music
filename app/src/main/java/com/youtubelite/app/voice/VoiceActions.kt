@@ -109,7 +109,7 @@ class VoiceActions(
         if (found != null) {
             music.play(found)
             follow(found)
-            return ""
+            return if (found.guessed) InterfaceText.playlist(found.playlist) else ""
         }
         if (command.kind != VoiceKind.PLAYLIST) return InterfaceText.notFound(command.query)
         val other = finder.neighbour(music.source, 1) ?: return InterfaceText.notFound(command.query)

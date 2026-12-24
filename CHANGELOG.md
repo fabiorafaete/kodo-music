@@ -10,7 +10,8 @@ The notes that the app shows, in Portuguese, are in [release-notes/pt-BR](releas
 ### Added
 
 - Assistant "Kodo", turned on in the settings. The button "Falar com o Kodo" of the main screen listens to one order
-  without the name, also with the assistant off. It understands orders in Brazilian Portuguese: songs,
+  without the name, also with the assistant off. "Toque", "procure", "encontre" and many other ways to ask work the same,
+  and the first playlist of the search plays when none has that name. It understands orders in Brazilian Portuguese: songs,
   artists and playlists by name, next and previous song or playlist, a song by its number, pause, volume, shuffle and
   more. It also works with the screen off, and after the name alone it waits for the order. See
   [docs/assistant.md](docs/assistant.md).

@@ -3,6 +3,7 @@
 ### Novo
 
 - Assistente Kodo: ligue em Configurações e diga "Kodo" com o pedido. Se preferir não dizer o nome, use o botão "Falar com o Kodo" na tela principal, mesmo com o assistente desligado: toque, espere o som e fale. Exemplos: "Kodo, toque Evidências de Chitãozinho e Xororó", "toque a playlist forró", "próxima", "próxima playlist", "pula para a música 5", "pausa", "volume 5", "que música é essa". Se disser só "Kodo", espere o som e fale. Funciona também com a tela apagada.
+- Peça do seu jeito: "toque", "procure", "encontre", "quero ouvir" ou "tem uma playlist de forró" funcionam igual. Se nenhuma playlist tiver esse nome, toca a primeira que a busca encontrar, e o assistente diz qual é.
 
 ### Mudou
 
