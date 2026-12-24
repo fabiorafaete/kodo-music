@@ -7,6 +7,8 @@ The notes that the app shows, in Portuguese, are in [release-notes/pt-BR](releas
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-24
+
 ### Added
 
 - Songs of a downloaded playlist can be removed from the phone. A file used by another playlist stays.
