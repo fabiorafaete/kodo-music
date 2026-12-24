@@ -4,12 +4,10 @@
     <color name="bg_navy">#081424</color>
     <color name="surface_navy">#0F223D</color>
     <color name="surface_elevated">#163258</color>
-    <color name="primary_blue">#1E64E8</color>
     <color name="primary_blue_dark">#1246AD</color>
     <color name="accent_cyan">#38BDF8</color>
     <color name="text_primary">#F0F7FF</color>
     <color name="text_secondary">#B2C9E8</color>
     <color name="border_blue">#274C7E</color>
-    <color name="status_connected">#22C55E</color>
     <color name="error_coral">#F87171</color>
 </resources>
