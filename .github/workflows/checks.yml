@@ -1,0 +1,37 @@
+# Build, tests and lint for every pull request, or by hand. release.yml runs them again before publishing.
+name: Checks
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the version and its notes
+        run: python3 tools/release.py check
+
+      - uses: ./.github/actions/setup
+
+      - name: Tests and lint
+        run: ./gradlew testDebugUnitTest lintDebug assembleDebug --console=plain
+
+      - name: Keep the pictures of the screens and the reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reports
+          path: |
+            app/build/screens
+            app/build/reports

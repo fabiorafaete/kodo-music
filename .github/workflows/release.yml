@@ -1,0 +1,60 @@
+# Builds, signs and publishes a version. Runs when a tag such as v1.4.0 or v1.5.0-alpha.1 is pushed.
+# See docs/updates.md.
+name: Release
+
+on:
+  push:
+    tags: ["v[0-9]*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check that the tag, the version and the notes match
+        run: python3 tools/release.py check "$GITHUB_REF_NAME"
+
+      - uses: ./.github/actions/setup
+
+      - name: Tests and lint
+        run: ./gradlew testDebugUnitTest lintDebug --console=plain
+
+      - name: Build and sign
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          test -n "$KEYSTORE_BASE64" || { echo "The signing secrets are missing: see docs/updates.md"; exit 1; }
+          trap 'rm -rf keystore keystore.properties' EXIT
+          mkdir -p keystore
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > keystore/release.jks
+          {
+            echo "storeFile=keystore/release.jks"
+            echo "storePassword=$KEYSTORE_PASSWORD"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "keyPassword=$KEY_PASSWORD"
+          } > keystore.properties
+          ./gradlew assembleRelease --console=plain
+
+      # Refuses an APK of another version, without the native library or signed with another key.
+      - name: Gather the files
+        run: python3 tools/release.py pack dist
+
+      # A draft until every file is there: the app must never find half a release.
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          options=(--draft --notes-file dist/release-notes.md --title "Music Lite ${GITHUB_REF_NAME#v}")
+          latest=(--latest)
+          case "$GITHUB_REF_NAME" in *-*) options+=(--prerelease); latest=() ;; esac
+          gh release create "$GITHUB_REF_NAME" "${options[@]}"
+          gh release upload "$GITHUB_REF_NAME" dist/MusicLite.apk dist/SHA256SUMS
+          gh release edit "$GITHUB_REF_NAME" --draft=false "${latest[@]}"

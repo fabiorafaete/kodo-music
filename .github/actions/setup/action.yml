@@ -1,0 +1,33 @@
+name: Set up the build
+description: Java, Android SDK, Rust and the native library of this commit.
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-java@v4
+      with:
+        distribution: temurin
+        java-version: 17
+
+    - uses: gradle/actions/setup-gradle@v4
+
+    - uses: android-actions/setup-android@v3
+
+    - uses: dtolnay/rust-toolchain@stable
+      with:
+        targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
+
+    # The library only changes with these files.
+    - id: native
+      uses: actions/cache@v4
+      with:
+        path: app/src/main/jniLibs
+        key: native-${{ hashFiles('native.lock', 'tools/build_native.py', '**/NativeBridge.kt') }}
+
+    - name: Build the native library
+      if: steps.native.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        yes | sdkmanager "ndk;27.2.12479018" > /dev/null
+        cargo install cargo-ndk --locked
+        ANDROID_NDK_HOME="$ANDROID_HOME/ndk/27.2.12479018" python3 tools/build_native.py
