@@ -96,6 +96,7 @@ class PlaybackService : MediaSessionService() {
         override fun onAudioSessionIdChanged(audioSessionId: Int) = speakerSound.attach(audioSessionId)
 
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+            if (ResumeRules.mustRestart(reason, player.currentPosition)) player.seekTo(0L)
             queue.onTrackChanged()
             if (player.isPlaying) onPlaying()
         }

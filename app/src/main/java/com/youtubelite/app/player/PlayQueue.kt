@@ -64,7 +64,7 @@ class PlayQueue(
             QueueSnapshot(
                 tracks = (0 until count).map { TrackMediaItems.toTrack(player.getMediaItemAt(it)) },
                 index = player.currentMediaItemIndex,
-                positionMs = player.currentPosition,
+                positionMs = ResumeRules.positionToSave(player.currentPosition, player.duration),
                 source = source,
                 nextCursor = nextCursor
             )
