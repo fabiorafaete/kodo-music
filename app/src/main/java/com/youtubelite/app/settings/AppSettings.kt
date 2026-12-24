@@ -3,7 +3,6 @@ package com.youtubelite.app.settings
 import android.content.SharedPreferences
 import android.net.Uri
 import android.os.Build
-import com.youtubelite.app.BuildConfig
 import com.youtubelite.app.update.UpdateChannel
 
 enum class AudioQuality { BALANCED, ECONOMY, MAXIMUM }
@@ -50,7 +49,7 @@ class AppSettings(
         set(value) = prefs.edit().putBoolean(KEY_SPEAKER_SOUND, value).apply()
 
     var updateChannel: UpdateChannel
-        get() = enum("update_channel", UpdateChannel.defaultFor(BuildConfig.VERSION_NAME))
+        get() = enum("update_channel", UpdateChannel.DEFAULT)
         set(value) = prefs.edit().putString("update_channel", value.name).apply()
 
     var skippedVersion: String

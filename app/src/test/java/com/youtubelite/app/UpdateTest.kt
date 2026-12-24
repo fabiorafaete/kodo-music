@@ -137,8 +137,20 @@ class UpdateTest {
         val ordered = listOf("1.4.0-alpha.2", "1.4.0-alpha.10", "1.4.0", "1.4.1", "1.10.0", "2.0.0").map { SemVer.parse(it)!! }
         assertEquals(ordered, ordered.shuffled().sorted())
         listOf("", "native-libs", "1.2.x", "v").forEach { assertEquals(null, SemVer.parse(it)) }
-        assertEquals(UpdateChannel.ALPHA, UpdateChannel.defaultFor("1.4.0-alpha.1"))
-        assertEquals(UpdateChannel.STABLE, UpdateChannel.defaultFor("1.4.0"))
+    }
+
+    @Test
+    fun testChannelIsTheDefaultAndTheChoiceIsKept() {
+        assertEquals(UpdateChannel.ALPHA, settings.updateChannel)
+        publish("1.5.0", "1.6.0-alpha.1")
+        val u = updater()
+        u.check(manual = true)
+        assertEquals("1.6.0-alpha.1", u.await<UpdateState.Available>().release.version)
+        settings.updateChannel = UpdateChannel.STABLE
+        Thread.sleep(20)
+        val stable = updater()
+        stable.check(manual = true)
+        assertEquals("1.5.0", stable.await<UpdateState.Available>().release.version)
     }
 
     @Test
@@ -239,6 +251,7 @@ class UpdateTest {
             entry("native-libs", "") + "</feed>").toByteArray()
         server.files["/me/app/releases/download/v1.5.0/KodoMusic.apk"] = server.files.getValue("/apk")
         server.files["/me/app/releases/download/v1.5.0/SHA256SUMS"] = server.files.getValue("/sums")
+        settings.updateChannel = UpdateChannel.STABLE
         val u = updater()
         u.check(manual = true)
         val release = u.await<UpdateState.Available>().release

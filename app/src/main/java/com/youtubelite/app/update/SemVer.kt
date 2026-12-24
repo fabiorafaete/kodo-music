@@ -49,8 +49,7 @@ enum class UpdateChannel {
     ALPHA;
 
     companion object {
-        /** Who installed a test version keeps getting them until choosing another channel. */
-        fun defaultFor(version: String): UpdateChannel =
-            if (SemVer.parse(version)?.isPreRelease == true) ALPHA else STABLE
+        /** While the app is young, everyone gets the news first; each person can choose Stable in the settings. */
+        val DEFAULT = ALPHA
     }
 }

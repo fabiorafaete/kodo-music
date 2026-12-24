@@ -23,8 +23,8 @@ may skip it in the next ones.
 
 | Channel | Versions | Example |
 |---|---|---|
-| Stable | Final versions only. The default for who installs one. | `1.0.0` |
-| Tests | Test versions and final ones. The default for who installs a test version. | `1.5.0-alpha.1` |
+| Stable | Final versions only. | `1.0.0` |
+| Tests | Test versions and final ones. The default. | `1.5.0-alpha.1` |
 
 The channel is in *Settings → Updates*. Changing from tests to stable never installs an older version.
 

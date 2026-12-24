@@ -133,8 +133,8 @@ class ScreenTest : ScreenTestBase() {
         assertEquals(listOf(GestureMode.VOLUME, 3, true), listOf(s.gestureMode, s.parallelDownloads, s.playlistsOnlyOnWifi))
         assertTrue(!a.findViewById<View>(R.id.rbQualityEconomy).isEnabled)
         a.findViewById<View>(R.id.swSpeakerSound).performClick()
-        a.findViewById<View>(R.id.rbChannelAlpha).performClick()
-        assertEquals(false to UpdateChannel.ALPHA, s.speakerSound to s.updateChannel)
+        a.findViewById<View>(R.id.rbChannelStable).performClick()
+        assertEquals(false to UpdateChannel.STABLE, s.speakerSound to s.updateChannel)
         checkTargets(a.findViewById(R.id.settingsRoot))
         val scroll = a.findViewById<View>(R.id.btnCheckUpdate).let { generateSequence(it) { v -> v.parent as? View }
             .first { v -> v is androidx.core.widget.NestedScrollView } }
