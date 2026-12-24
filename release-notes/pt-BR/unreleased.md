@@ -1,5 +1,9 @@
 ## [Não lançado]
 
+### Novo
+
+- Assistente Kodo: ligue no alto da tela e diga "Kodo" com o pedido. Exemplos: "Kodo, toque Evidências de Chitãozinho e Xororó", "toque a playlist forró", "próxima", "próxima playlist", "pula para a música 5", "pausa", "volume 5", "que música é essa". Se disser só "Kodo", espere o som e fale. Funciona também com a tela apagada.
+
 ### Mudou
 
 - Com a busca vazia e a conta conectada, a guia Músicas mostra as músicas recomendadas para você.

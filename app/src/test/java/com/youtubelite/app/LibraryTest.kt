@@ -86,6 +86,19 @@ class LibraryTest {
     }
 
     @Test
+    fun everySongSaysTheListItIsIn() {
+        val library = open()
+        assertTrue(library.everySong().isEmpty())
+        library.addToPlaylist(playlist("VLPL1", "Rock"), listOf(track(1), track(2)))
+        library.onDownloaded(track(1), "content://1")
+        library.onDownloaded(track(3), "content://3")
+        val places = library.everySong().associate { it.track.title to it.list }
+        assertEquals(setOf("T1", "T3"), places.keys) // the second one is not on the phone yet
+        assertEquals("Rock", library.list().first { it.browseId == places["T1"] }.title)
+        assertEquals(DownloadLibrary.SINGLE_LIST, places["T3"])
+    }
+
+    @Test
     fun brokenFileStartsEmptyAndDownloadingAgainMovesUp() {
         file.writeText("{broken")
         val library = open()

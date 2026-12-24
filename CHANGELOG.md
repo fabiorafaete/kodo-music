@@ -7,6 +7,13 @@ The notes that the app shows, in Portuguese, are in [release-notes/pt-BR](releas
 
 ## [Unreleased]
 
+### Added
+
+- Assistant "Kodo", turned on at the top of the main screen. It understands orders in Brazilian Portuguese: songs,
+  artists and playlists by name, next and previous song or playlist, a song by its number, pause, volume, shuffle and
+  more. It also works with the screen off, and after the name alone it waits for the order. See
+  [docs/assistant.md](docs/assistant.md).
+
 ### Changed
 
 - With the search box empty, "Músicas" shows the songs recommended to the connected account instead of an empty list.

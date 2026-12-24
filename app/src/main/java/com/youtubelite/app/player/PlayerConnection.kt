@@ -67,14 +67,34 @@ class PlayerConnection(private val context: Context, private val onChange: (NowP
 
     fun play(tracks: List<TrackItem>, index: Int, source: ListSource?, nextCursor: String) = run { c ->
         c.setMediaItems(tracks.map(TrackMediaItems::toMediaItem), index, if (tracks[index].live) C.TIME_UNSET else 0L)
+        c.shuffleModeEnabled = false // a new list starts in its order
+        sendSource(c, source, nextCursor)
+        c.prepare()
+        c.play()
+    }
+
+    private fun sendSource(c: MediaController, source: ListSource?, nextCursor: String) {
         c.sendCustomCommand(PlaybackService.COMMAND_SOURCE, Bundle().apply {
             putString(PlaybackService.ARG_KIND, source?.kind?.name)
             putString(PlaybackService.ARG_QUERY, source?.arg)
             putString(PlaybackService.ARG_CURSOR, nextCursor)
         })
-        c.prepare()
-        c.play()
     }
+
+    /** Adds songs after the queue. From now on it grows with [source]. */
+    fun continueWith(tracks: List<TrackItem>, source: ListSource?, nextCursor: String) = run { c ->
+        val known = (0 until c.mediaItemCount).mapTo(HashSet()) { c.getMediaItemAt(it).mediaId }
+        c.addMediaItems(tracks.map(TrackMediaItems::toMediaItem).filter { known.add(it.mediaId) })
+        sendSource(c, source, nextCursor)
+    }
+
+    /** What is in the queue. Empty until the connection is ready. */
+    val tracks: List<TrackItem>
+        get() = controller?.let { c -> (0 until c.mediaItemCount).map { TrackMediaItems.toTrack(c.getMediaItemAt(it)) } }
+            .orEmpty()
+
+    /** Position in [tracks] of the current song. */
+    val index: Int get() = controller?.currentMediaItemIndex ?: 0
 
     fun togglePlay() = run { c -> if (wantsToPlay(c)) c.pause() else resume(c) }
 
@@ -88,7 +108,27 @@ class PlayerConnection(private val context: Context, private val onChange: (NowP
         resume(c)
     }
 
+    fun pause() = run { it.pause() }
+
+    fun resume() = run(::resume)
+
+    /** Another song of the queue, from its beginning. */
+    fun playItem(index: Int) = run { c ->
+        c.seekToDefaultPosition(index)
+        resume(c)
+    }
+
     fun seekTo(ms: Long) = run { it.seekTo(ms) }
+
+    fun setShuffle(on: Boolean) = run { it.shuffleModeEnabled = on }
+
+    /** Turns the music down while the assistant listens. See [Ducking]. */
+    fun lowerVolume(low: Boolean) = run {
+        it.sendCustomCommand(
+            PlaybackService.COMMAND_LOWER_VOLUME,
+            Bundle().apply { putBoolean(PlaybackService.ARG_ENABLED, low) }
+        )
+    }
 
     fun stop() = run { it.sendCustomCommand(PlaybackService.COMMAND_STOP, Bundle.EMPTY) }
 

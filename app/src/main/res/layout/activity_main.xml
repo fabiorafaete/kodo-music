@@ -10,6 +10,18 @@
     android:importantForAccessibility="no"
     android:paddingHorizontal="@dimen/screen_padding">
 
+    <com.google.android.material.materialswitch.MaterialSwitch
+        android:id="@+id/swAssistant"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:minHeight="48dp"
+        android:text="@string/assistant"
+        android:textColor="@color/text_primary"
+        android:textSize="16sp"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
     <TextView
         android:id="@+id/tvAppTitle"
         android:layout_width="0dp"
@@ -29,13 +41,12 @@
         style="@style/Button.Tonal"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
         android:ellipsize="end"
         android:maxWidth="160dp"
         android:maxLines="1"
         android:text="@string/connect_btn"
         app:layout_constraintEnd_toStartOf="@id/btnSettings"
-        app:layout_constraintTop_toTopOf="parent" />
+        app:layout_constraintTop_toBottomOf="@id/swAssistant" />
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnSettings"
@@ -53,7 +64,7 @@
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/btnConnect"
-        android:layout_marginTop="8dp"
+        android:layout_marginTop="4dp"
         android:background="@drawable/bg_field"
         android:gravity="center_vertical"
         android:minHeight="52dp"
@@ -106,7 +117,7 @@
         android:id="@+id/rowTabs"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
+        android:layout_marginTop="8dp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/boxSearch">

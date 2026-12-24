@@ -34,9 +34,9 @@ The person using this app may be blind. Every screen must work with TalkBack alo
 ## 3. Architecture
 
 - One responsibility per class. The table in `README.md` says what each package does.
-- `data`, `library`, `download`, `player`, `settings`, `update` and `text` never import from `ui`. A service or receiver may only
+- `data`, `library`, `download`, `player`, `voice`, `settings`, `update` and `text` never import from `ui`. A service or receiver may only
   open `MainActivity` from its notification.
-- Only `NativeGateway` calls the native library. Every call has a time limit and returns an error code; none may block
+- Only `NativeGateway` calls `libvideourl.so`, and only `VoiceEngine.kt` calls `libkodovoice.so`. Every call of the first has a time limit and returns an error code; none may block
   the main thread.
 - What the native library cannot do yet is a flag in `NativeFeatures`, shown as unavailable instead of failing.
 - `PlaybackService` owns the queue and does not depend on the screen. The screen only sends commands.
@@ -53,6 +53,8 @@ The person using this app may be blind. Every screen must work with TalkBack alo
 - The sound stays stereo. An effect treats both channels alike, never raises the peak of the song, and can be turned
   off.
 - Downloads always resume, are checked before they reach the person's folder, and one failure never stops the queue.
+- The assistant is off until the person turns it on. It never opens the microphone of a Bluetooth device, which would
+  ruin the music, never keeps or logs sound, and always gives the music its volume back.
 - Never delete the person's songs without asking.
 
 ## 5. Security
@@ -66,7 +68,7 @@ The person using this app may be blind. Every screen must work with TalkBack alo
 
 - **Mandatory: every new function, rule or fix comes with its tests in the same commit**, for what it does and for how it
   fails (no network, empty or strange answer). Without them the work is not finished. Tests do not use the internet: imitate the server.
-- Before finishing, run `./gradlew testDebugUnitTest lintDebug`, and look at the pictures in `app/build/screens` when a
+- Before finishing, run `cargo test` in `voice` when it changes, `./gradlew testDebugUnitTest lintDebug`, and look at the pictures in `app/build/screens` when a
   layout changes. `ProjectRulesTest` checks part of this file.
 - TalkBack, Bluetooth, volume with the screen off and installing an update can only be tested on a phone. Say clearly
   what was not tested there.
@@ -84,7 +86,7 @@ The person using this app may be blind. Every screen must work with TalkBack alo
 - The commit title is a short English sentence starting with a verb in the present, without prefixes:
   `Plays downloaded playlists offline`. The body says why and what changes. End with `Co-Authored-By` of the tool.
 - A change the person notices goes into `CHANGELOG.md` and `release-notes/pt-BR/unreleased.md` in the same commit.
-- Never commit `libvideourl.so`. After changing the library, update `native.lock` to a commit that is already pushed.
+- Never commit `libvideourl.so` nor `libkodovoice.so`. After changing the library, update `native.lock` to a commit that is already pushed.
 - Versions and releases follow `docs/updates.md`.
 
 ## 8. This file

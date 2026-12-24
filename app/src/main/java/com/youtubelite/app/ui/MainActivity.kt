@@ -80,6 +80,8 @@ class MainActivity : AppCompatActivity() {
         submitSearch()
     }
 
+    private val assistantSwitch = AssistantSwitch(this, ::toast)
+
     private val notifPermLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { }
@@ -111,6 +113,7 @@ class MainActivity : AppCompatActivity() {
             vm.selectTab(tab, searchIsEmpty = binding.etSearch.text.isBlank())
         }
         UpdateDialogs(this, YoutubeLiteApp.from(this).updater)
+        assistantSwitch.attach(binding.swAssistant)
 
         if (short) moveToActions(binding.swAutoNext)
         if (compact) useCompactLayout()
@@ -122,7 +125,7 @@ class MainActivity : AppCompatActivity() {
     /** Short screen: what took whole rows goes to the row of actions, and the list gains the space. */
     private fun useCompactLayout() {
         moveToActions(binding.groupFilters, 0)
-        listOf(binding.btnConnect, binding.btnSettings).forEach { moveToActions(it) }
+        listOf(binding.swAssistant, binding.btnConnect, binding.btnSettings).forEach { moveToActions(it) }
         binding.tvAppTitle.isVisible = false
         binding.boxSearch.updateLayoutParams<ConstraintLayout.LayoutParams> {
             topToBottom = ConstraintLayout.LayoutParams.UNSET
@@ -143,6 +146,7 @@ class MainActivity : AppCompatActivity() {
         super.onStart()
         showGesturePad(accessibility.isTouchExplorationEnabled)
         accessibility.addTouchExplorationStateChangeListener(screenReaderListener)
+        assistantSwitch.resume()
         YoutubeLiteApp.from(this).updater.checkQuietly()
     }
 

@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.provider.DocumentsContract
+import android.provider.Settings
 import android.widget.RadioGroup
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
@@ -37,6 +38,14 @@ class SettingsActivity : AppCompatActivity() {
 
         b.swSpeakerSound.isChecked = settings.speakerSound
         b.swSpeakerSound.setOnCheckedChangeListener { _, on -> settings.speakerSound = on }
+
+        b.btnAssistantBattery.setOnClickListener {
+            try {
+                startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+            } catch (_: ActivityNotFoundException) {
+                startActivity(Intent(Settings.ACTION_SETTINGS))
+            }
+        }
 
         b.swWifiOnly.isChecked = settings.playlistsOnlyOnWifi
         b.swWifiOnly.setOnCheckedChangeListener { _, on ->

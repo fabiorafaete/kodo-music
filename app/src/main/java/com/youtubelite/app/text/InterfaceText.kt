@@ -133,6 +133,23 @@ object InterfaceText {
         if (paused > 0) add(if (paused == 1) "1 parada" else "$paused paradas")
     }.joinToString(", ")
 
+    // Assistant
+    const val ASSISTANT_OFF = "Assistente desativado"
+    const val ASSISTANT_HELP = "Diga Kodo e, por exemplo: toque Evidências de Chitãozinho e Xororó, " +
+        "toque a playlist forró, próxima, anterior, próxima playlist, pula para a música 5, pausa, continua, " +
+        "aumenta o volume, modo aleatório, ou que música é essa"
+    const val ONLY_MUSIC = "Eu só cuido da música"
+    const val NOTHING_IN_QUEUE = "Nenhuma música na fila"
+    const val NO_OTHER_PLAYLIST = "Não encontrei outra playlist"
+    const val SHUFFLE_ON = "Modo aleatório ativado"
+    const val SHUFFLE_OFF = "Modo aleatório desativado"
+    fun nowPlaying(title: String, artist: String) = if (artist.isBlank()) title else "$title, de $artist"
+    fun playlist(name: String) = "Playlist $name"
+    fun notFound(query: String) = "Não encontrei $query"
+    fun notFoundHere(query: String) = "Não encontrei $query nesta playlist"
+    fun playingInstead(query: String, playlist: String) = "Não encontrei a playlist $query. Tocando $playlist"
+    fun onlySongsInList(n: Int) = "Esta lista tem ${songs(n)}"
+
     // App update
     const val UPDATE_CHECKING = "Verificando atualizações"
     const val UPDATE_CHECK_FAILED = "Não foi possível verificar atualizações agora. Tente mais tarde"

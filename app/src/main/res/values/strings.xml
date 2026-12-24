@@ -130,6 +130,18 @@
     <string name="settings_sound">Som</string>
     <string name="speaker_sound">Ajustar o som para caixas e TV</string>
     <string name="speaker_sound_help">Em caixa Bluetooth, TV ou cabo, reforça um pouco os graves e os agudos e evita distorção no volume alto. No alto-falante do celular nada muda.</string>
+    <!-- Assistant -->
+    <string name="assistant">Assistente Kodo</string>
+    <string name="assistant_listening">Assistente Kodo ligado</string>
+    <string name="assistant_how">Diga \"Kodo\" e o que quer ouvir</string>
+    <string name="assistant_turn_off">Desativar assistente</string>
+    <string name="assistant_microphone_needed">Para usar o Assistente Kodo, permita o microfone</string>
+    <string name="assistant_unavailable">Este celular não tem reconhecimento de voz</string>
+    <string name="settings_assistant">Assistente Kodo</string>
+    <string name="assistant_help">Ligue o Assistente Kodo no alto da tela principal. Com ele ligado, o microfone fica aberto, até com a tela apagada, só para esperar você dizer \"Kodo\". Nada do que é dito antes disso é gravado ou sai do celular. Depois do nome, o reconhecimento de voz do Android entende o pedido.</string>
+    <string name="assistant_examples">Exemplos: \"Kodo, toque Evidências de Chitãozinho e Xororó\", \"toque a playlist forró\", \"próxima\", \"anterior\", \"próxima playlist\", \"pula para a música 5\", \"pausa\", \"continua\", \"volume 5\", \"modo aleatório\", \"que música é essa\", \"ajuda\".</string>
+    <string name="assistant_battery">Permitir com a tela apagada</string>
+    <string name="assistant_battery_help">Alguns celulares param o assistente para poupar bateria. Neste botão, escolha o Kodo Music e permita o uso sem restrições.</string>
     <!-- App update -->
     <string name="settings_updates">Atualizações</string>
     <string name="app_version">Versão instalada: %1$s</string>

@@ -53,6 +53,7 @@ class PlaybackService : MediaSessionService() {
     private var mediaSession: MediaSession? = null
     private lateinit var live: LivePlayback
     private lateinit var speakerSound: SpeakerSound
+    private val ducking by lazy { Ducking(scope) { player.volume = it } }
 
     private var failuresInARow = 0
     private var lastReported: String? = null
@@ -175,7 +176,7 @@ class PlaybackService : MediaSessionService() {
         ): MediaSession.ConnectionResult {
             val commands = MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS.buildUpon()
             if (controller.packageName == packageName || session.isMediaNotificationController(controller)) {
-                commands.add(COMMAND_STOP).add(COMMAND_AUTO_NEXT).add(COMMAND_SOURCE)
+                commands.add(COMMAND_STOP).add(COMMAND_AUTO_NEXT).add(COMMAND_SOURCE).add(COMMAND_LOWER_VOLUME)
             }
             return MediaSession.ConnectionResult.AcceptedResultBuilder(session)
                 .setAvailableSessionCommands(commands.build())
@@ -202,6 +203,7 @@ class PlaybackService : MediaSessionService() {
                     app.queueStore.autoNext = enabled
                     player.pauseAtEndOfMediaItems = !enabled
                 }
+                COMMAND_LOWER_VOLUME -> ducking.lower(args.getBoolean(ARG_ENABLED))
                 COMMAND_SOURCE -> {
                     val source = ListSource.of(args.getString(ARG_KIND).orEmpty(), args.getString(ARG_QUERY).orEmpty())
                     queue.setSource(source, args.getString(ARG_CURSOR).orEmpty())
@@ -239,6 +241,7 @@ class PlaybackService : MediaSessionService() {
         val COMMAND_STOP = SessionCommand("com.youtubelite.app.STOP", Bundle.EMPTY)
         val COMMAND_AUTO_NEXT = SessionCommand("com.youtubelite.app.AUTO_NEXT", Bundle.EMPTY)
         val COMMAND_SOURCE = SessionCommand("com.youtubelite.app.SOURCE", Bundle.EMPTY)
+        val COMMAND_LOWER_VOLUME = SessionCommand("com.youtubelite.app.LOWER_VOLUME", Bundle.EMPTY)
         const val ARG_ENABLED = "enabled"
         const val ARG_KIND = "kind"
         const val ARG_QUERY = "query"

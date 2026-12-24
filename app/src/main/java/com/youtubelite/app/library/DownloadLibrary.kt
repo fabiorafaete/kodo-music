@@ -156,6 +156,18 @@ class DownloadLibrary(
         return SearchPage(ok = true, items = items, hasMore = false, nextCursor = "")
     }
 
+    /** A song on the phone and the `browseId` of a list that has it. */
+    data class Place(val track: TrackItem, val list: String)
+
+    /** Every song, without checking the files: whoever plays one asks [page], which does. */
+    @Synchronized
+    fun everySong(): List<Place> {
+        load()
+        importOlder()
+        val lists = playlists.values.flatMap { p -> p.songs.map { it to TrackItem.DOWNLOADED_PREFIX + p.id } }.toMap()
+        return songs.map { (key, saved) -> Place(saved.track, lists[key] ?: SINGLE_LIST) }
+    }
+
     private fun playlistItems(): List<TrackItem> {
         val (all, single, available) = synchronized(this) {
             load()

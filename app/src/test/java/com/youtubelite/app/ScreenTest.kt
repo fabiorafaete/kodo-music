@@ -32,6 +32,9 @@ import com.youtubelite.app.update.Release
 import com.youtubelite.app.update.UpdateChannel
 import com.youtubelite.app.update.UpdateState
 import org.robolectric.shadows.ShadowDialog
+import org.robolectric.shadows.ShadowToast
+import android.widget.CompoundButton
+import com.youtubelite.app.ui.MainActivity
 import com.youtubelite.app.ui.AppTab
 import com.youtubelite.app.ui.GesturePad
 import com.youtubelite.app.player.NowPlaying
@@ -70,6 +73,22 @@ class ScreenTest : ScreenTestBase() {
         assertNull(row(1).stateDescription) // setting this on the View would make it speak
         assertEquals("Tocando agora", info(row(1)).stateDescription)
         assertNull(info(row(0)).stateDescription)
+    }
+
+    @Test
+    fun theAssistantIsOffAndNeedsTheMicrophone() {
+        val a = open { it }
+        val button = a.findViewById<CompoundButton>(R.id.swAssistant)
+        val settings = YoutubeLiteApp.instance.settings
+        assertEquals("Assistente Kodo", button.text.toString())
+        assertFalse(button.isChecked || settings.assistant)
+        button.performClick() // this simulator has no speech recognizer
+        assertFalse("it cannot look on while it is off", button.isChecked || settings.assistant)
+        assertEquals("Este celular não tem reconhecimento de voz", ShadowToast.getTextOfLatestToast())
+        // The permission was taken away in the settings of Android.
+        settings.assistant = true
+        Robolectric.buildActivity(MainActivity::class.java).setup()
+        assertFalse(settings.assistant)
     }
 
     @Test
