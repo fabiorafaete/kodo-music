@@ -108,7 +108,7 @@ class MainActivity : AppCompatActivity() {
         downloadPanel = DownloadPanel(binding, vm) { startActivity(Intent(this, OpenFolderActivity::class.java)) }
         listPanel = ListPanel(binding, vm, PlaylistDialogs(this, vm, ::toast), compact) { tab ->
             if (searchPanel.isOpen) closeSearch()
-            vm.selectTab(tab)
+            vm.selectTab(tab, searchIsEmpty = binding.etSearch.text.isBlank())
         }
         UpdateDialogs(this, YoutubeLiteApp.from(this).updater)
 

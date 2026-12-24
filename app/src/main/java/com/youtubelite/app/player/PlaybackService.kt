@@ -5,7 +5,11 @@ import android.content.Intent
 import android.content.SharedPreferences
 import android.net.Uri
 import android.os.Bundle
+import android.os.SystemClock
+import android.util.Log
+import android.view.KeyEvent
 import androidx.annotation.OptIn
+import androidx.core.content.IntentCompat
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
@@ -125,6 +129,7 @@ class PlaybackService : MediaSessionService() {
             player.prepare()
             return
         }
+        Log.w(TAG, FailureReport.of(error))
         if (live.recover(error)) return
         failuresInARow++
         val offline = generateSequence<Throwable>(error) { it.cause }
@@ -153,6 +158,17 @@ class PlaybackService : MediaSessionService() {
     }
 
     private inner class SessionCallback : MediaSession.Callback {
+        private val previousButton = PreviousButton(SystemClock::elapsedRealtime)
+
+        override fun onMediaButtonEvent(
+            session: MediaSession,
+            controllerInfo: MediaSession.ControllerInfo,
+            intent: Intent
+        ): Boolean {
+            val key = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_KEY_EVENT, KeyEvent::class.java) ?: return false
+            return previousButton.isCopy(key.keyCode, key.action == KeyEvent.ACTION_DOWN)
+        }
+
         override fun onConnect(
             session: MediaSession,
             controller: MediaSession.ControllerInfo
@@ -216,6 +232,7 @@ class PlaybackService : MediaSessionService() {
     }
 
     companion object {
+        const val TAG = "KodoPlayback"
         private const val MAX_SKIPS = 3
         private const val WARM_UP_AFTER_MS = 800L
 

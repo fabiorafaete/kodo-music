@@ -106,8 +106,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     // --- Lists ---
 
-    /** The tab that is already open loads again; the others show what was loaded in the last minutes. */
-    fun selectTab(tab: AppTab) {
+    /**
+     * The tab that is already open loads again; the others show what was loaded in the last minutes. With the search box
+     * empty, the last search is over and the tabs show what is of the account.
+     */
+    fun selectTab(tab: AppTab, searchIsEmpty: Boolean = false) {
+        if (searchIsEmpty) _state.update { it.copy(query = "") }
         val current = _state.value
         if (tab == current.tab && current.collection == null) repo.forgetRecent()
         _state.update { it.copy(tab = tab).withoutSelection() }
@@ -146,6 +150,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             AppTab.HOME -> load(Pager(ListSource(ListSource.Kind.HOME)))
             AppTab.MUSIC ->
                 if (query.isNotBlank()) load(Pager(ListSource(_state.value.filter.kind, query)))
+                else if (_state.value.connected) load(Pager(ListSource(ListSource.Kind.HOME))) // recommended songs
                 else showEmpty(InterfaceText.TYPE_A_SONG)
             AppTab.LIKED ->
                 if (_state.value.connected) load(Pager(ListSource(ListSource.Kind.LIKED)))

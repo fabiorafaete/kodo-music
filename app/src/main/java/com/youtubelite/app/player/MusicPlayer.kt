@@ -8,7 +8,6 @@ import androidx.media3.common.Player
 import androidx.media3.common.TrackSelectionParameters
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultDataSource
-import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.datasource.ResolvingDataSource
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.DefaultRenderersFactory
@@ -34,12 +33,8 @@ fun createMusicPlayer(context: Context, resolver: StreamResolver, autoNext: Bool
         .setPrioritizeTimeOverSizeThresholds(true)
         .build()
 
-    val http = DefaultHttpDataSource.Factory()
-        .setAllowCrossProtocolRedirects(true)
-        .setConnectTimeoutMs(8_000)
-        .setReadTimeoutMs(12_000)
     val sources = DefaultMediaSourceFactory(
-        ResolvingDataSource.Factory(DefaultDataSource.Factory(context, http), resolver)
+        ResolvingDataSource.Factory(DefaultDataSource.Factory(context, QuickConnectSource.factory()), resolver)
     )
         .setLoadErrorHandlingPolicy(StreamErrorPolicy(resolver::onRefused))
 
