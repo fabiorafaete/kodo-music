@@ -7,6 +7,11 @@ The notes that the app shows, in Portuguese, are in [release-notes/pt-BR](releas
 
 ## [Unreleased]
 
+### Fixed
+
+- A song could take more than 10 seconds to start when a connection to the audio server was not answered. The player now
+  gives up on it after 2.5 seconds for each address and asks again at once, with the usual patience for slow networks.
+
 ## [1.2.0] - 2026-12-24
 
 ### Added
