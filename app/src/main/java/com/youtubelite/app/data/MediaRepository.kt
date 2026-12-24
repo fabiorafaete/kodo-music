@@ -45,7 +45,7 @@ class MediaRepository(private val bridge: BridgePort) {
             if (first.ok || NativeError.isTransient(first.errorCode)) first
             else searchYouTubeMusic(query).takeIf { it.ok }?.copy(hasMore = false, nextCursor = "") ?: first
         }
-        val found = runCatching { lists.get(PLAYLIST_WAIT_MS, TimeUnit.MILLISECONDS) }.getOrNull()
+        val found = runCatching { lists.get(EXTRA_WAIT_MS, TimeUnit.MILLISECONDS) }.getOrNull()
             ?.takeIf { it.ok }?.items.orEmpty().take(MAX_MIXED_PLAYLISTS)
         if (!songs.ok && found.isEmpty()) return songs
         return songs.copy(
@@ -73,10 +73,29 @@ class MediaRepository(private val bridge: BridgePort) {
         return parseFeedPage(raw, onlyPlaylists = false)
     }
 
-    /** Broadcasts happening now. Without a query, the ones that play music all day. */
+    /**
+     * Broadcasts happening now, of YouTube and of YouTube Music, where artists keep their stations. Without a query,
+     * each page brings another subject: radios, concerts and then the kinds of music.
+     */
     fun searchLive(query: String, cursor: String = ""): SearchPage {
-        val page = parseFeedPage(bridge.ytFeedQuery("live_search", query.ifBlank { InterfaceText.LIVE_DEFAULT_SEARCH }, cursor))
-        return page.copy(items = page.items.filter { it.live && it.hasVideoId })
+        if (query.isNotBlank()) return liveAbout(query, cursor)
+        val subjects = InterfaceText.LIVE_SUBJECTS
+        val at = (cursor.toIntOrNull() ?: 0).coerceIn(subjects.indices)
+        val page = liveAbout(subjects[at], "")
+        val more = at < subjects.lastIndex
+        return page.copy(hasMore = page.ok && more, nextCursor = if (more) "${at + 1}" else "")
+    }
+
+    private fun liveAbout(query: String, cursor: String): SearchPage {
+        fun search(feed: String) = parseFeedPage(bridge.ytFeedQuery(feed, query, cursor))
+            .let { page -> page.copy(items = page.items.filter { it.live && it.hasVideoId }) }
+        if (cursor.isNotBlank()) return search("live_search")
+        val stations = CompletableFuture.supplyAsync { search("music_search_videos") }
+        val broadcasts = search("live_search")
+        val found = runCatching { stations.get(EXTRA_WAIT_MS, TimeUnit.MILLISECONDS) }.getOrNull()
+            ?.takeIf { it.ok }?.items.orEmpty()
+        if (!broadcasts.ok && found.isEmpty()) return broadcasts
+        return broadcasts.copy(ok = true, items = (found + broadcasts.items).distinctBy { it.id })
     }
 
     /** Songs of a playlist, album or artist. */
@@ -206,7 +225,7 @@ class MediaRepository(private val bridge: BridgePort) {
         )
         private const val SONGS_BEFORE_PLAYLISTS = 5
         private const val MAX_MIXED_PLAYLISTS = 5
-        private const val PLAYLIST_WAIT_MS = 6_000L
+        private const val EXTRA_WAIT_MS = 6_000L
         private val TRAILING_TIME = Regex("""^(.*?)(?:\s*•\s*)?(\d{1,2}(?::\d{2}){1,2})$""")
 
         /** YouTube Music sends "Artist • Album • 5:03" in a single field. */

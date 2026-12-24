@@ -2,7 +2,7 @@
 
 ### Novo
 
-- Guia Ao vivo, com as transmissões que estão no ar agora no YouTube, como as rádios de 24 horas. Com a guia aberta, a busca procura só transmissões.
+- Guia Ao vivo, com o que está no ar agora: rádios de 24 horas, estações de artistas do YouTube Music e shows. Cada página traz outro estilo de música. Com a guia aberta, a busca procura só transmissões.
 
 ### Mudou
 

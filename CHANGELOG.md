@@ -9,7 +9,8 @@ The notes that the app shows, in Portuguese, are in [release-notes/pt-BR](releas
 
 ### Added
 
-- "Ao vivo" tab with what YouTube is broadcasting now. The search finds broadcasts while this tab is open.
+- "Ao vivo" tab with what YouTube is broadcasting now: radios, stations of artists from YouTube Music and concerts.
+  Each page brings another kind of music, and the search finds broadcasts while this tab is open.
 
 ### Changed
 

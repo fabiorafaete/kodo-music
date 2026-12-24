@@ -4,6 +4,7 @@ import com.youtubelite.app.data.BridgePort
 import com.youtubelite.app.data.ListSource
 import com.youtubelite.app.data.MediaRepository
 import com.youtubelite.app.download.AudioFiles
+import com.youtubelite.app.text.InterfaceText
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -180,12 +181,14 @@ class MediaRepositoryTest {
     }
 
     private val mixed = object : FakeBridge() {
-        var asked = ""
+        val asked = java.util.concurrent.CopyOnWriteArrayList<String>()
+        var stations: String? = null
         var answer = """{"ok":true,"data":{"hasMore":true,"nextCursor":"N","items":[
             {"type":"video","id":"aaaaaaaaaaa","url":"https://y/watch?v=aaaaaaaaaaa","title":"Radio","live":true},
             {"type":"music","id":"bbbbbbbbbbb","url":"https://y/watch?v=bbbbbbbbbbb","title":"Song (Ao Vivo)","live":false}]}}"""
         override fun ytFeed(feed: String, cursor: String) = answer
-        override fun ytFeedQuery(feed: String, query: String, cursor: String) = answer.also { asked = "$feed|$query|$cursor" }
+        override fun ytFeedQuery(feed: String, query: String, cursor: String) =
+            (stations.takeIf { feed == "music_search_videos" } ?: answer).also { asked += "$feed|$query|$cursor" }
     }
 
     @Test
@@ -193,7 +196,7 @@ class MediaRepositoryTest {
         val repo = MediaRepository(mixed)
         fun titles(kind: ListSource.Kind) = repo.loadPage(ListSource(kind, "x"), "").items.map { it.title }
         assertEquals(listOf("Radio"), titles(ListSource.Kind.LIVE))
-        assertEquals("live_search|x|", mixed.asked)
+        assertEquals(setOf("live_search|x|", "music_search_videos|x|"), mixed.asked.toSet())
         assertEquals("a recorded concert is a song", listOf("Song (Ao Vivo)"), titles(ListSource.Kind.MUSIC_SEARCH))
         assertEquals(listOf("Song (Ao Vivo)"), titles(ListSource.Kind.HOME))
         assertEquals("what the person kept stays", 2, titles(ListSource.Kind.LIKED).size)
@@ -201,10 +204,27 @@ class MediaRepositoryTest {
     }
 
     @Test
+    fun stationsOfYouTubeMusicComeTogether() {
+        val repo = MediaRepository(mixed)
+        mixed.stations = mixed.answer.replace("aaaaaaaaaaa", "ccccccccccc").replace("Radio", "Station")
+        assertEquals(listOf("Station", "Radio"), repo.searchLive("x").items.map { it.title })
+        mixed.stations = "nada"
+        assertEquals("one of them is enough", listOf("Radio"), repo.searchLive("x").items.map { it.title })
+        mixed.asked.clear()
+        repo.searchLive("x", "CUR")
+        assertEquals(listOf("live_search|x|CUR"), mixed.asked)
+    }
+
+    @Test
     fun liveListWithoutQueryOrAnswer() {
         val repo = MediaRepository(mixed)
-        repo.searchLive("", "CUR")
-        assertTrue(mixed.asked.startsWith("live_search|") && !mixed.asked.contains("||") && mixed.asked.endsWith("|CUR"))
+        val subjects = InterfaceText.LIVE_SUBJECTS
+        assertEquals("1", repo.searchLive("").nextCursor)
+        mixed.asked.clear()
+        assertEquals("2", repo.searchLive("", "1").nextCursor)
+        assertTrue("live_search|${subjects[1]}|" in mixed.asked)
+        val last = repo.searchLive("", "${subjects.lastIndex}")
+        assertTrue(last.ok && !last.hasMore && last.nextCursor.isEmpty())
         mixed.answer = "nada"
         assertFalse(repo.searchLive("").ok)
     }

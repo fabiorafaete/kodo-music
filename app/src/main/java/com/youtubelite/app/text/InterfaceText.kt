@@ -34,9 +34,17 @@ object InterfaceText {
     const val EMPTY_PLAYLIST = "Playlist vazia ou indisponível"
     const val DISCONNECTED = "Desconectado"
 
-    /** What the "Ao vivo" tab looks for before the person searches. */
-    const val LIVE_DEFAULT_SEARCH = "rádio música ao vivo 24 horas"
+    /** What each page of the "Ao vivo" tab looks for before the person searches. */
+    val LIVE_SUBJECTS = listOf(
+        "rádio música ao vivo 24 horas", "show ao vivo agora", "estação sertanejo ao vivo", "forró piseiro ao vivo",
+        "pagode samba ao vivo", "louvor gospel ao vivo", "rock ao vivo 24/7", "pop hits live radio", "mpb ao vivo",
+        "funk rap ao vivo", "eletrônica house live radio", "lofi hip hop radio", "jazz live radio"
+    )
     const val NOTHING_LIVE = "Nenhuma transmissão ao vivo encontrada agora"
+    /** The reasons that say what the person can do. The others are technical. */
+    val PLAYBACK_REASONS get() = setOf(
+        LOGIN_REQUIRED, SONG_UNAVAILABLE, RATE_LIMITED, AGE_OR_GEO, REFUSED, LIVE_ENDED, LIVE_UNSUPPORTED
+    )
     fun liveNow(n: Int) = if (n == 1) "1 transmissão ao vivo" else "$n transmissões ao vivo"
 
     fun items(n: Int) = if (n == 1) "1 item" else "$n itens"
