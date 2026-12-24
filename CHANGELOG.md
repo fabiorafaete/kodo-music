@@ -7,6 +7,20 @@ The notes that the app shows, in Portuguese, are in [release-notes/pt-BR](releas
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-24
+
+### Fixed
+
+- The update check works when GitHub refuses its API because many people share an internet address.
+
+### Changed
+
+- The test channel is the default.
+
+### Security
+
+- The published app writes nothing to the log, and has no debug leftovers nor paths of the computer that built it.
+
 ## [1.0.0] - 2026-12-24
 
 First public version. Before it, the app was called Music Lite and had private versions up to 1.4.0.
