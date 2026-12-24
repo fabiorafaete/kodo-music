@@ -97,12 +97,14 @@ class AssistantService : Service() {
 
     /** In the thread of the microphone, every 80 ms. */
     private fun onSound(sound: ByteBuffer) {
-        val detector = parts?.detector ?: return
-        val called = detector.push(sound)
         val current = order
         if (current != null) {
             current.push(sound)
-        } else if (called && session?.isActive != true) {
+            return
+        }
+        if (session?.isActive == true) return
+        val detector = parts?.detector ?: return
+        if (detector.push(sound)) {
             // Made here, and not in the main thread, so that not one step is lost.
             order = if (OrderListener.takesSound) SoundPipe(detector.recent(NAME_SAMPLES)) else null
             scope.launch { answer() }
@@ -118,6 +120,7 @@ class AssistantService : Service() {
                 AssistantSession(Surroundings(parts), NativeVoiceLanguage::parse, parts.actions::execute).run()
             } finally {
                 closeOrder()
+                parts.detector.reset()
             }
         }
     }
@@ -134,23 +137,25 @@ class AssistantService : Service() {
         override suspend fun listen(afterName: Boolean): List<String> {
             if (!OrderListener.takesSound) {
                 // Before Android 13 the recognizer uses the microphone by itself, and only one app can have it.
-                parts.microphone.close()
+                parts.microphone.closeAndWait()
                 return try {
-                    parts.listener.listen(null, ::isUnfinished)
+                    parts.listener.listen(null, ::earlyEndMs, ::endOfSpeechWaitMs)
                 } finally {
                     parts.microphone.start()
                 }
             }
             if (!afterName) order = SoundPipe(ByteArray(0))
             return try {
-                parts.listener.listen(order, ::isUnfinished)
+                parts.listener.listen(order, ::earlyEndMs, ::endOfSpeechWaitMs)
             } finally {
                 closeOrder()
             }
         }
 
-        private fun isUnfinished(readings: List<String>) =
-            NativeVoiceLanguage.parse(readings).action == VoiceAction.NONE
+        private fun earlyEndMs(readings: List<String>) = OrderTiming.settleMs(NativeVoiceLanguage.parse(readings).action)
+
+        private fun endOfSpeechWaitMs(readings: List<String>) =
+            OrderTiming.lastReadingMs(NativeVoiceLanguage.parse(readings).action)
 
         override suspend fun signalReady() = parts.voice.signalReady()
         override suspend fun signalEnd() = parts.voice.signalEnd()
@@ -205,14 +210,14 @@ class AssistantService : Service() {
 
     companion object {
         private const val TAG = "KodoAssistant"
-        private const val MODEL = "kodo.bin"
+        internal const val MODEL = "kodo.bin"
         private const val CHANNEL = "assistant"
         private const val ID = 7203
         private const val ACTION_OFF = "com.youtubelite.app.ASSISTANT_OFF"
         private const val PENDING_FLAGS = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
 
-        /** The name and what came with it: 1.4 seconds. */
-        private const val NAME_SAMPLES = Microphone.SAMPLE_RATE * 11 / 10
+        /** The name and what came with it: 1.3 seconds. */
+        private const val NAME_SAMPLES = Microphone.SAMPLE_RATE * 13 / 10
 
         private val running = MutableStateFlow(false)
 
