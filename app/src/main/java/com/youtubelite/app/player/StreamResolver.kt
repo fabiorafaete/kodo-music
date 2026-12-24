@@ -12,7 +12,6 @@ import com.youtubelite.app.data.ExtractResult
 import com.youtubelite.app.data.NativeError
 import com.youtubelite.app.text.InterfaceText
 import java.io.IOException
-import java.net.SocketTimeoutException
 import java.util.concurrent.ConcurrentHashMap
 
 class StreamUnavailableException(val code: Int, message: String) : IOException(message)
@@ -90,9 +89,6 @@ object RetryRules {
 
     fun refusalDelayMs(errorCount: Int): Long? = if (errorCount > MAX_REFUSALS) null else 300L
 
-    /** One silence is common and connecting again solves it; when it repeats, that server may be down. */
-    fun wantsAnotherServer(errorCount: Int): Boolean = errorCount > 0 && errorCount % 2 == 0
-
     fun isRefusal(httpStatus: Int): Boolean = httpStatus in intArrayOf(401, 403, 404, 410)
 
     /** The native library reads `ytl_alt` as "the last one failed, try another way". */
@@ -116,11 +112,7 @@ class StreamErrorPolicy(private val onRefused: (Uri) -> Unit) : DefaultLoadError
                 onRefused(info.loadEventInfo.dataSpec.uri)
                 RetryRules.refusalDelayMs(info.errorCount)
             }
-            error is HttpDataSource.HttpDataSourceException -> {
-                val unanswered = error.cause is SocketTimeoutException
-                if (unanswered && RetryRules.wantsAnotherServer(info.errorCount)) onRefused(info.loadEventInfo.dataSpec.uri)
-                RetryRules.networkDelayMs(info.errorCount)
-            }
+            error is HttpDataSource.HttpDataSourceException -> RetryRules.networkDelayMs(info.errorCount)
             else -> return super.getRetryDelayMsFor(info)
         }
         return delay ?: androidx.media3.common.C.TIME_UNSET

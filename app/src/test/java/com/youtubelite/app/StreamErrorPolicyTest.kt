@@ -34,20 +34,18 @@ class StreamErrorPolicyTest {
         HttpDataSource.HttpDataSourceException(cause, song, 2001, HttpDataSource.HttpDataSourceException.TYPE_OPEN)
 
     @Test
-    fun silentServerIsChangedOnlyWhenItRepeats() {
-        val silence = connection(SocketTimeoutException())
-        assertEquals(1_000, delayAfter(silence, 1))
+    fun silenceAndLackOfInternetKeepTheAddress() {
+        for (cause in listOf(SocketTimeoutException(), UnknownHostException())) {
+            assertEquals(listOf(1_000L, 2_000L, 4_000L), (1..3).map { delayAfter(connection(cause), it) })
+        }
         assertEquals(emptyList<Uri>(), changed)
-        assertEquals(2_000, delayAfter(silence, 2))
-        assertEquals(listOf(song.uri), changed)
-        delayAfter(silence, 3)
-        assertEquals(1, changed.size)
     }
 
     @Test
-    fun withoutInternetTheAddressIsKept() {
-        (1..4).forEach { delayAfter(connection(UnknownHostException()), it) }
-        assertEquals(emptyList<Uri>(), changed)
+    fun refusedAddressIsReplaced() {
+        val refused = HttpDataSource.InvalidResponseCodeException(403, null, null, emptyMap(), song, ByteArray(0))
+        assertEquals(300, delayAfter(refused, 1))
+        assertEquals(listOf(song.uri), changed)
     }
 
     @Test

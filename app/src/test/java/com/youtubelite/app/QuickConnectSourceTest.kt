@@ -8,9 +8,11 @@ import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.HttpDataSource
 import androidx.media3.datasource.TransferListener
 import com.youtubelite.app.player.QuickConnectSource
+import com.youtubelite.app.player.SecondServer
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertThrows
 import org.junit.Test
@@ -28,11 +30,13 @@ import kotlin.concurrent.thread
 @Config(sdk = [35])
 class QuickConnectSourceTest {
     private val calls = mutableListOf<String>()
+    private val asked = mutableListOf<DataSpec>()
     private val spec = DataSpec(Uri.parse("https://host/audio"))
 
     private inner class FakeSource(private val name: String, var failure: IOException? = null) : DataSource {
         override fun open(dataSpec: DataSpec): Long {
             calls += "$name open"
+            asked += dataSpec
             failure?.let { throw it }
             return 7
         }
@@ -76,6 +80,38 @@ class QuickConnectSourceTest {
         calls.clear()
         source.open(spec)
         assertEquals("the next request is quick again", listOf("quick open"), calls)
+    }
+
+    private val song = DataSpec.Builder()
+        .setUri("https://rr3---sn-near.googlevideo.com/videoplayback?mn=sn-near%2Csn-far-5j&fvip=1&sig=a%3D")
+        .setPosition(5).setHttpRequestHeaders(mapOf("User-Agent" to "Test/1")).build()
+
+    @Test
+    fun silentServerIsReplacedByTheSecondOne() {
+        quick.failure = failure(SocketTimeoutException())
+        assertEquals(7, source.open(song))
+        assertEquals(
+            "https://rr1---sn-far-5j.googlevideo.com/videoplayback?mn=sn-near%2Csn-far-5j&fvip=1&sig=a%3D",
+            asked.last().uri.toString()
+        )
+        assertEquals(song.position to song.httpRequestHeaders, asked.last().position to asked.last().httpRequestHeaders)
+    }
+
+    @Test
+    fun refusalOfTheSecondServerDoesNotCondemnTheAddress() {
+        val silence = failure(SocketTimeoutException())
+        quick.failure = silence
+        patient.failure = HttpDataSource.InvalidResponseCodeException(403, null, null, emptyMap(), song, ByteArray(0))
+        assertSame(silence, assertThrows(IOException::class.java) { source.open(song) })
+    }
+
+    @Test
+    fun addressWithoutAValidSecondServerIsKept() {
+        val near = "https://rr3---sn-near.googlevideo.com/videoplayback"
+        listOf(
+            "$near?mn=sn-near&fvip=1", "$near?mn=sn-near,sn-far", near, "$near?mn=sn-near,evil.com/&fvip=1",
+            "$near?mn=sn-near,sn-near&fvip=3", "https://other.com/a?mn=sn-near,sn-far&fvip=1", "file:///song.m4a"
+        ).forEach { assertNull(it, SecondServer.of(Uri.parse(it))) }
     }
 
     @Test

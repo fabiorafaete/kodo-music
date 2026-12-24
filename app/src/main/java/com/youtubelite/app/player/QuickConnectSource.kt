@@ -11,8 +11,8 @@ import androidx.media3.datasource.TransferListener
 import java.net.SocketTimeoutException
 
 /**
- * Some connections to the audio servers are never answered, and asking again works at once. The first try gives up
- * early; the second one is patient, so that a slow network has the time it needs.
+ * Some connections to the audio servers are never answered, sometimes for minutes. The first try gives up early; the
+ * second one goes to the [SecondServer], if there is one, and is patient, so that a slow network has the time it needs.
  */
 @OptIn(UnstableApi::class)
 class QuickConnectSource(private val quick: DataSource, private val patient: DataSource) : DataSource {
@@ -20,15 +20,21 @@ class QuickConnectSource(private val quick: DataSource, private val patient: Dat
 
     override fun open(dataSpec: DataSpec): Long {
         current = quick
-        try {
+        val silence = try {
             return quick.open(dataSpec)
         } catch (e: HttpDataSource.HttpDataSourceException) {
             // Interrupted: the person already went to another song.
             if (e.cause !is SocketTimeoutException || Thread.currentThread().isInterrupted) throw e
+            e
         }
         runCatching { quick.close() }
         current = patient
-        return patient.open(dataSpec)
+        val other = SecondServer.of(dataSpec.uri) ?: return patient.open(dataSpec)
+        try {
+            return patient.open(dataSpec.withUri(other))
+        } catch (_: HttpDataSource.InvalidResponseCodeException) {
+            throw silence // the refusal of the other server says nothing about the address
+        }
     }
 
     override fun read(buffer: ByteArray, offset: Int, length: Int): Int = current.read(buffer, offset, length)
