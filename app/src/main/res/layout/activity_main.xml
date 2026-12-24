@@ -10,14 +10,14 @@
     android:importantForAccessibility="no"
     android:paddingHorizontal="@dimen/screen_padding">
 
-    <com.google.android.material.materialswitch.MaterialSwitch
-        android:id="@+id/swAssistant"
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnAssistant"
+        style="@style/Button.Tonal"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:minHeight="48dp"
-        android:text="@string/assistant"
-        android:textColor="@color/text_primary"
-        android:textSize="16sp"
+        android:text="@string/assistant_talk"
+        app:icon="@drawable/ic_mic"
+        app:iconGravity="textStart"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
@@ -46,7 +46,7 @@
         android:maxLines="1"
         android:text="@string/connect_btn"
         app:layout_constraintEnd_toStartOf="@id/btnSettings"
-        app:layout_constraintTop_toBottomOf="@id/swAssistant" />
+        app:layout_constraintTop_toBottomOf="@id/btnAssistant" />
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnSettings"

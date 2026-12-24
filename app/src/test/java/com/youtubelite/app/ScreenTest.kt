@@ -77,7 +77,7 @@ class ScreenTest : ScreenTestBase() {
 
     @Test
     fun theAssistantIsOffAndNeedsTheMicrophone() {
-        val a = open { it }
+        val a = Robolectric.buildActivity(SettingsActivity::class.java).setup().get()
         val button = a.findViewById<CompoundButton>(R.id.swAssistant)
         val settings = YoutubeLiteApp.instance.settings
         assertEquals("Assistente Kodo", button.text.toString())
@@ -89,6 +89,15 @@ class ScreenTest : ScreenTestBase() {
         settings.assistant = true
         Robolectric.buildActivity(MainActivity::class.java).setup()
         assertFalse(settings.assistant)
+    }
+
+    @Test
+    fun theButtonOfTheAssistantDoesNotTurnItOn() {
+        val button = open { it }.findViewById<TextView>(R.id.btnAssistant)
+        assertEquals("Falar com o Kodo", button.text.toString())
+        button.performClick() // this simulator has no speech recognizer
+        assertEquals("Este celular não tem reconhecimento de voz", ShadowToast.getTextOfLatestToast())
+        assertFalse(YoutubeLiteApp.instance.settings.assistant)
     }
 
     @Test

@@ -8,7 +8,10 @@ enum class Call {
     NAME,
 
     /** Something that sounds like the name: only what was said tells whether it was. */
-    PERHAPS
+    PERHAPS,
+
+    /** The button: there is no name to wait for. */
+    BUTTON
 }
 
 /** What the assistant needs around it to answer one call. */
@@ -44,7 +47,7 @@ class AssistantSession(
     suspend fun run(call: Call) {
         try {
             if (call != Call.PERHAPS) lowerMusic()
-            val together = together(call) ?: return
+            val together = if (call == Call.BUTTON) VoiceCommand(VoiceAction.NONE) else together(call) ?: return
             val command = if (together.action != VoiceAction.NONE) together else window() ?: return around.signalEnd()
             val answer = execute(command)
             if (answer.isNotBlank()) around.say(answer)

@@ -44,6 +44,10 @@ class AssistantService : Service() {
     private var parts: Parts? = null
     private var session: Job? = null
 
+    /** Off when it only runs for one order of the button. */
+    @Volatile
+    private var waitsForName = false
+
     /** The sound of the order now being said. The thread of the microphone fills it. */
     @Volatile
     private var order: SoundPipe? = null
@@ -65,7 +69,9 @@ class AssistantService : Service() {
             turnOff()
             return START_NOT_STICKY
         }
+        waitsForName = app.settings.assistant
         if (!mayListen(this) || !showNotification() || !(parts != null || listen())) stopSelf()
+        else if (intent?.action == ACTION_ASK) answer(Call.BUTTON)
         return START_NOT_STICKY
     }
 
@@ -102,7 +108,7 @@ class AssistantService : Service() {
             current.push(sound)
             return
         }
-        if (session?.isActive == true) return
+        if (!waitsForName || session?.isActive == true) return
         val parts = parts ?: return
         val call = parts.detector.push(sound) ?: return
         if (call == Call.PERHAPS && !parts.listener.canConfirm) return
@@ -121,6 +127,7 @@ class AssistantService : Service() {
             } finally {
                 closeOrder()
                 parts.detector.reset()
+                if (!app.settings.assistant) stopSelf()
             }
         }
     }
@@ -144,7 +151,10 @@ class AssistantService : Service() {
                     parts.microphone.start()
                 }
             }
-            if (!afterName) order = SoundPipe(ByteArray(0))
+            if (!afterName) {
+                closeOrder() // the name may have been heard at the same time as the button
+                order = SoundPipe(ByteArray(0))
+            }
             return try {
                 parts.listener.listen(order, ::earlyEndMs, ::endOfSpeechWaitMs, confirms)
             } finally {
@@ -214,6 +224,7 @@ class AssistantService : Service() {
         private const val CHANNEL = "assistant"
         private const val ID = 7203
         private const val ACTION_OFF = "com.youtubelite.app.ASSISTANT_OFF"
+        private const val ACTION_ASK = "com.youtubelite.app.ASSISTANT_ASK"
         private const val PENDING_FLAGS = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
 
         /** The name and what came with it: 1.5 seconds, because a doubt is told a little later. */
@@ -231,9 +242,26 @@ class AssistantService : Service() {
          * Only with the app on the screen. It is a common start on purpose: if Android refuses the microphone, the
          * service just ends, while a promise to show the notification would close the app.
          */
-        fun start(context: Context) {
+        fun start(context: Context) = start(context, null)
+
+        /** Listens to one order without the name, also with the assistant off: then it ends after the answer. */
+        fun ask(context: Context) = start(context, ACTION_ASK)
+
+        /** The system may have ended it, and only an app on the screen can open the microphone again. */
+        fun resume(context: Context) {
+            val settings = YoutubeLiteApp.from(context).settings
+            if (!settings.assistant) return
+            if (mayListen(context)) {
+                start(context)
+            } else {
+                settings.assistant = false
+                stop(context)
+            }
+        }
+
+        private fun start(context: Context, action: String?) {
             try {
-                context.startService(Intent(context, AssistantService::class.java))
+                context.startService(Intent(context, AssistantService::class.java).setAction(action))
             } catch (_: IllegalStateException) {
                 // The app left the screen in the meantime.
             }

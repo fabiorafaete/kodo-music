@@ -63,6 +63,11 @@
                 style="@style/SettingsHeading"
                 android:text="@string/settings_assistant" />
 
+            <com.google.android.material.materialswitch.MaterialSwitch
+                android:id="@+id/swAssistant"
+                style="@style/SettingsOption"
+                android:text="@string/assistant" />
+
             <TextView
                 style="@style/SettingsHelp"
                 android:text="@string/assistant_help" />

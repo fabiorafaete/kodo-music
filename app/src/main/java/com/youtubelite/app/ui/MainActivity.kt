@@ -34,6 +34,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.youtubelite.app.R
 import com.youtubelite.app.YoutubeLiteApp
 import com.youtubelite.app.databinding.ActivityMainBinding
+import com.youtubelite.app.voice.AssistantService
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -80,7 +81,7 @@ class MainActivity : AppCompatActivity() {
         submitSearch()
     }
 
-    private val assistantSwitch = AssistantSwitch(this, ::toast)
+    private val microphone = MicrophoneAccess(this, ::toast) { AssistantService.ask(this) }
 
     private val notifPermLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -113,7 +114,7 @@ class MainActivity : AppCompatActivity() {
             vm.selectTab(tab, searchIsEmpty = binding.etSearch.text.isBlank())
         }
         UpdateDialogs(this, YoutubeLiteApp.from(this).updater)
-        assistantSwitch.attach(binding.swAssistant)
+        binding.btnAssistant.setOnClickListener { microphone.ask() }
 
         if (short) moveToActions(binding.swAutoNext)
         if (compact) useCompactLayout()
@@ -125,7 +126,7 @@ class MainActivity : AppCompatActivity() {
     /** Short screen: what took whole rows goes to the row of actions, and the list gains the space. */
     private fun useCompactLayout() {
         moveToActions(binding.groupFilters, 0)
-        listOf(binding.swAssistant, binding.btnConnect, binding.btnSettings).forEach { moveToActions(it) }
+        listOf(binding.btnAssistant, binding.btnConnect, binding.btnSettings).forEach { moveToActions(it) }
         binding.tvAppTitle.isVisible = false
         binding.boxSearch.updateLayoutParams<ConstraintLayout.LayoutParams> {
             topToBottom = ConstraintLayout.LayoutParams.UNSET
@@ -146,7 +147,7 @@ class MainActivity : AppCompatActivity() {
         super.onStart()
         showGesturePad(accessibility.isTouchExplorationEnabled)
         accessibility.addTouchExplorationStateChangeListener(screenReaderListener)
-        assistantSwitch.resume()
+        AssistantService.resume(this)
         YoutubeLiteApp.from(this).updater.checkQuietly()
     }
 

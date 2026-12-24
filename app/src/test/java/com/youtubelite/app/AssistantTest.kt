@@ -93,6 +93,16 @@ class AssistantTest {
         assertEquals("normal", ended.log.last())
     }
 
+    @Test
+    fun theButtonListensWithoutTheName() = runTest {
+        val around = Around(listOf("rock"))
+        session(around) { around.log += "do ${it.query}"; "" }.run(Call.BUTTON)
+        assertEquals(listOf("low", "ready", "window", "do rock", "normal"), around.log)
+        val silent = Around(emptyList())
+        session(silent) { error("nothing was asked") }.run(Call.BUTTON)
+        assertEquals(listOf("low", "ready", "window", "end", "normal"), silent.log)
+    }
+
     /** As the native library: the name is taken out of what was said. */
     private fun doubt(around: Around) = AssistantSession(around, { r ->
         val said = r.firstOrNull().orEmpty()

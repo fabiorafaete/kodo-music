@@ -24,6 +24,8 @@ class SettingsActivity : AppCompatActivity() {
     private val app by lazy { YoutubeLiteApp.from(this) }
     private val settings by lazy { app.settings }
 
+    private val assistantSwitch = AssistantSwitch(this) { Toast.makeText(this, it, Toast.LENGTH_LONG).show() }
+
     private val folderPicker = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) useFolder(uri)
     }
@@ -39,6 +41,7 @@ class SettingsActivity : AppCompatActivity() {
         b.swSpeakerSound.isChecked = settings.speakerSound
         b.swSpeakerSound.setOnCheckedChangeListener { _, on -> settings.speakerSound = on }
 
+        assistantSwitch.attach(b.swAssistant)
         b.btnAssistantBattery.setOnClickListener {
             try {
                 startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))

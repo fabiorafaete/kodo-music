@@ -1,7 +1,8 @@
 # The assistant "Kodo"
 
-Voice control of the music, also with the screen off. It is off until the person turns on *Assistente Kodo* at the top of
-the main screen.
+Voice control of the music, also with the screen off. It is off until the person turns on *Assistente Kodo* in the
+settings. The button *Falar com o Kodo* of the main screen listens to one order without the name; with the assistant off,
+the service and its microphone end after the answer.
 
 It only looks after the music of this app. It answers no general questions, and never opens or asks the assistant of the
 phone: `NOT_MUSIC` says so for what is clearly something else. Android only turns the voice into text.
