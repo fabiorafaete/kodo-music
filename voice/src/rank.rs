@@ -224,8 +224,13 @@ mod tests {
             .as_str()
             .unwrap()
             .to_string();
+        let query = if command.query.is_empty() {
+            said.to_string()
+        } else {
+            command.query
+        };
         let r = Request {
-            query: command.query,
+            query,
             title: command.title,
             artist: command.artist,
             kind,

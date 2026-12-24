@@ -42,7 +42,7 @@ phone: `NOT_MUSIC` says so for what is clearly something else. Android only turn
 ## The search
 
 What is on the phone answers first. If nothing reaches 0.8, the playlists of the account, YouTube Music songs and
-playlists are asked together, for at most 8 seconds each, and the best one from 0.55 on plays. A song found alone is followed
+playlists are asked together, for at most 8 seconds each, and the best one from 0.48 on plays. A song found alone is followed
 by others of its artist. A playlist that is not found gives way to the next one, and the assistant says so.
 
 ## The model

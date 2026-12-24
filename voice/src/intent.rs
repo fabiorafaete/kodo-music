@@ -93,7 +93,7 @@ pub fn parse_best<S: AsRef<str>>(readings: &[S]) -> Command {
     let Some((first, said_verb)) = parsed.next() else {
         return Command::new(Action::None);
     };
-    if first.action != Action::Play || said_verb {
+    if !matches!(first.action, Action::Play | Action::None) || said_verb {
         return first;
     }
     parsed
@@ -215,8 +215,8 @@ const GREETINGS: &[&str] = &[
     "ei", "hey", "hei", "ey", "e", "eh", "ai", "oi", "ok", "ola", "rei", "a", "o",
 ];
 const NAMES: &[&str] = &[
-    "kodo", "codo", "koto", "coto", "kodu", "codu", "kodou", "godo", "kondo", "condo", "coudo",
-    "kodor",
+    "kodo", "codo", "koto", "coto", "kodu", "codu", "kodou", "koda", "godo", "kondo", "condo",
+    "coudo", "kodor",
 ];
 /// The recognizer knows no "Kodo" and writes real words. They only count right after a clear greeting.
 const MISHEARD: &[&str] = &[
@@ -225,7 +225,8 @@ const MISHEARD: &[&str] = &[
 
 const MISHEARD_ALONE: &[&str] = &[
     "todo", "toda", "quando", "corpo", "couro", "cobro", "copo", "coro", "doido", "code", "cod",
-    "gordo", "kobo", "codigo", "conto", "como", "corro", "colo", "coco", "cobra", "pode",
+    "gordo", "kobo", "codigo", "conto", "como", "corro", "colo", "coco", "cobra", "pode", "cordo",
+    "comodo", "rodo", "lodo", "modo", "podo", "acordo", "corda",
 ];
 
 fn without_name(said: &[Word]) -> &[Word] {
@@ -268,6 +269,8 @@ const COURTESY_AFTER: &[&[&str]] = &[
     &["pra", "gente"],
     &["ai"],
     &["agora"],
+    &["ja"],
+    &["logo"],
     &["obrigado"],
     &["obrigada"],
 ];
@@ -489,11 +492,12 @@ fn fixed(keys: &[&str]) -> Option<Command> {
         .join(" ");
     use Action::*;
     let action = match phrase.as_str() {
-        "proxima" | "proximo" | "pula" | "avanca" | "passa" | "toca proxima" | "vai proxima"
-        | "pula proxima" | "passa proxima" | "avanca proxima" | "coloca proxima" | "seguinte"
-        | "outra" | "toca outra" | "coloca outra" | "muda" | "next" => Next,
-        "anterior" | "volta" | "toca anterior" | "volta anterior" | "vai anterior"
-        | "coloca anterior" | "retorna" => Previous,
+        "proxima" | "proximo" | "proximas" | "prox" | "pula" | "pula uma" | "avanca"
+        | "avanca uma" | "passa" | "toca proxima" | "vai proxima" | "pula proxima"
+        | "passa proxima" | "avanca proxima" | "coloca proxima" | "seguinte" | "outra"
+        | "toca outra" | "coloca outra" | "muda" | "vai frente" | "next" => Next,
+        "anterior" | "anteriores" | "volta" | "volta uma" | "toca anterior"
+        | "volta anterior" | "vai anterior" | "coloca anterior" | "retorna" => Previous,
         "proxima playlist"
         | "toca proxima playlist"
         | "pula playlist"
@@ -512,11 +516,13 @@ fn fixed(keys: &[&str]) -> Option<Command> {
         | "toca playlist anterior"
         | "volta playlist anterior"
         | "vai playlist anterior" => PreviousPlaylist,
-        "pausa" | "da pausa" | "da pause" | "espera" | "para" | "para toca" | "para som" => Pause,
+        "pausa" | "da pausa" | "da uma pausa" | "da pause" | "espera" | "para" | "para toca"
+        | "para som" | "para com" => Pause,
         "continua" | "volta toca" | "continua tocando" | "continua toca" | "despausa" | "play"
-        | "da play" | "solta som" | "solta" | "toca" => Resume,
-        "encerra" | "para tudo" | "desliga som" | "encerra player" | "encerra reproducao"
-        | "stop" => Stop,
+        | "da play" | "solta som" | "solta" | "toca" | "toca onde parou"
+        | "continua onde parou" | "segue" | "segue tocando" => Resume,
+        "encerra" | "encerra tudo" | "para tudo" | "para vez" | "desliga" | "desliga som"
+        | "encerra player" | "encerra reproducao" | "stop" => Stop,
         "recomeca" | "repete" | "toca novo" | "toca novamente" | "comeca novo" | "volta comeco"
         | "volta inicio" | "toca comeco" | "toca inicio" | "mais uma vez" | "toca mais uma vez" => {
             Restart
@@ -558,6 +564,9 @@ fn fixed(keys: &[&str]) -> Option<Command> {
         "ajuda" | "me ajuda" | "comandos" | "quais comandos" | "quais sao comandos"
         | "que voce faz" | "que voce sabe faz" | "que posso falar" | "que posso dizer"
         | "que eu posso falar" => Help,
+        // "para" is also a preposition ("para sempre"): only what was asked to stop counts.
+        "para reproducao" | "para video" | "para com isso" => Pause,
+        other if other.starts_with("pausa ") => Pause,
         _ => return liked_or_downloaded(&kept),
     };
     // "pula" and "volta" say how many times.
@@ -598,7 +607,7 @@ fn same_verb(word: &str) -> &str {
         "salve" | "salvar" => "salva",
         "cancele" | "cancelar" => "cancela",
         "esqueca" | "esquecer" => "esquece",
-        "lista" => "playlist",
+        "lista" | "playliste" => "playlist",
         other => other,
     }
 }
@@ -725,7 +734,7 @@ fn play(said: &[Word], keys: &[&str]) -> (Command, bool) {
         }
     }
     let (end, here) = in_this_list(keys, at);
-    let (kind, start) = kind_at(&keys[..end], at);
+    let (mut kind, start) = kind_at(&keys[..end], at);
     if here && start < end {
         let command = Command {
             kind,
@@ -743,9 +752,27 @@ fn play(said: &[Word], keys: &[&str]) -> (Command, bool) {
         };
         return (Command::new(action), true);
     }
-    let query = join(&said[start..end]);
+    if !verb && kind == Kind::Any {
+        return (Command::new(Action::None), false);
+    }
+    // If "playlist" / "playliste" appears anywhere in the phrase (e.g. "toca rock playliste"),
+    // treat the request strictly as a playlist search.
+    let playlist_words = ["playlist", "playlists", "playliste"];
+    let filtered: Vec<Word>;
+    let query_words = if keys[start..end].iter().any(|k| playlist_words.contains(k)) {
+        kind = Kind::Playlist;
+        filtered = said[start..end]
+            .iter()
+            .filter(|w| !playlist_words.contains(&w.key.as_str()))
+            .cloned()
+            .collect();
+        &filtered[..]
+    } else {
+        &said[start..end]
+    };
+    let query = join(query_words);
     let (title, artist) = match kind {
-        Kind::Any | Kind::Song | Kind::Album => split_artist(&said[start..end]),
+        Kind::Any | Kind::Song | Kind::Album => split_artist(query_words),
         _ => Default::default(),
     };
     (
@@ -824,7 +851,9 @@ fn kind_at(keys: &[&str], from: usize) -> (Kind, usize) {
                 (Kind::Any, at)
             }
         }
-        "playlist" | "playlists" | "lista" => (Kind::Playlist, skip(named(article + 1), OF)),
+        "playlist" | "playlists" | "playliste" | "lista" => {
+            (Kind::Playlist, skip(named(article + 1), OF))
+        }
         "album" | "disco" | "cd" => (Kind::Album, skip(named(article + 1), OF)),
         "artista" | "cantor" | "cantora" | "banda" | "dupla" | "grupo" => {
             (Kind::Artist, article + 1)
@@ -1072,6 +1101,10 @@ mod tests {
         }
         assert_eq!(
             parse("aumenta que isso aí é rock and roll").action,
+            Action::None
+        );
+        assert_eq!(
+            parse("toca aumenta que isso aí é rock and roll").action,
             Action::Play
         );
     }
@@ -1146,7 +1179,7 @@ mod tests {
                 "",
                 "",
             ),
-            ("Legião Urbana", Kind::Any, "Legião Urbana", "", ""),
+            ("toca Legião Urbana", Kind::Any, "Legião Urbana", "", ""),
             (
                 "toca o álbum Dois da Legião Urbana",
                 Kind::Album,
@@ -1176,6 +1209,16 @@ mod tests {
                 (query, title, artist),
                 "{said}"
             );
+        }
+        assert_eq!(parse("Legião Urbana").action, Action::None);
+        assert_eq!(parse("para sempre vou te amar").action, Action::None);
+        assert_eq!(parse("pausa o vídeo").action, Action::Pause);
+        assert_eq!(parse("para a reprodução").action, Action::Pause);
+        for phrase in ["próximo", "próximas", "pula uma", "vai pra frente", "troca de música"] {
+            assert_eq!(parse(phrase).action, Action::Next, "{phrase}");
+        }
+        for phrase in ["voltar", "volta a música", "volta uma", "anteriores"] {
+            assert_eq!(parse(phrase).action, Action::Previous, "{phrase}");
         }
     }
 
@@ -1228,7 +1271,7 @@ mod tests {
         assert_eq!(parse_best(&["toca Máxima", "próxima"]).query, "Máxima");
         assert_eq!(parse_best(&["pausa", "próxima"]).action, Action::Pause);
         assert_eq!(parse_best::<&str>(&[]).action, Action::None);
-        assert_eq!(parse_best(&["Djavan", "Jávan"]).query, "Djavan");
+        assert_eq!(parse_best(&["toca Djavan", "Jávan"]).query, "Djavan");
     }
 
     #[test]
@@ -1243,12 +1286,10 @@ mod tests {
                 "como próxima",
             ],
         );
-        all(Action::None, &["Kodo", "todo", "quando", "Código"]);
+        all(Action::None, &["Kodo", "todo", "quando", "Código", "Todo Azul do Mar"]);
         for (text, query) in [
             ("todo toca Evidências", "Evidências"),
-            ("Kodo Todo Azul do Mar", "Todo Azul do Mar"),
-            ("Todo Azul do Mar", "Todo Azul do Mar"),
-            ("Como Nossos Pais", "Como Nossos Pais"),
+            ("Kodo toca Todo Azul do Mar", "Todo Azul do Mar"),
             ("toca Como Nossos Pais", "Como Nossos Pais"),
         ] {
             assert_eq!(parse(text).query, query, "{text}");
@@ -1277,5 +1318,29 @@ mod tests {
         ] {
             parse(said);
         }
+    }
+
+    #[test]
+    fn natural_stop_and_pause_phrases_work() {
+        for phrase in ["para", "pare", "para já", "para com isso", "pausa aí"] {
+            assert_eq!(parse(phrase).action, Action::Pause, "{phrase}");
+        }
+        for phrase in ["para tudo", "para de vez", "desliga a música", "encerra tudo"] {
+            assert_eq!(parse(phrase).action, Action::Stop, "{phrase}");
+        }
+        assert_eq!(parse("cômodo pausa").action, Action::Pause);
+        assert_eq!(parse("acordo próxima").action, Action::Next);
+        assert_eq!(parse("cômodo").action, Action::None);
+        for phrase in ["tocar", "reproduzir", "continua de onde parou"] {
+            assert_eq!(parse(phrase).action, Action::Resume, "{phrase}");
+        }
+        let pl = parse("tocar playliste de rock");
+        assert_eq!(pl.action, Action::Play);
+        assert_eq!(pl.kind, Kind::Playlist);
+        assert_eq!(pl.query, "rock");
+        let pl2 = parse("toque sertanejo playliste");
+        assert_eq!(pl2.action, Action::Play);
+        assert_eq!(pl2.kind, Kind::Playlist);
+        assert_eq!(pl2.query, "sertanejo");
     }
 }

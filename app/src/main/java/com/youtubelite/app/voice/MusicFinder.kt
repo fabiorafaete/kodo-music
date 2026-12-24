@@ -165,7 +165,7 @@ class MusicFinder(
 
     companion object {
         const val GOOD_ON_PHONE = 0.8
-        const val GOOD_ENOUGH = 0.55
+        const val GOOD_ENOUGH = 0.48
         private const val ENOUGH_OF_ARTIST = 5
         private const val MAX_TRIES = 3
         private const val MAX_EMPTY = 4
