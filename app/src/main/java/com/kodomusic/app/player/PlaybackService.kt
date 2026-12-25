@@ -151,6 +151,7 @@ class PlaybackService : MediaSessionService() {
     private fun watchOnTv(location: String, tvName: String) {
         // Until it answers, the video stays where it is.
         tellTv(tv.cast.state?.name.orEmpty(), "", connecting = tvName)
+        player.currentMediaItem?.let(tv::prepareNext) // ready by the time the TV is
         tv.open(location, ::sendTo)
     }
 
@@ -226,8 +227,9 @@ class PlaybackService : MediaSessionService() {
             tellTv(tv.cast.state?.name.orEmpty(), InterfaceText.TV_FAILED)
         }
 
-        /** As a song that does not open: the queue goes on. */
-        override fun onTvUnavailable() {
+        /** As a song that does not open: the queue goes on, unless it was the internet. */
+        override fun onTvUnavailable(forGood: Boolean) {
+            if (!forGood) return afterTv(tv.stop(), InterfaceText.TV_NOT_READY)
             failuresInARow++
             if (app.queueStore.autoNext && failuresInARow <= MAX_SKIPS && player.mediaItemCount > 1) {
                 player.seekToNextMediaItem()

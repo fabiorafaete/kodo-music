@@ -29,6 +29,7 @@
 
 - Vídeos longos, de uma hora por exemplo, agora abrem na TV, e em poucos segundos. Antes o app dizia que o vídeo não podia ir para a TV.
 - A lista de TVs abre em menos da metade do tempo, e cada TV fica sempre no mesmo lugar da lista.
+- Se a internet falhar ao mandar um vídeo para a TV, o app avisa que foi a internet, e o vídeo continua no celular do mesmo ponto.
 - Com um vídeo aberto, o player da tela principal fala "Posição do vídeo", "Próximo vídeo" e "Vídeo anterior", e não mais "música". Os avisos de erro, de curtir e de adicionar à playlist também dizem "vídeo".
 - Se o celular fechasse o app no meio de uma música ou de um vídeo, ele voltava do começo. Agora volta de onde estava.
 - Às vezes a música ou o vídeo podia ficar muito tempo carregando, quando o YouTube não respondia. Agora o app pede de novo depois de 8 segundos.

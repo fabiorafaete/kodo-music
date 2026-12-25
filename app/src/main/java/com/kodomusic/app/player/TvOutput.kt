@@ -3,6 +3,7 @@ package com.kodomusic.app.player
 import android.content.Context
 import android.net.wifi.WifiManager
 import android.os.PowerManager
+import android.util.Log
 import androidx.annotation.OptIn
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
@@ -10,6 +11,7 @@ import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSourceInputStream
 import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.HttpDataSource
+import com.kodomusic.app.data.NativeError
 import com.kodomusic.app.data.VideoStream
 import com.kodomusic.app.text.InterfaceText
 import com.kodomusic.app.tv.ByteRanges
@@ -48,7 +50,8 @@ class TvOutput(
         fun onTvChanged()
         /** It is off, or in another network. */
         fun onTvNotFound()
-        fun onTvUnavailable()
+        /** The video was not sent. [forGood]: asking again would not help. */
+        fun onTvUnavailable(forGood: Boolean)
         fun onTvEnded()
         /** [reason] in words of the person; empty when someone stopped it at the TV. */
         fun onTvLeft(positionMs: Long, reason: String)
@@ -79,7 +82,10 @@ class TvOutput(
         override fun prepare(id: String) = prepareVideo(id)
         override fun onChange() = events.onTvChanged()
         override fun onEnded() = events.onTvEnded()
-        override fun onUnavailable(failure: Exception) = events.onTvUnavailable()
+        override fun onUnavailable(failure: Exception) {
+            Log.w("KodoTv", "not sent: ${failure.javaClass.simpleName} ${(failure as? HttpDataSource.InvalidResponseCodeException)?.responseCode ?: ""}")
+            events.onTvUnavailable(TvFiles.neverOpens(failure))
+        }
         override fun onLeft(positionMs: Long, failure: Throwable?) {
             release()
             events.onTvLeft(positionMs, if (failure == null) "" else InterfaceText.TV_FAILED)
@@ -205,6 +211,10 @@ object TvFiles {
         val index = VideoQuality.pick(names, if (wanted == VideoQuality.AUTO) AUTOMATIC else wanted)
         return if (index < 0 || sound == null) null else pictures[index] to sound
     }
+
+    /** The video itself does not serve, and it was not the internet. */
+    fun neverOpens(failure: Exception): Boolean =
+        failure is NoPictureException || failure is StreamUnavailableException && !NativeError.isTransient(failure.code)
 
     /** "741-1200", first and last. */
     fun range(text: String): Pair<Long, Long> {

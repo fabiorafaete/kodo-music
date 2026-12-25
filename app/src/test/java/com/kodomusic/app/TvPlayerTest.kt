@@ -3,8 +3,11 @@ package com.kodomusic.app
 import androidx.media3.common.DeviceInfo
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
+import com.kodomusic.app.data.NativeError
 import com.kodomusic.app.data.TrackItem
 import com.kodomusic.app.data.VideoStream
+import com.kodomusic.app.player.NoPictureException
+import com.kodomusic.app.player.StreamUnavailableException
 import com.kodomusic.app.player.TrackMediaItems
 import com.kodomusic.app.player.TvFiles
 import com.kodomusic.app.player.TvPlayer
@@ -69,6 +72,14 @@ class TvPlayerTest {
         cast.start(link, "Sala")
         cast.load("a", 5_000, playing = true)
         pass(200)
+    }
+
+    @Test
+    fun onlyTheVideoItselfIsSaidNotToServe() {
+        assertTrue(TvFiles.neverOpens(NoPictureException()))
+        assertTrue(TvFiles.neverOpens(StreamUnavailableException(NativeError.NO_MEDIA, "")))
+        assertFalse(TvFiles.neverOpens(StreamUnavailableException(NativeError.NETWORK_TIMEOUT, "")))
+        assertFalse("a lost connection", TvFiles.neverOpens(IOException("cut")))
     }
 
     @After fun close() = phone.release()

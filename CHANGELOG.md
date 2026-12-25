@@ -55,6 +55,8 @@ The notes that the app shows, in Portuguese, are in [release-notes/pt-BR](releas
 - A long video, as a film of one hour, now opens in the TV, and in seconds. The app made about a thousand small requests
   before sending it and YouTube refused them; now it makes about fifty.
 - The list of TVs opens in about one and a half seconds, instead of three and a half, and always in the same order.
+- "Este vídeo não pode ir para a TV" is only said of a video that cannot. When it was the internet, the app says so and the
+  video stays in the phone at the same moment.
 - A video is no longer called a song: the position bar, the next and previous buttons, the gesture area, the errors and the
   messages of liking and adding to a playlist say "vídeo" for videos.
 - When the system ended the app while it played, it came back to the start of the song instead of the same moment.

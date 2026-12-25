@@ -22,6 +22,7 @@ object InterfaceText {
     const val INVALID_ID = "ID do vídeo inválido"
     const val TV_FAILED = "A TV não abriu o vídeo. Veja se ela está ligada, na mesma rede Wi-Fi, e se pede permissão na tela"
     const val TV_NO_VIDEO = "Este vídeo não pode ir para a TV"
+    const val TV_NOT_READY = "O vídeo não carregou para a TV. Verifique a internet e tente de novo"
     const val CANNOT_PLAY = "Não foi possível tocar esta música"
     private const val CANNOT_PLAY_VIDEO = "Não foi possível abrir este vídeo"
     private const val VIDEO_UNAVAILABLE = "Vídeo indisponível"
