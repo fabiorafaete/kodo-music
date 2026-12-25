@@ -158,7 +158,7 @@ class TvTest {
         }
         tv.use {
             val link = DlnaTv.read(tv.url + "/dmr", description)!!.second
-            link.load("http://10.0.0.2/a.mp4", "Rock & <Roll>", 1234, 65_000)
+            link.load("http://10.0.0.2/a.mp4", "Rock & <Roll>", "video/mp4", 1234, 65_000)
             link.seek(3_725_000)
             link.setVolume(20)
             assertEquals(14, link.volume())
@@ -171,6 +171,10 @@ class TvTest {
             assertTrue("size=\"1234\" duration=\"0:01:05\"" in item)
             assertEquals("1:02:05", Xml.text(tv.asked[1].second, "Target"))
             assertEquals("20", Xml.text(tv.asked[2].second, "DesiredVolume"))
+            tv.asked.clear()
+            link.load("http://10.0.0.2/a.ts", "Now", "video/x", TvFile.ENDLESS, 0)
+            val live = Xml.unescape(Xml.text(tv.asked.single().second, "CurrentURIMetaData"))
+            assertTrue(live, "protocolInfo=\"http-get:*:video/x:${DlnaTv.LIVE_FEATURES}\">" in live)
         }
     }
 
@@ -352,7 +356,7 @@ class TvTest {
         val orders = mutableListOf<String>()
         var now = TvStatus(TvStatus.State.STOPPED, 0, 0)
         var broken = false
-        override fun load(address: String, title: String, size: Long, durationMs: Long) { orders += "load $address" }
+        override fun load(address: String, title: String, type: String, size: Long, durationMs: Long) { orders += "load $address" }
         override fun play() { orders += "play"; now = now.copy(state = TvStatus.State.PLAYING) }
         override fun pause() { orders += "pause"; now = now.copy(state = TvStatus.State.PAUSED) }
         override fun stop() { orders += "stop"; now = now.copy(state = TvStatus.State.STOPPED) }
@@ -366,7 +370,9 @@ class TvTest {
         val list = mutableListOf<String>()
         var fail = false
         override fun prepare(id: String) =
-            if (fail) throw IOException("no video") else TvCast.Prepared("http://h/$id.mp4", id, 10, 60_000)
+            if (fail) throw IOException("no video")
+            else if (id == "live") TvCast.Prepared("http://h/live.ts", id, TvFile.ENDLESS, 0, "video/x")
+            else TvCast.Prepared("http://h/$id.mp4", id, 10, 60_000)
         override fun onChange() = Unit
         override fun onEnded() { list += "ended" }
         override fun onUnavailable(failure: Exception) { list += "unavailable ${failure.message}" }
@@ -391,6 +397,25 @@ class TvTest {
         assertEquals(TvState("Sala", playing = true, loading = false, positionMs = 20_000, volume = 14), cast.state)
         wait(1_000)
         assertTrue("time goes on between the answers", cast.positionMs in 21_000..21_200)
+    }
+
+    @Test
+    fun broadcastIsAlwaysAtThePresent() = runTest {
+        val cast = cast()
+        cast.load("live", 20_000, playing = true)
+        wait(2_000)
+        cast.seek(9_000)
+        wait(1_000)
+        assertEquals(listOf("stop", "load http://h/live.ts", "play"), tv.orders)
+        cast.setPlaying(false)
+        wait(1_000)
+        assertEquals("stop", tv.orders.last())
+        assertFalse(cast.state!!.playing)
+        cast.setPlaying(true)
+        wait(1_000)
+        assertEquals(listOf("stop", "load http://h/live.ts", "play"), tv.orders.takeLast(3))
+        assertTrue(cast.state!!.run { playing && !loading })
+        assertTrue(heard.list.isEmpty())
     }
 
     @Test

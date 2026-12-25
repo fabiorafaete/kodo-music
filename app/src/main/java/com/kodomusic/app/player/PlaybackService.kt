@@ -194,7 +194,7 @@ class PlaybackService : MediaSessionService() {
 
     private fun afterTv(positionMs: Long, reason: String) {
         inTv = null
-        player.seekTo(positionMs)
+        if (TrackMediaItems.isLive(player.currentMediaItem)) player.seekToDefaultPosition() else player.seekTo(positionMs)
         mediaSession?.player = player
         tellTv("", reason)
         picture.refresh()

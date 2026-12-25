@@ -38,7 +38,7 @@ class StreamResolver(
 
     override fun resolveDataSpec(dataSpec: DataSpec): DataSpec {
         val trackUrl = TrackMediaItems.trackUrl(dataSpec.uri)
-            ?: return dataSpec.buildUpon().setHttpRequestHeaders(hlsHeaders).build()
+            ?: return dataSpec.withAdditionalHeaders(hlsHeaders)
         val itag = TrackMediaItems.itag(dataSpec.uri)
         if (itag == null) localUri(trackUrl)?.let {
             loudness[trackUrl] = localLoudness(trackUrl)

@@ -42,7 +42,7 @@ class TvPlayerTest {
     private val orders = mutableListOf<String>()
     private var status = TvStatus(TvStatus.State.PLAYING, 0, 0)
     private val link = object : TvLink {
-        override fun load(address: String, title: String, size: Long, durationMs: Long) { orders += "load $address" }
+        override fun load(address: String, title: String, type: String, size: Long, durationMs: Long) { orders += "load $address" }
         override fun play() { orders += "play" }
         override fun pause() { orders += "pause" }
         override fun stop() { orders += "stop" }

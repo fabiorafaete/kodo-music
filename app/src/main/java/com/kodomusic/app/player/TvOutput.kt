@@ -18,6 +18,7 @@ import com.kodomusic.app.text.InterfaceText
 import com.kodomusic.app.tv.ByteRanges
 import com.kodomusic.app.tv.DlnaTv
 import com.kodomusic.app.tv.LanHttp
+import com.kodomusic.app.tv.LiveStream
 import com.kodomusic.app.tv.QuickestSource
 import com.kodomusic.app.tv.TvCast
 import com.kodomusic.app.tv.TvFile
@@ -159,11 +160,15 @@ class TvOutput(
         // One that failed before may work now.
         val ready = early?.let { runCatching { it.get() }.getOrNull() } ?: read(trackUrl)
         val address = server?.publish(ready.video) ?: throw IOException("closed")
-        return TvCast.Prepared(address, name, ready.video.size, ready.durationMs)
+        return TvCast.Prepared(address, name, ready.video.size, ready.durationMs, ready.video.type)
     }
 
     private fun read(trackUrl: String): Ready {
         val found = resolver.files(trackUrl)
+        if (RetryRules.isHls(found.urlVideo)) {
+            val live = LiveStream.open(Broadcast(trackUrl, found), TvFiles.height(quality())) ?: throw NoPictureException()
+            return Ready(live, durationMs = 0)
+        }
         val source = QuickestSource(Pieces(trackUrl))
         val apart = TvFiles.choose(found.streams, quality())
         val video = when {
@@ -211,6 +216,24 @@ class TvOutput(
         }
     }
 
+    private inner class Broadcast(private val trackUrl: String, private var found: ExtractResult) : LiveStream.Source {
+        private var used = false
+
+        override fun address(): String {
+            if (used) {
+                resolver.onRefused(TrackMediaItems.fileUri(trackUrl, TvFiles.WHOLE))
+                found = resolver.files(trackUrl)
+            }
+            used = true
+            return found.urlVideo
+        }
+
+        override fun open(address: String): DataSourceInputStream {
+            val spec = DataSpec.Builder().setUri(address).setHttpRequestHeaders(found.headers.filter { it.value.isNotBlank() }).build()
+            return DataSourceInputStream(sources.createDataSource(), spec).apply { open() }
+        }
+    }
+
     private companion object {
         /** A forgotten TV does not keep the phone awake for days. */
         const val MAX_HOURS_MS = 12 * 60 * 60 * 1_000L
@@ -241,9 +264,11 @@ object TvFiles {
         val pictures = streams.filter { it.isPicture && it.mime == "video/mp4" && it.codecs.startsWith("avc1") }
         val sound = streams.firstOrNull { !it.isPicture && it.mime == "audio/mp4" && it.codecs.startsWith("mp4a") }
         val names = pictures.map { VideoQuality.nameOf("${it.itag}", it.width, it.height) }
-        val index = VideoQuality.pick(names, if (wanted == VideoQuality.AUTO) AUTOMATIC else wanted)
+        val index = VideoQuality.pick(names, height(wanted))
         return if (index < 0 || sound == null) null else pictures[index] to sound
     }
+
+    fun height(wanted: Int): Int = if (wanted == VideoQuality.AUTO) AUTOMATIC else wanted
 
     /** The video itself does not serve, and it was not the internet. */
     fun neverOpens(failure: Exception): Boolean =
