@@ -3,6 +3,7 @@ package com.kodomusic.app.player
 import androidx.annotation.OptIn
 import androidx.media3.common.C
 import androidx.media3.common.DeviceInfo
+import androidx.media3.common.ForwardingPlayer
 import androidx.media3.common.ForwardingSimpleBasePlayer
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
@@ -18,7 +19,7 @@ import com.kodomusic.app.tv.TvCast
  */
 @OptIn(UnstableApi::class)
 class TvPlayer(private val phone: Player, private val tv: TvCast, private val leaveTv: () -> Unit) :
-    ForwardingSimpleBasePlayer(phone) {
+    ForwardingSimpleBasePlayer(Settled(phone)) {
 
     private val casting get() = tv.state != null
 
@@ -77,6 +78,12 @@ class TvPlayer(private val phone: Player, private val tv: TvCast, private val le
         if (!casting) return inPhone()
         order()
         return Futures.immediateVoidFuture()
+    }
+
+    /** Just after being stopped, the player still says for a moment that it is loading, and the state above refuses both. */
+    private class Settled(phone: Player) : ForwardingPlayer(phone) {
+        override fun isLoading(): Boolean =
+            super.isLoading() && playbackState != Player.STATE_IDLE && playbackState != Player.STATE_ENDED
     }
 
     /** The phone did not open the video, so only the TV knows how long it is. */

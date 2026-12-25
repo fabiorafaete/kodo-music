@@ -1,6 +1,7 @@
 package com.kodomusic.app
 
 import androidx.media3.common.DeviceInfo
+import androidx.media3.common.ForwardingPlayer
 import androidx.media3.common.Player
 import androidx.media3.datasource.DataSpec
 import androidx.media3.exoplayer.ExoPlayer
@@ -124,6 +125,19 @@ class TvPlayerTest {
         pass(3_000)
         assertEquals("paused with the control of the TV", false to 30_000L, player.isPlaying to player.currentPosition)
         assertFalse("the phone stays silent", phone.playWhenReady)
+    }
+
+    /** It says so for a moment after being stopped in the middle of a download, as when a broadcast goes to the TV. */
+    @Test
+    fun phoneStoppedWhileLoadingDoesNotCloseTheApp() {
+        val stopping = object : ForwardingPlayer(phone) { override fun isLoading() = true }
+        assertEquals(Player.STATE_IDLE, stopping.playbackState)
+        val before = TvPlayer(stopping, cast) {}
+        assertEquals(Player.STATE_IDLE, before.playbackState)
+        assertFalse(before.isLoading)
+        cast.start(link, "Sala")
+        before.refresh()
+        assertEquals(Player.STATE_BUFFERING, before.playbackState)
     }
 
     @Test

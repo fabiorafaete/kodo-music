@@ -29,6 +29,7 @@
 
 ### Corrigido
 
+- O app podia fechar sozinho ao mandar para a TV um vídeo que ainda estava carregando.
 - Às vezes o YouTube pede login e nenhum vídeo ia para a TV. Agora o vídeo vai assim mesmo, com a imagem mais simples (360p).
 - Vídeos longos, de uma hora por exemplo, agora abrem na TV, e em poucos segundos. Antes o app dizia que o vídeo não podia ir para a TV.
 - A lista de TVs abre em menos da metade do tempo, e cada TV fica sempre no mesmo lugar da lista.
