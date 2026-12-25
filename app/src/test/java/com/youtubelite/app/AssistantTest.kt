@@ -132,6 +132,16 @@ class AssistantTest {
     }
 
     @Test
+    fun withTheButtonTheNameOfTheSongIsEnough() = runTest {
+        val button = Around(listOf("Djavan"))
+        slow(button).run(Call.BUTTON)
+        assertEquals(listOf("low", "ready", "window", "PLAY Djavan", "normal"), button.log)
+        val name = Around(emptyList(), listOf("Djavan"))
+        slow(name).run(Call.NAME)
+        assertEquals("it may be the words of a song", listOf("window", "end", "normal"), name.log.takeLast(3))
+    }
+
+    @Test
     fun aDoubtWithoutTheNameChangesNothing() = runTest {
         for (heard in listOf(emptyList(), listOf("toca meu coração"))) {
             val around = Around(heard)

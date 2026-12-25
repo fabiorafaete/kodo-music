@@ -48,7 +48,7 @@ class AssistantSession(
         try {
             if (call != Call.PERHAPS) lowerMusic()
             val together = if (call == Call.BUTTON) VoiceCommand(VoiceAction.NONE) else together(call) ?: return
-            val command = if (together.action != VoiceAction.NONE) together else window() ?: return around.signalEnd()
+            val command = if (together.action != VoiceAction.NONE) together else window(call) ?: return around.signalEnd()
             val answer = execute(command)
             if (answer.isNotBlank()) around.say(answer)
         } finally {
@@ -80,8 +80,13 @@ class AssistantSession(
         return parse(rest).takeIf { it.action != VoiceAction.NONE } ?: parse(rest.map { "${readings.first()} $it" })
     }
 
-    private suspend fun window(): VoiceCommand? {
+    private suspend fun window(call: Call): VoiceCommand? {
         around.signalReady()
-        return whole(around.listen(afterName = false)).takeIf { it.action != VoiceAction.NONE }
+        val readings = around.listen(afterName = false)
+        val command = whole(readings)
+        if (command.action != VoiceAction.NONE) return command
+        // Who pressed the button is speaking to the assistant: a name without a verb is what to play.
+        if (call != Call.BUTTON || readings.isEmpty() || OrderTiming.mayGoOn(readings, command.action)) return null
+        return parse(readings.map { "toca $it" }).takeIf { it.action == VoiceAction.PLAY }
     }
 }
