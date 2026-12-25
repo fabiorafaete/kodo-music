@@ -15,6 +15,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -135,6 +136,13 @@ class QuickConnectSourceTest {
         Thread.currentThread().interrupt()
         assertThrows(IOException::class.java) { source.open(spec) }
         assertEquals(listOf("quick open"), calls)
+    }
+
+    @Test
+    fun silentServerIsLeftBeforeTheWaitIsNoticedButOneLossStillFits() {
+        assertTrue("the request that Android repeats after 1 s", QuickConnectSource.QUICK_MS >= 1_300)
+        assertTrue("who skips videos waits less than 2 s", QuickConnectSource.QUICK_MS < 2_000)
+        assertTrue("a slow network has its time in the second try", QuickConnectSource.PATIENT_MS >= 8_000)
     }
 
     @Test

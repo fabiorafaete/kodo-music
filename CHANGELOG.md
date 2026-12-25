@@ -22,6 +22,7 @@ The notes that the app shows, in Portuguese, are in [release-notes/pt-BR](releas
   again. The player of the main screen also says which TV it is. The control of the TV and the phone both pause,
   seek and change the volume. For the other TVs there is a shortcut to the screen mirroring of Android.
 - Shorts skipped quickly, several at once, open without a long wait: the addresses of the next five are asked in advance.
+- A media server that does not answer is left after 1.5 s instead of 2.5 s, for songs and videos.
 - Broadcasts also go to the TV, in one resolution. After a pause they come back at the present.
 - "Desativar vídeo nas músicas", in the settings: songs are only heard. The videos of YouTube keep their picture.
 - The app opens in the tab and in the search that were open.

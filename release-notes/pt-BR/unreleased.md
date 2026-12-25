@@ -29,7 +29,7 @@
 
 ### Corrigido
 
-- Nos Shorts, ao pular vários vídeos bem rápido, alguns demoravam para abrir. Agora o app deixa os próximos preparados.
+- Nos Shorts, ao pular vários vídeos bem rápido, alguns demoravam para abrir. Agora o app deixa os próximos preparados e, se um servidor do YouTube não responder, troca por outro mais cedo.
 - O app podia fechar sozinho ao mandar para a TV um vídeo que ainda estava carregando.
 - Às vezes o YouTube pede login e nenhum vídeo ia para a TV. Agora o vídeo vai assim mesmo, com a imagem mais simples (360p).
 - Vídeos longos, de uma hora por exemplo, agora abrem na TV, e em poucos segundos. Antes o app dizia que o vídeo não podia ir para a TV.
