@@ -34,7 +34,7 @@ class TrackFetcher(
     private val publisher: Publisher,
     private val dir: File,
     private val http: RangeDownloader = RangeDownloader(),
-    private val onPublished: (track: TrackItem, uri: String) -> Unit = { _, _ -> }
+    private val onPublished: (track: TrackItem, uri: String, loudnessDb: Double) -> Unit = { _, _, _ -> }
 ) : Fetcher {
 
     override suspend fun fetch(task: DownloadTask, onProgress: (Long, Long) -> Unit) {
@@ -60,7 +60,7 @@ class TrackFetcher(
         }
         currentCoroutineContext().ensureActive()
         try {
-            onPublished(task.track, publisher.publish(part, task.track.title, type))
+            onPublished(task.track, publisher.publish(part, task.track.title, type), source.loudnessDb)
         } catch (e: IOException) {
             throw DownloadException(Kind.PERMANENT, InterfaceText.CANNOT_WRITE, cause = e)
         }

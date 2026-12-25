@@ -127,6 +127,8 @@
     <string name="folder_reset">Usar a pasta padrão</string>
     <string name="folder_unavailable">Este celular não tem um seletor de pastas</string>
     <string name="settings_sound">Som</string>
+    <string name="steady_volume">Igualar o volume das músicas</string>
+    <string name="steady_volume_help">Baixa um pouco as músicas gravadas alto demais, que podem distorcer. Nenhuma música fica mais alta do que foi gravada.</string>
     <string name="speaker_sound">Ajustar o som para caixas e TV</string>
     <string name="speaker_sound_help">Em caixa Bluetooth, TV ou cabo, reforça um pouco os graves e os agudos e evita distorção no volume alto. No alto-falante do celular nada muda.</string>
     <!-- Assistant -->

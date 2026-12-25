@@ -22,6 +22,11 @@ class AppSettings(private val prefs: SharedPreferences) {
         get() = prefs.getBoolean(KEY_SPEAKER_SOUND, true)
         set(value) = prefs.edit().putBoolean(KEY_SPEAKER_SOUND, value).apply()
 
+    /** Turns down the songs recorded too loud, which distort. Off = always as recorded. */
+    var steadyVolume: Boolean
+        get() = prefs.getBoolean(KEY_STEADY_VOLUME, true)
+        set(value) = prefs.edit().putBoolean(KEY_STEADY_VOLUME, value).apply()
+
     /** The assistant listens for its name. Off until the person turns it on. */
     var assistant: Boolean
         get() = prefs.getBoolean("assistant", false)
@@ -64,6 +69,7 @@ class AppSettings(private val prefs: SharedPreferences) {
 
     companion object {
         const val KEY_SPEAKER_SOUND = "speaker_sound"
+        const val KEY_STEADY_VOLUME = "steady_volume"
         const val KEY_SEARCH_MODE = "search_mode"
     }
 }

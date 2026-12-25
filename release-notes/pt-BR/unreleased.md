@@ -4,6 +4,7 @@
 
 - Assistente Kodo: ligue em Configurações e diga "Kodo" com o pedido. Se preferir não dizer o nome, use o botão "Falar com o Kodo" na tela principal, mesmo com o assistente desligado: toque, espere o som e fale. Exemplos: "Kodo, toque Evidências de Chitãozinho e Xororó", "toque a playlist forró", "próxima", "próxima playlist", "pula para a música 5", "pausa", "volume 5", "que música é essa". Se disser só "Kodo", espere o som e fale. Funciona também com a tela apagada.
 - Peça do seu jeito: "toque", "procure", "encontre", "quero ouvir" ou "tem uma playlist de forró" funcionam igual. Se nenhuma playlist tiver esse nome, toca a primeira que a busca encontrar, e o assistente diz qual é.
+- Músicas gravadas alto demais agora tocam um pouco mais baixas, para não distorcer nem dar susto na troca de música. Se preferir como antes, desligue "Igualar o volume das músicas" em Configurações. As músicas que você já baixou continuam como estavam.
 - Em Configurações, "Busca" escolhe onde procurar primeiro: YouTube Music, tudo ou apenas YouTube.
 
 ### Mudou

@@ -15,6 +15,8 @@ The notes that the app shows, in Portuguese, are in [release-notes/pt-BR](releas
   artists and playlists by name, next and previous song or playlist, a song by its number, pause, volume, shuffle and
   more. It also works with the screen off, and after the name alone it waits for the order. See
   [docs/assistant.md](docs/assistant.md).
+- "Igualar o volume das músicas", in the settings and on from the start: turns down the songs recorded too loud, by what
+  YouTube says of each one, as its own players do. No song is turned up. Songs already downloaded play as before.
 - "Busca", in the settings, chooses where the search looks first: YouTube Music, everything or only YouTube.
 
 ### Changed

@@ -24,9 +24,12 @@ class HlsStreamException : IOException("HLS")
 class StreamResolver(
     /** File of the song on the phone, if it was downloaded. */
     private val localUri: (String) -> String?,
-    private val extract: (String) -> ExtractResult
+    private val extract: (String) -> ExtractResult,
+    /** How loud the downloaded song is, as [ExtractResult.loudnessDb]. */
+    private val localLoudness: (String) -> Double = { 0.0 }
 ) : ResolvingDataSource.Resolver {
     private val refusals = ConcurrentHashMap<String, Int>()
+    private val loudness = ConcurrentHashMap<String, Double>()
     private val stale = ConcurrentHashMap.newKeySet<String>()
 
     @Volatile
@@ -35,7 +38,10 @@ class StreamResolver(
     override fun resolveDataSpec(dataSpec: DataSpec): DataSpec {
         val trackUrl = TrackMediaItems.trackUrl(dataSpec.uri)
             ?: return dataSpec.buildUpon().setHttpRequestHeaders(hlsHeaders).build()
-        localUri(trackUrl)?.let { return dataSpec.buildUpon().setUri(it).build() }
+        localUri(trackUrl)?.let {
+            loudness[trackUrl] = localLoudness(trackUrl)
+            return dataSpec.buildUpon().setUri(it).build()
+        }
         val fresh = stale.contains(trackUrl)
         val res = extract(if (fresh) RetryRules.retryUrl(trackUrl, refusals[trackUrl] ?: 1) else trackUrl)
         if (!res.ok) {
@@ -44,6 +50,7 @@ class StreamResolver(
             )
         }
         stale.remove(trackUrl)
+        loudness[trackUrl] = res.loudnessDb
         val address = res.urlAudio.ifBlank { res.urlVideo }
         if (address.isBlank()) throw StreamUnavailableException(NativeError.NO_MEDIA, InterfaceText.SONG_UNAVAILABLE)
         val headers = res.headers.filter { it.key.isNotBlank() && it.value.isNotBlank() }
@@ -56,6 +63,9 @@ class StreamResolver(
         }
         return dataSpec.buildUpon().setUri(address).setHttpRequestHeaders(headers).build()
     }
+
+    /** How loud a song that was already opened is; 0 when unknown. */
+    fun loudnessOf(uri: Uri?): Double = uri?.let(TrackMediaItems::trackUrl)?.let(loudness::get) ?: 0.0
 
     /** The native library keeps the answer: opening this song later does not wait for it. */
     fun warmUp(uri: Uri) {

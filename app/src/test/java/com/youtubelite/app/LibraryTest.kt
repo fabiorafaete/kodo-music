@@ -45,6 +45,18 @@ class LibraryTest {
     }
 
     @Test
+    fun loudnessOfTheSongIsKeptWithItsFile() {
+        open().apply {
+            onDownloaded(track(1), "content://1", loudnessDb = 6.8)
+            onDownloaded(track(2), "content://2")
+        }
+        val again = open()
+        assertEquals(6.8, again.loudnessOf(track(1, "music").url), 0.0)
+        assertEquals("saved without it", 0.0, again.loudnessOf(track(2).url), 0.0)
+        assertEquals("unknown song", 0.0, again.loudnessOf(track(3).url), 0.0)
+    }
+
+    @Test
     fun oneFileServesTheSongInEveryPlaceItAppears() {
         val library = open()
         library.addToPlaylist(playlist("VLPL1", "Rock"), listOf(track(1, "music")))

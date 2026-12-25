@@ -212,14 +212,15 @@ class DownloadTest {
         val server = MediaServer(audio)
         val folder = Folder()
         val saved = mutableListOf<String>()
-        val fetcher = TrackFetcher({ found(server.url) }, folder, tmp.root, onPublished = { t, uri -> saved += "${t.title} $uri" })
+        val fetcher = TrackFetcher({ found(server.url).copy(loudnessDb = 2.5) }, folder, tmp.root,
+            onPublished = { t, uri, loudness -> saved += "${t.title} $uri $loudness" })
         val task = DownloadTask(track(1))
         File(tmp.root, "${task.id}.part").writeBytes(ByteArray(1_000))
         File(tmp.root, "${task.id}.src").writeText("itag=251&clen=9&lmt=2")
         fetcher.fetch(task) { _, _ -> }
         assertTrue(server.ranges.single().startsWith("0-"))
         assertArrayEquals(audio, folder.files["T1.m4a"])
-        assertEquals(listOf("T1 content://T1"), saved)
+        assertEquals(listOf("T1 content://T1 2.5"), saved)
         assertTrue(tmp.root.listFiles()!!.isEmpty())
         assertEquals("itag=140&clen=5&lmt=7", TrackFetcher.fingerprint("https://r2/v?lmt=7&sig=zz&itag=140&expire=9&clen=5"))
     }

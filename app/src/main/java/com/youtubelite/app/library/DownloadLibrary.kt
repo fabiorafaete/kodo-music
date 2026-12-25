@@ -41,7 +41,12 @@ class DownloadLibrary(
 
         fun renamed(name: String) = Playlist(id, title, thumbnail, songs, name.takeIf { it != title }.orEmpty())
     }
-    private class Saved(val track: TrackItem, val uri: String)
+    private class Saved(
+        val track: TrackItem,
+        val uri: String,
+        /** 0 = unknown, as in the songs downloaded before this was kept. */
+        val loudnessDb: Double = 0.0
+    )
 
     private val songs = LinkedHashMap<String, Saved>()
     private val playlists = LinkedHashMap<String, Playlist>()
@@ -64,9 +69,9 @@ class DownloadLibrary(
     }
 
     @Synchronized
-    fun onDownloaded(track: TrackItem, uri: String) {
+    fun onDownloaded(track: TrackItem, uri: String, loudnessDb: Double = 0.0) {
         load()
-        songs[keyOf(track.url)] = Saved(track, uri)
+        songs[keyOf(track.url)] = Saved(track, uri, loudnessDb)
         save()
     }
 
@@ -150,6 +155,13 @@ class DownloadLibrary(
         return uri.takeIf(exists)
     }
 
+    /** How many dB the song is above the reference volume of YouTube; 0 when unknown. */
+    @Synchronized
+    fun loudnessOf(trackUrl: String): Double {
+        load()
+        return songs[keyOf(trackUrl)]?.loudnessDb ?: 0.0
+    }
+
     /** An empty [ListSource.arg] lists the playlists; otherwise, the songs of one of them. */
     fun page(source: ListSource): SearchPage {
         val items = if (source.arg.isBlank()) playlistItems() else songsOf(source.arg)
@@ -229,7 +241,7 @@ class DownloadLibrary(
                 sameLength(saved.track.duration, track.duration) && exists(saved.uri)
         } ?: return
         songs.remove(old.key)
-        songs[key] = Saved(track, old.value.uri)
+        songs[key] = Saved(track, old.value.uri, old.value.loudnessDb)
     }
 
     private fun sameLength(a: String, b: String): Boolean {
@@ -244,7 +256,8 @@ class DownloadLibrary(
             val root = JSONObject(file.readText())
             olderImported = root.optBoolean("olderImported")
             root.getJSONArray("songs").objects().forEach {
-                songs[keyOf(it.getString("url"))] = Saved(TrackJson.decode(it), it.getString("uri"))
+                songs[keyOf(it.getString("url"))] = 
+                    Saved(TrackJson.decode(it), it.getString("uri"), it.optDouble("loudness", 0.0))
             }
             root.getJSONArray("playlists").objects().forEach { p ->
                 val keys = p.getJSONArray("songs")
@@ -259,7 +272,10 @@ class DownloadLibrary(
 
     private fun save() {
         val root = JSONObject().put("olderImported", olderImported)
-            .put("songs", JSONArray(songs.values.map { TrackJson.encode(it.track).put("uri", it.uri) }))
+            .put("songs", JSONArray(songs.values.map { 
+                TrackJson.encode(it.track).put("uri", it.uri)
+                    .apply { if (it.loudnessDb != 0.0) put("loudness", it.loudnessDb) }
+            }))
             .put("playlists", JSONArray(playlists.values.map {
                 JSONObject().put("id", it.id).put("title", it.title).put("thumb", it.thumbnail)
                     .put("songs", JSONArray(it.songs)).put("name", it.customName)

@@ -198,6 +198,9 @@ class ScreenTest : ScreenTestBase() {
         a.findViewById<View>(R.id.swSpeakerSound).performClick()
         a.findViewById<View>(R.id.rbChannelStable).performClick()
         assertEquals(false to UpdateChannel.STABLE, s.speakerSound to s.updateChannel)
+        assertTrue("on until the person turns it off", s.steadyVolume)
+        a.findViewById<View>(R.id.swSteadyVolume).performClick()
+        assertFalse(s.steadyVolume)
         assertEquals("official songs, unless the person changes it", SearchMode.YOUTUBE_MUSIC, s.searchMode)
         a.findViewById<View>(R.id.rbSearchYouTube).performClick()
         assertEquals(SearchMode.YOUTUBE, s.searchMode)
@@ -336,16 +339,20 @@ class ScreenTest : ScreenTestBase() {
     @Test
     fun downloadedSongPlaysFromTheFile() {
         val asked = mutableListOf<String>()
-        val resolver = StreamResolver({ url -> "content://media/1".takeIf { url == songs[0].url } }) { url ->
+        val resolver = StreamResolver({ url -> "content://media/1".takeIf { url == songs[0].url } }, { url ->
             asked += url
-            ExtractResult(true, "", "https://host/audio", false, emptyMap(), "", 0, "")
-        }
+            ExtractResult(true, "", "https://host/audio", false, emptyMap(), "", 0, "", loudnessDb = 6.8)
+        }, { 3.5 })
+        fun loudness(song: TrackItem) = resolver.loudnessOf(TrackMediaItems.toMediaItem(song).localConfiguration!!.uri)
+        assertEquals("not opened yet", 0.0, loudness(songs[0]), 0.0)
         fun resolve(song: TrackItem) = resolver.resolveDataSpec(
             DataSpec(TrackMediaItems.toMediaItem(song).localConfiguration!!.uri)
         ).uri.toString()
         assertEquals("content://media/1", resolve(songs[0]))
         assertTrue("no request for a song on the phone", asked.isEmpty())
         assertEquals("https://host/audio", resolve(songs[1]))
+        assertEquals(listOf(3.5, 6.8), listOf(loudness(songs[0]), loudness(songs[1])))
+        assertEquals(0.0, resolver.loudnessOf(null), 0.0)
     }
 
     @Test

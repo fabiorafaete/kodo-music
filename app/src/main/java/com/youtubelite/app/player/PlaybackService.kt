@@ -13,6 +13,7 @@ import androidx.core.content.IntentCompat
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.DefaultMediaNotificationProvider
@@ -46,20 +47,26 @@ class PlaybackService : MediaSessionService() {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val app by lazy { YoutubeLiteApp.from(this) }
-    private val resolver by lazy { StreamResolver(app.library::localUri, app.repo::extractDirectUrl) }
+    private val resolver by lazy { 
+        StreamResolver(app.library::localUri, app.repo::extractDirectUrl, app.library::loudnessOf)
+    }
 
     private lateinit var player: ExoPlayer
     private lateinit var queue: PlayQueue
     private var mediaSession: MediaSession? = null
     private lateinit var live: LivePlayback
     private lateinit var speakerSound: SpeakerSound
-    private val ducking by lazy { Ducking(scope) { player.volume = it } }
+    private val volume = SongVolume { player.volume = it }
+    private val ducking by lazy { Ducking(scope) { volume.ducking = it } }
 
     private var failuresInARow = 0
     private var lastReported: String? = null
 
     private val settingsListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-        if (key == AppSettings.KEY_SPEAKER_SOUND) speakerSound.refresh()
+        when (key) {
+            AppSettings.KEY_SPEAKER_SOUND -> speakerSound.refresh()
+            AppSettings.KEY_STEADY_VOLUME -> adjustVolume()
+        }
     }
 
     override fun onCreate() {
@@ -98,11 +105,20 @@ class PlaybackService : MediaSessionService() {
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             val isLive = TrackMediaItems.isLive(mediaItem)
             if (ResumeRules.mustRestart(reason, player.currentPosition, isLive)) player.seekTo(0L)
+            adjustVolume()
             queue.onTrackChanged()
             if (player.isPlaying) onPlaying()
         }
 
+        /** The song was opened, so its loudness is known, and nothing of it was heard yet. */
+        override fun onTracksChanged(tracks: Tracks) = adjustVolume()
+
         override fun onPlayerError(error: PlaybackException) = recover(error)
+    }
+
+    private fun adjustVolume() {
+        val loudness = resolver.loudnessOf(player.currentMediaItem?.localConfiguration?.uri)
+        volume.song = if (app.settings.steadyVolume) Loudness.volumeFor(loudness) else 1f
     }
 
     private fun onPlaying() {

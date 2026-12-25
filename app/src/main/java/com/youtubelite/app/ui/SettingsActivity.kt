@@ -39,6 +39,8 @@ class SettingsActivity : AppCompatActivity() {
         b.settingsRoot.avoidSystemBars()
         b.btnCloseSettings.setOnClickListener { finish() }
 
+        b.swSteadyVolume.isChecked = settings.steadyVolume
+        b.swSteadyVolume.setOnCheckedChangeListener { _, on -> settings.steadyVolume = on }
         b.swSpeakerSound.isChecked = settings.speakerSound
         b.swSpeakerSound.setOnCheckedChangeListener { _, on -> settings.speakerSound = on }
 

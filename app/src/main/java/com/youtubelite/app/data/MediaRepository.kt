@@ -156,7 +156,8 @@ class MediaRepository(
             errorCode = j.optInt("errorCode", 18),
             errorDetail = j.optString("errorDetail", ""),
             durationSec = j.optLong("duration", 0L),
-            retryAfterSec = j.optInt("retryAfterSec", 0)
+            retryAfterSec = j.optInt("retryAfterSec", 0),
+            loudnessDb = j.optDouble("loudnessDb", 0.0)
         )
     }
 

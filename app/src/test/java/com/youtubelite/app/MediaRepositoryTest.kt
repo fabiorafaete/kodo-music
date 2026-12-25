@@ -205,6 +205,16 @@ class MediaRepositoryTest {
     }
 
     @Test
+    fun loudnessComesWithTheAddress() {
+        fun answer(extra: String) = MediaRepository(object : FakeBridge() {
+            override fun extractVideoUrl(url: String) = """{"ok":true,"urlAudio":"https://h/a"$extra}"""
+        }).extractDirectUrl("x").loudnessDb
+        assertEquals(6.8, answer(""","loudnessDb":6.8"""), 0.0)
+        assertEquals("older library", 0.0, answer(""), 0.0)
+        assertEquals(0.0, answer(""","loudnessDb":null"""), 0.0)
+    }
+
+    @Test
     fun searchModeMapsToExpectedFilter() {
         assertEquals(SearchFilter.ALL, SearchFilter.fromMode(SearchMode.ALL))
         assertEquals(SearchFilter.YOUTUBE_MUSIC, SearchFilter.fromMode(SearchMode.YOUTUBE_MUSIC))
