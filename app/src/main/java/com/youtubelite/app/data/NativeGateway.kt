@@ -3,6 +3,7 @@ package com.youtubelite.app.data
 import com.youtubelite.app.nativebridge.NativeBridge
 import com.youtubelite.app.text.InterfaceText
 import java.util.concurrent.ExecutionException
+import java.util.concurrent.ExecutorCompletionService
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
@@ -22,12 +23,27 @@ class NativeGateway(
 ) : BridgePort {
 
     /** The library has limits per network request; these cover the sum of its attempts. */
-    data class Limits(val extractMs: Long = 60_000, val listMs: Long = 45_000, val actionMs: Long = 30_000)
+    data class Limits(val extractMs: Long = 60_000, val askAgainMs: Long = 8_000, val listMs: Long = 45_000, val actionMs: Long = 30_000)
 
     fun init(configDir: String, localeTag: String): Boolean =
         guarded(-1) { NativeBridge.init(configDir, localeTag) } == 0
 
-    override fun extractVideoUrl(url: String) = timed(limits.extractMs) { native.extractVideoUrl(url) }
+    /**
+     * The person is waiting to hear. Sometimes an answer never comes while another request is answered in a second: after
+     * [Limits.askAgainMs] it asks once more, and the first good answer wins.
+     */
+    override fun extractVideoUrl(url: String): String {
+        val answers = ExecutorCompletionService<String>(threads)
+        val end = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(limits.extractMs)
+        fun ask() { answers.submit { guarded(failure(NativeError.INTERNAL, UNAVAILABLE)) { native.extractVideoUrl(url) } } }
+        fun wait(nanos: Long) = answers.poll(nanos.coerceAtLeast(0), TimeUnit.NANOSECONDS)?.get()
+        ask()
+        wait(TimeUnit.MILLISECONDS.toNanos(minOf(limits.askAgainMs, limits.extractMs)))?.let { return it }
+        ask()
+        val first = wait(end - System.nanoTime()) ?: return failure(NativeError.NETWORK_TIMEOUT, "native call timed out")
+        val good = runCatching { JSONObject(first).optBoolean("ok") }.getOrDefault(false)
+        return if (good) first else wait(end - System.nanoTime()) ?: first
+    }
 
     override fun searchVideos(platform: String, query: String, limit: Int, cursor: String) =
         timed(limits.listMs) { native.searchVideos(platform, query, limit, cursor) }

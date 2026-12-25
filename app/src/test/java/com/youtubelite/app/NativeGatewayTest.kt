@@ -18,6 +18,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.util.concurrent.atomic.AtomicInteger
 
 class NativeGatewayTest {
     @get:Rule val tmp = TemporaryFolder()
@@ -57,6 +58,35 @@ class NativeGatewayTest {
         assertTrue(System.currentTimeMillis() - t < 1_500)
         assertFalse(repo.likeTrack("dQw4w9WgXcQ").ok)
         assertTrue(repo.searchMusic("a").ok)
+    }
+
+    /** Answers each request, in order, after its delay. */
+    private class Answers(private vararg val answers: Pair<Long, String>) : FakeBridge() {
+        val asked = AtomicInteger()
+        override fun extractVideoUrl(url: String): String {
+            val (delay, answer) = answers[asked.getAndIncrement()]
+            Thread.sleep(delay)
+            return answer
+        }
+    }
+
+    @Test
+    fun answerThatDoesNotComeIsAskedOnceMore() {
+        val ok = """{"ok":true}"""
+        val bad = """{"ok":false,"errorCode":4}"""
+        fun ask(b: Answers) = NativeGateway(b, NativeGateway.Limits(extractMs = 1_500, askAgainMs = 100)).extractVideoUrl("x")
+
+        val stuck = Answers(5_000L to ok, 0L to ok)
+        val start = System.currentTimeMillis()
+        assertEquals(ok, ask(stuck))
+        assertTrue("does not wait for the first", System.currentTimeMillis() - start < 1_000)
+
+        val quick = Answers(0L to bad)
+        assertEquals("a failure is an answer", bad, ask(quick))
+        assertEquals(1, quick.asked.get())
+
+        assertEquals("only slow, and the second one failed", ok, ask(Answers(400L to ok, 0L to bad)))
+        assertEquals("both failed", bad, ask(Answers(200L to bad, 0L to bad)))
     }
 
     /** Two pages of official songs and then YouTube, each answer with the title of what was asked. */
