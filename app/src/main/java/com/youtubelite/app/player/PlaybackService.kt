@@ -33,6 +33,7 @@ import com.youtubelite.app.text.InterfaceText
 import com.youtubelite.app.ui.MainActivity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
@@ -116,7 +117,7 @@ class PlaybackService : MediaSessionService() {
 
     private inner class PlayerEvents : Player.Listener {
         override fun onIsPlayingChanged(isPlaying: Boolean) {
-            if (isPlaying) onPlaying() else queue.save()
+            if (isPlaying) onPlaying() else if (!tv.active) queue.save()
         }
 
         override fun onAudioSessionIdChanged(audioSessionId: Int) = speakerSound.attach(audioSessionId)
@@ -228,7 +229,22 @@ class PlaybackService : MediaSessionService() {
         volume.song = if (app.settings.steadyVolume) Loudness.volumeFor(loudness) else 1f
     }
 
+    private var keepingMoment: Job? = null
+
+    private fun keepMoment() {
+        if (keepingMoment?.isActive == true) return
+        keepingMoment = scope.launch {
+            while (true) {
+                delay(KEEP_MOMENT_MS)
+                if (tv.active) queue.saveMoment(tv.cast.positionMs, tv.cast.durationMs)
+                else if (player.isPlaying) queue.saveMoment(player.currentPosition, player.duration)
+                else return@launch
+            }
+        }
+    }
+
     private fun onPlaying() {
+        keepMoment()
         failuresInARow = 0
         val item = player.currentMediaItem ?: return
         resolver.onPlaying(item.localConfiguration?.uri)
@@ -368,6 +384,7 @@ class PlaybackService : MediaSessionService() {
         const val TAG = "KodoPlayback"
         private const val MAX_SKIPS = 3
         private const val WARM_UP_AFTER_MS = 800L
+        private const val KEEP_MOMENT_MS = 10_000L
 
         val COMMAND_STOP = SessionCommand("com.youtubelite.app.STOP", Bundle.EMPTY)
         val COMMAND_AUTO_NEXT = SessionCommand("com.youtubelite.app.AUTO_NEXT", Bundle.EMPTY)

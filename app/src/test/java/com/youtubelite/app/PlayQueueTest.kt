@@ -65,6 +65,24 @@ class PlayQueueTest {
     }
 
     @Test
+    fun appEndedWithoutWarningComesBackToTheSameMoment() {
+        player.setMediaItems(listOf(track(1), track(2)).map(TrackMediaItems::toMediaItem), 1, 0L)
+        queue.save()
+        queue.saveMoment(70_000, 180_000)
+        assertEquals(1 to 70_000L, store.load()!!.let { it.index to it.positionMs })
+        queue.saveMoment(178_000, 180_000)
+        assertEquals("it was over", 0L, store.load()!!.positionMs)
+        queue.saveMoment(70_000, 180_000)
+        player.seekToPreviousMediaItem()
+        queue.save()
+        assertEquals("a moment is only of its song", 0 to 0L, store.load()!!.let { it.index to it.positionMs })
+        queue.saveMoment(20_000, 180_000)
+        player.seekTo(50_000)
+        queue.save()
+        assertEquals("the newest one wins", 50_000L, store.load()!!.positionMs)
+    }
+
+    @Test
     fun rulesOfTheStartingPoint() {
         assertEquals(90_000L, ResumeRules.positionToSave(90_000, 180_000))
         assertEquals("stopped at the end: from the beginning", 0L, ResumeRules.positionToSave(179_000, 180_000))

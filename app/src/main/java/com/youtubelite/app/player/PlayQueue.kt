@@ -76,6 +76,13 @@ class PlayQueue(
         )
     }
 
+    /** Only the moment of the current song, which may be in a TV. */
+    fun saveMoment(positionMs: Long, durationMs: Long) {
+        val item = player.currentMediaItem ?: return
+        if (TrackMediaItems.isLive(item)) return
+        store.saveMoment(TrackMediaItems.toTrack(item).url, ResumeRules.positionToSave(positionMs, durationMs))
+    }
+
     /** Leaves the last queue ready without playing. Returns the address of the current song. */
     fun restore(): Uri? {
         val saved = store.load() ?: return null

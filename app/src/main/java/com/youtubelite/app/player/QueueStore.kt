@@ -13,7 +13,20 @@ class QueueStore(context: Context) {
 
     val hasQueue: Boolean get() = load() != null
 
-    fun save(snapshot: QueueSnapshot) = prefs.edit().putString("queue", snapshot.toJson()).apply()
+    // Apart from the queue, which is long: this one is written many times.
+    private val moment = context.getSharedPreferences("playback_moment", Context.MODE_PRIVATE)
 
-    fun load(): QueueSnapshot? = prefs.getString("queue", null)?.let(QueueSnapshot::fromJson)?.withoutLive()
+    fun save(snapshot: QueueSnapshot) {
+        prefs.edit().putString("queue", snapshot.toJson()).apply()
+        if (moment.contains("url")) moment.edit().clear().apply()
+    }
+
+    /** Where the song is, while it plays: the system may end the app without telling it. */
+    fun saveMoment(url: String, positionMs: Long) =
+        moment.edit().putString("url", url).putLong("ms", positionMs).apply()
+
+    fun load(): QueueSnapshot? = prefs.getString("queue", null)?.let(QueueSnapshot::fromJson)?.withoutLive()?.let {
+        val same = it.tracks.getOrNull(it.index)?.url == moment.getString("url", null)
+        if (same) it.copy(positionMs = moment.getLong("ms", it.positionMs)) else it
+    }
 }
