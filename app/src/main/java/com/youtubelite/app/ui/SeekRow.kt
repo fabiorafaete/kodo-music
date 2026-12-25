@@ -55,8 +55,10 @@ class SeekRow(
             bar.max = total
             bar.keyProgressIncrement = (total / 20).coerceAtLeast(1)
         }
-        if (!seeking) bar.progress = t.positionMs.toInt()
-        bar.secondaryProgress = t.bufferedMs.toInt()
+        // Without a duration any position would fill the bar.
+        val known = t.durationMs > 0
+        if (!seeking) bar.progress = if (known) t.positionMs.toInt() else 0
+        bar.secondaryProgress = if (known) t.bufferedMs.toInt() else 0
         position.setTextIfChanged(SpokenTime.clock(t.positionMs))
         duration.setTextIfChanged(if (t.durationMs > 0) SpokenTime.clock(t.durationMs) else "--:--")
         // The change every second must not interrupt the screen reader while it is on the bar.

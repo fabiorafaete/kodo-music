@@ -7,13 +7,16 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.accessibility.AccessibilityManager
 import android.view.accessibility.AccessibilityNodeInfo
+import android.widget.SeekBar
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import com.youtubelite.app.data.QueueSnapshot
 import com.youtubelite.app.player.NowPlaying
+import com.youtubelite.app.player.Timeline
 import com.youtubelite.app.settings.Catalog
 import com.youtubelite.app.tv.TvDevice
 import com.youtubelite.app.ui.GesturePad
+import com.youtubelite.app.ui.SeekRow
 import com.youtubelite.app.ui.SwipeTracker
 import com.youtubelite.app.ui.VideoActivity
 import com.youtubelite.app.ui.VideoFit
@@ -187,6 +190,17 @@ class VideoScreenTest : ScreenTestBase() {
         closed.get().findViewById<View>(R.id.btnCloseVideo).performClick()
         closed.pause().stop()
         assertFalse("closed by the person", settings.videoOpen)
+    }
+
+    @Test
+    fun barIsEmptyUntilTheDurationIsKnown() {
+        val a = video().get()
+        val bar = a.findViewById<SeekBar>(R.id.sbVideoPosition)
+        val row = SeekRow(bar, a.findViewById(R.id.tvVideoPosition), a.findViewById(R.id.tvVideoDuration), { Timeline() }, {})
+        row.show(Timeline(positionMs = 30_000, bufferedMs = 40_000))
+        assertEquals(0 to 0, bar.progress to bar.secondaryProgress)
+        row.show(Timeline(30_000, 60_000, 40_000, seekable = true))
+        assertEquals(30_000 to 60_000, bar.progress to bar.max)
     }
 
     // --- TV ---
