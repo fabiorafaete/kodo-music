@@ -51,7 +51,9 @@ phone: `NOT_MUSIC` says so for what is clearly something else. Android only turn
 What is on the phone answers first. If nothing reaches 0.8, the playlists of the account, the official
 songs of YouTube Music and the playlists of other people are asked together, for at most 8 seconds each. The best one from
 0.48 on plays, but the playlists of other people, which often hold copies with poor sound, only count when nothing else
-reaches it, or when the person asks for a playlist or an album. A song asked as a song never becomes a playlist. A song found
+reaches it, or when the person asks for a playlist or an album. When the names
+are not alike but four of the first five songs share a title or an artist, the search corrected what was heard ("lediga ga")
+and that is played. A song asked as a song never becomes a playlist. A song found
 alone is followed by others of its artist; the name of an artist brings the songs of the search. When no playlist has a name like the one that was said, the first
 one of the search plays, and the assistant says its name. A playlist that is not found gives way to the next one, and the assistant says so.
 

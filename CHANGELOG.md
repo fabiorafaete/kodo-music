@@ -34,6 +34,8 @@ The notes that the app shows, in Portuguese, are in [release-notes/pt-BR](releas
 
 ### Fixed
 
+- Foreign names that the recognizer writes as they sound, such as "lediga ga" or "giule bi", were refused although YouTube
+  Music had found the artist. The assistant now accepts what the search corrected when its first songs agree.
 - By voice, a pause after "toca a música" went on with the music, and one after "toca a playlist" skipped to the next
   playlist. The assistant now waits for the rest of the order, and longer for who speaks slowly.
 - The assistant ignored a whole order when the recognizer wrote "touca" or "procuro" instead of "toca" or "procura". It now

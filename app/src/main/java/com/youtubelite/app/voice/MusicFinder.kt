@@ -58,11 +58,13 @@ class MusicFinder(
         coroutineScope {
             // Asked at the same time, so that the last resort does not add its wait to the other one.
             val others = async { publicPlaylists(command) }
-            val mine = onPhone + officialOptions(command)
+            val official = officialOptions(command)
+            val mine = onPhone + official
             if (command.kind == VoiceKind.PLAYLIST || command.kind == VoiceKind.ALBUM) {
                 best(command, mine + others.await(), GOOD_ENOUGH) ?: firstPlaylist(command, others.await())
             } else {
-                val found = best(command, mine, GOOD_ENOUGH) ?: best(command, others.await(), GOOD_ENOUGH)
+                val found = best(command, mine, GOOD_ENOUGH) ?: corrected(command, official)
+                    ?: best(command, others.await(), GOOD_ENOUGH)
                 others.cancel()
                 found
             }
@@ -108,6 +110,23 @@ class MusicFinder(
             .filter { it.score >= limit && fits(command, options[it.index].item) }
             .take(MAX_TRIES)
             .firstNotNullOfOrNull { options[it.index].open() }
+    }
+
+    /**
+     * The search understands names written as they sound ("giule bi" brings Giulia Be), but then no name is like what was
+     * said. When its first songs agree on a title or an artist, that is what was meant.
+     */
+    private suspend fun corrected(command: VoiceCommand, official: List<Option>): Found? {
+        val top = official.filter { !it.item.isPlaylist }.take(TOP)
+        val first = top.firstOrNull() ?: return null
+        val artist = artistOf(first.item)
+        val sameTitle = top.count { it.item.title.startsWith(first.item.title, ignoreCase = true) }
+        val sameArtist = if (artist.isEmpty()) 0 else top.count { artistOf(it.item).contains(artist, ignoreCase = true) }
+        return when {
+            command.kind != VoiceKind.ARTIST && sameTitle >= AGREE -> first.open()
+            command.kind != VoiceKind.SONG && sameArtist >= AGREE -> related(artist)
+            else -> null
+        }
     }
 
     /** The search knows what is in a playlist even when its name does not say it. */
@@ -204,6 +223,8 @@ class MusicFinder(
         const val GOOD_ENOUGH = 0.48
         private const val ENOUGH_OF_ARTIST = 5
         private const val MAX_TRIES = 3
+        private const val TOP = 5
+        private const val AGREE = 4
         private const val MAX_EMPTY = 4
         private const val ONLINE_LIMIT_MS = 8_000L
 

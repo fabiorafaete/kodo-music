@@ -18,6 +18,7 @@
 
 ### Corrigido
 
+- O assistente entende melhor nomes estrangeiros, como Lady Gaga e Giulia Be, mesmo quando o celular escreve do jeito que se fala.
 - Não é mais preciso falar depressa com o assistente. Se você parar para pensar depois de "toca a música" ou "toca a playlist", ele espera você dizer o nome.
 - O assistente ignorava o pedido quando entendia "touca" ou "procuro" em vez de "toca" ou "procura". Agora ele entende e faz a busca.
 - Depois de apagar o texto da busca, as guias Playlists e Músicas continuavam mostrando a última busca. Agora mostram o que é da sua conta.

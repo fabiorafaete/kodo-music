@@ -309,6 +309,34 @@ class AssistantTest {
         }
     }
 
+    private fun songsBy(vararg artists: String) = artists.mapIndexed { i, a -> song("Faixa $i", a) }
+
+    @Test
+    fun aNameWrittenAsItSoundsPlaysWhatTheSearchUnderstood() = runTest {
+        val w = World(this, online = mapOf(
+            search("lediga ga") to songsBy("Lady Gaga", "Lady Gaga", "Lady Gaga e Bruno Mars", "Outro", "Lady Gaga"),
+            search("Lady Gaga") to listOf(song("Judas", "Lady Gaga")),
+            playlistsOf("lediga ga") to listOf(list("lediga ga", "VLPL7")), copies
+        ))
+        assertEquals("", w.play("lediga ga"))
+        assertEquals("play Judas", w.music.log.single())
+        val title = World(this, online = mapOf(
+            search("xeipe ofi iu") to listOf("Shape", "Shape (Remix)", "SHAPE", "Outra", "Shape").map { song(it, "De $it") }
+        ))
+        assertEquals("", title.play("xeipe ofi iu", VoiceKind.SONG))
+        assertEquals("play Shape", title.music.log.single())
+    }
+
+    @Test
+    fun aSearchThatDoesNotAgreeIsNotGuessed() = runTest {
+        val mixed = World(this, online = mapOf(search("blorp") to songsBy("A", "B", "A", "C", "A")))
+        assertEquals(InterfaceText.notFound("blorp"), mixed.play("blorp"))
+        val few = World(this, online = mapOf(search("blorp") to songsBy("A", "A")))
+        assertEquals(InterfaceText.notFound("blorp"), few.play("blorp"))
+        val other = World(this, online = mapOf(search("blorp") to songsBy("A", "A", "A", "A", "A")))
+        assertEquals("a song is not any song of the artist", InterfaceText.notFound("blorp"), other.play("blorp", VoiceKind.SONG))
+    }
+
     @Test
     fun theOfficialSongDoesNotWaitForThePlaylists() = runTest {
         val w = World(this, online = mapOf(search("Um") to listOf(song("Um"))), hangs = playlistsOf("Um"))
