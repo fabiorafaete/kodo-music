@@ -94,7 +94,7 @@ class AssistantService : Service() {
         val microphone = Microphone(this, ::onSound)
         parts = Parts(
             detector, microphone, player, AssistantVoice(this), OrderListener(this),
-            VoiceActions(AppMusic(app, player), AppPhone(app, ::turnOff), finder, scope)
+            VoiceActions(AppMusic(app, player), AppPhone(app, player, ::turnOff), finder, scope)
         )
         microphone.start()
         running.value = true

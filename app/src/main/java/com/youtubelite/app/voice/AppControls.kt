@@ -32,13 +32,16 @@ class AppMusic(private val app: YoutubeLiteApp, private val player: PlayerConnec
     override fun setShuffle(on: Boolean) = player.setShuffle(on)
 }
 
-class AppPhone(private val app: YoutubeLiteApp, private val turnOff: () -> Unit) : PhoneControl {
+class AppPhone(
+    private val app: YoutubeLiteApp, private val player: PlayerConnection, private val turnOff: () -> Unit
+) : PhoneControl {
     private val audio = app.getSystemService(Context.AUDIO_SERVICE) as AudioManager
     private val loudest get() = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
 
     override var volume: Int
-        get() = audio.getStreamVolume(AudioManager.STREAM_MUSIC) * 100 / loudest
+        get() = if (player.inTv) player.volume.first else audio.getStreamVolume(AudioManager.STREAM_MUSIC) * 100 / loudest
         set(percent) {
+            if (player.inTv) return player.setVolume(percent)
             // At least one step, or "mais alto" would do nothing in phones with few steps.
             val now = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
             val wanted = (percent * loudest / 100.0).roundToInt()

@@ -2,14 +2,17 @@ package com.youtubelite.app
 
 import android.content.pm.ActivityInfo
 import android.os.SystemClock
+import android.provider.Settings
 import android.view.MotionEvent
 import android.view.View
 import android.view.accessibility.AccessibilityManager
 import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.TextView
+import androidx.appcompat.app.AlertDialog
 import com.youtubelite.app.data.QueueSnapshot
 import com.youtubelite.app.player.NowPlaying
 import com.youtubelite.app.settings.Catalog
+import com.youtubelite.app.tv.TvDevice
 import com.youtubelite.app.ui.GesturePad
 import com.youtubelite.app.ui.SwipeTracker
 import com.youtubelite.app.ui.VideoActivity
@@ -27,6 +30,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowDialog
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -183,6 +187,24 @@ class VideoScreenTest : ScreenTestBase() {
         closed.get().findViewById<View>(R.id.btnCloseVideo).performClick()
         closed.pause().stop()
         assertFalse("closed by the person", settings.videoOpen)
+    }
+
+    // --- TV ---
+
+    @Test
+    fun tvsAreAListToChooseFrom() {
+        val a = video().get()
+        assertEquals("Assistir na TV", a.findViewById<View>(R.id.btnTv).contentDescription)
+        a.chooseTv(listOf(TvDevice("Sala", "http://192.168.0.5/a"), TvDevice("Quarto", "http://192.168.0.6/a")))
+        idle()
+        fun options() = (ShadowDialog.getLatestDialog() as AlertDialog).listView.adapter.let { l -> (0 until l.count).map(l::getItem) }
+        assertEquals(listOf<Any>("Sala", "Quarto", "Espelhar a tela do celular"), options())
+        opened
+        (ShadowDialog.getLatestDialog() as AlertDialog).listView.performItemClick(null, 2, 2)
+        assertEquals(Settings.ACTION_CAST_SETTINGS, shadowOf(a).nextStartedActivity.action)
+        a.chooseTv(emptyList())
+        idle()
+        assertEquals("mirroring is there without any TV", listOf<Any>("Espelhar a tela do celular"), options())
     }
 
     @Test

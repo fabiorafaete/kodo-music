@@ -7,6 +7,7 @@ import androidx.media3.common.C
 import androidx.media3.common.Player
 import androidx.media3.common.TrackSelectionParameters
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.ResolvingDataSource
 import androidx.media3.exoplayer.DefaultRenderersFactory
@@ -32,17 +33,21 @@ object SoundReserve {
     const val TO_GO_ON_MS = 4_000
 }
 
+/** Opens the internal addresses of songs and videos. */
+@OptIn(UnstableApi::class)
+fun trackSource(context: Context, resolver: StreamResolver): DataSource.Factory =
+    ResolvingDataSource.Factory(DefaultDataSource.Factory(context, QuickConnectSource.factory()), resolver)
+
 /** The player, set up for music: only audio until [Picture] asks for more, long buffers, the next song ready and pauses for calls. */
 @OptIn(UnstableApi::class)
 fun createMusicPlayer(
-    context: Context, resolver: StreamResolver, videoCache: VideoCache, autoNext: Boolean
+    context: Context, resolver: StreamResolver, songs: DataSource.Factory, videoCache: VideoCache, autoNext: Boolean
 ): ExoPlayer {
     val audioAttrs = AudioAttributes.Builder()
         .setUsage(C.USAGE_MEDIA)
         .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
         .build()
 
-    val songs = ResolvingDataSource.Factory(DefaultDataSource.Factory(context, QuickConnectSource.factory()), resolver)
     val sources = DefaultMediaSourceFactory(MediaRoutes.factory(resolver, songs, videoCache))
         .setLoadErrorHandlingPolicy(StreamErrorPolicy(resolver::onRefused))
 

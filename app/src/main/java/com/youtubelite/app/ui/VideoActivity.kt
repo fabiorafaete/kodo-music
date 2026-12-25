@@ -1,14 +1,19 @@
 package com.youtubelite.app.ui
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.os.Bundle
+import android.provider.Settings
 import android.view.View
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityManager
 import android.widget.SeekBar
+import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
+import androidx.annotation.VisibleForTesting
 import androidx.appcompat.app.AppCompatActivity
 import androidx.constraintlayout.widget.ConstraintLayout.LayoutParams
 import androidx.core.view.ViewCompat
@@ -28,8 +33,13 @@ import com.youtubelite.app.databinding.ActivityVideoBinding
 import com.youtubelite.app.player.NowPlaying
 import com.youtubelite.app.player.PlayerConnection
 import com.youtubelite.app.player.VideoQuality
+import com.youtubelite.app.tv.TvDevice
+import com.youtubelite.app.tv.TvFinder
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * The picture of what is playing. The player stays in the service: closing this screen, or leaving the app, only turns the
@@ -44,6 +54,7 @@ class VideoActivity : AppCompatActivity() {
 
     private var fullScreen = false
     private var now = NowPlaying()
+    private var searchingTv: Job? = null
     private val hideControls = Runnable { showControls(false) }
     private val tellSoundOnly = Runnable { b.tvVideoStatus.isVisible = true }
 
@@ -110,6 +121,7 @@ class VideoActivity : AppCompatActivity() {
         b.btnVideoForward.setOnClickListener { player.seekBy(SKIP_MS) }
         b.btnFullScreen.setOnClickListener { useFullScreen(!fullScreen) }
         b.btnQuality.setOnClickListener { chooseQuality() }
+        b.btnTv.setOnClickListener { searchTvs() }
         b.videoGestures.apply {
             useAsVideo()
             onNext = { player.next() }
@@ -145,22 +157,67 @@ class VideoActivity : AppCompatActivity() {
         }
         b.btnQuality.isVisible = picture.qualities.size > 1
         showQuality()
+        val tvLabel = if (now.tv.isBlank()) getString(R.string.watch_on_tv) else getString(R.string.watching_on_tv, now.tv)
+        if (b.btnTv.contentDescription != tvLabel) b.btnTv.contentDescription = tvLabel
         renderStatus(now, soundOnly = now.playing && !now.buffering && !picture.available)
         // The screen stays on while there is something to see.
-        if (now.playing && picture.available) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        if (now.playing && now.tv.isBlank() && picture.available) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
     }
 
     private fun renderStatus(now: NowPlaying, soundOnly: Boolean) {
         b.videoRoot.removeCallbacks(tellSoundOnly)
-        if (now.error.isBlank() && soundOnly) {
+        val message = when {
+            searchingTv?.isActive == true -> getString(R.string.tv_searching)
+            now.error.isNotBlank() -> now.error
+            now.tv.isNotBlank() -> getString(R.string.tv_showing, now.tv)
+            else -> ""
+        }
+        if (message.isEmpty() && soundOnly) {
             b.tvVideoStatus.setTextIfChanged(getString(R.string.video_sound_only))
             // While the picture is being opened the song also has none: only then it is worth saying.
             if (!b.tvVideoStatus.isVisible) b.videoRoot.postDelayed(tellSoundOnly, SOUND_ONLY_AFTER_MS)
             return
         }
-        b.tvVideoStatus.setTextIfChanged(now.error)
-        b.tvVideoStatus.isVisible = now.error.isNotBlank()
+        b.tvVideoStatus.setTextIfChanged(message)
+        b.tvVideoStatus.isVisible = message.isNotEmpty()
+    }
+
+    // --- TV ---
+
+    /** The list only appears complete: one that grew under the finger would confuse who hears it. */
+    private fun searchTvs() {
+        if (searchingTv?.isActive == true) return
+        searchingTv = lifecycleScope.launch {
+            val found = withContext(Dispatchers.IO) {
+                buildList { runCatching { TvFinder.find(::add) } }
+            }
+            searchingTv = null
+            render(now)
+            if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) chooseTv(found)
+        }
+        render(now)
+    }
+
+    @VisibleForTesting
+    internal fun chooseTv(found: List<TvDevice>) {
+        val options = buildList<Pair<String, () -> Unit>> {
+            if (now.tv.isNotBlank()) add(getString(R.string.tv_back_to_phone) to { player.showInTv(null) })
+            found.forEach { add(it.name to { player.showInTv(it.location) }) }
+            add(getString(R.string.tv_mirror) to ::mirrorScreen)
+        }
+        MaterialAlertDialogBuilder(this)
+            .setTitle(if (found.isEmpty()) R.string.tv_none else R.string.watch_on_tv)
+            .setItems(options.map { it.first }.toTypedArray()) { _, which -> options[which].second() }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    /** For the TVs that only mirror: Android does it, for the whole phone. */
+    private fun mirrorScreen() = try {
+        startActivity(Intent(Settings.ACTION_CAST_SETTINGS))
+    } catch (_: ActivityNotFoundException) {
+        Toast.makeText(this, R.string.tv_no_mirror, Toast.LENGTH_LONG).show()
     }
 
     // --- Resolution ---

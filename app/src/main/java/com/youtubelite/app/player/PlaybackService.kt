@@ -29,6 +29,7 @@ import com.youtubelite.app.YoutubeLiteApp
 import com.youtubelite.app.data.ListSource
 import com.youtubelite.app.data.NativeError
 import com.youtubelite.app.settings.AppSettings
+import com.youtubelite.app.text.InterfaceText
 import com.youtubelite.app.ui.MainActivity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -57,6 +58,10 @@ class PlaybackService : MediaSessionService() {
     private lateinit var live: LivePlayback
     private lateinit var speakerSound: SpeakerSound
     private lateinit var picture: Picture
+    private lateinit var tv: TvOutput
+
+    /** Takes the place of [player] in the session while a TV shows the video. */
+    private val tvPlayer by lazy { TvPlayer(player, tv.cast, ::leaveTv) }
     private val videoCache by lazy { VideoCache(this) }
     private val volume = SongVolume { player.volume = it }
     private val ducking by lazy { Ducking(scope) { volume.ducking = it } }
@@ -75,11 +80,13 @@ class PlaybackService : MediaSessionService() {
 
     override fun onCreate() {
         super.onCreate()
-        player = createMusicPlayer(this, resolver, videoCache, app.queueStore.autoNext)
+        val songs = trackSource(this, resolver)
+        player = createMusicPlayer(this, resolver, songs, videoCache, app.queueStore.autoNext)
+        tv = TvOutput(this, resolver, songs, { app.settings.videoQuality }, TvEvents())
         queue = PlayQueue(player, app.queueStore, scope, app::loadPage)
         picture = Picture(
             player,
-            allowed = { VideoRules.allowed(queue.source, app.settings.songsWithoutVideo) },
+            allowed = { !tv.active && VideoRules.allowed(queue.source, app.settings.songsWithoutVideo) },
             isOnPhone = { app.library.localUri(it) != null },
             quality = { app.settings.videoQuality }
         )
@@ -121,6 +128,7 @@ class PlaybackService : MediaSessionService() {
             queue.onTrackChanged()
             picture.refresh()
             if (player.isPlaying) onPlaying()
+            if (tv.active) sendToTv(mediaItem)
         }
 
         /** The song was opened, so its loudness is known, and nothing of it was heard yet. */
@@ -130,6 +138,89 @@ class PlaybackService : MediaSessionService() {
         }
 
         override fun onPlayerError(error: PlaybackException) = recover(error)
+    }
+
+    // --- TV ---
+
+    private var inTv: String? = null
+
+    private fun watchOnTv(location: String) = tv.open(location) { name, positionInOther ->
+        val item = player.currentMediaItem ?: return@open leaveTv()
+        val at = positionInOther ?: player.currentPosition
+        inTv = item.mediaId
+        player.pause()
+        player.stop()
+        picture.refresh()
+        tv.show(item, at, playing = true)
+        mediaSession?.player = tvPlayer
+        tellTv(name, "")
+    }
+
+    /** Another item of the queue. The same one in another form is not a change. */
+    private fun sendToTv(item: MediaItem?) {
+        if (item == null || item.mediaId == inTv) return
+        inTv = item.mediaId
+        tv.show(item, player.currentPosition, tv.cast.state?.playing == true)
+    }
+
+    /** Goes on in the phone, from the same moment. */
+    private fun backToPhone() {
+        if (!tv.active) return
+        val playing = tv.cast.state?.playing == true
+        leaveTv()
+        player.prepare()
+        player.playWhenReady = playing
+    }
+
+    private fun leaveTv() {
+        if (tv.active) afterTv(tv.stop(), "")
+    }
+
+    private fun afterTv(positionMs: Long, reason: String) {
+        inTv = null
+        player.seekTo(positionMs)
+        mediaSession?.player = player
+        tellTv("", reason)
+        picture.refresh()
+        queue.save()
+    }
+
+    private fun tellTv(name: String, reason: String) = mediaSession?.setSessionExtras(
+        Bundle().apply {
+            putString(ARG_TV, name)
+            putString(ARG_TV_ERROR, reason)
+        }
+    )
+
+    private inner class TvEvents : TvOutput.Events {
+        override fun onTvChanged() {
+            val state = tv.cast.state ?: return
+            tvPlayer.refresh()
+            if (state.playing && !state.loading) onPlaying()
+        }
+
+        /** What was playing goes on where it was. */
+        override fun onTvNotFound() {
+            tellTv(tv.cast.state?.name.orEmpty(), InterfaceText.TV_FAILED)
+        }
+
+        /** As a song that does not open: the queue goes on. */
+        override fun onTvUnavailable() {
+            failuresInARow++
+            if (app.queueStore.autoNext && failuresInARow <= MAX_SKIPS && player.mediaItemCount > 1) {
+                player.seekToNextMediaItem()
+            } else {
+                afterTv(tv.stop(), InterfaceText.TV_NO_VIDEO)
+            }
+        }
+
+        override fun onTvEnded() {
+            if (!app.queueStore.autoNext) tv.cast.setPlaying(false)
+            inTv = null // the same video again, when it is the only one
+            if (player.mediaItemCount > 1) player.seekToNextMediaItem() else sendToTv(player.currentMediaItem)
+        }
+
+        override fun onTvLeft(positionMs: Long, reason: String) = afterTv(positionMs, reason)
     }
 
     private fun adjustVolume() {
@@ -185,6 +276,7 @@ class PlaybackService : MediaSessionService() {
     }
 
     private fun stopPlayback() {
+        leaveTv()
         queue.save()
         player.pause()
         player.stop() // without an active player the notification goes away
@@ -210,7 +302,7 @@ class PlaybackService : MediaSessionService() {
             val commands = MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS.buildUpon()
             if (controller.packageName == packageName || session.isMediaNotificationController(controller)) {
                 commands.add(COMMAND_STOP).add(COMMAND_AUTO_NEXT).add(COMMAND_SOURCE).add(COMMAND_LOWER_VOLUME)
-                    .add(COMMAND_VIDEO)
+                    .add(COMMAND_VIDEO).add(COMMAND_TV)
             }
             return MediaSession.ConnectionResult.AcceptedResultBuilder(session)
                 .setAvailableSessionCommands(commands.build())
@@ -238,6 +330,7 @@ class PlaybackService : MediaSessionService() {
                     player.pauseAtEndOfMediaItems = !enabled
                 }
                 COMMAND_LOWER_VOLUME -> ducking.lower(args.getBoolean(ARG_ENABLED))
+                COMMAND_TV -> args.getString(ARG_TV).let { if (it.isNullOrBlank()) backToPhone() else watchOnTv(it) }
                 COMMAND_VIDEO -> picture.wanted = args.getBoolean(ARG_ENABLED)
                 COMMAND_SOURCE -> {
                     val source = ListSource.of(args.getString(ARG_KIND).orEmpty(), args.getString(ARG_QUERY).orEmpty())
@@ -253,12 +346,13 @@ class PlaybackService : MediaSessionService() {
 
     /** App removed from recents: if it is playing, go on; otherwise end. */
     override fun onTaskRemoved(rootIntent: Intent?) {
-        val active = player.playWhenReady &&
+        val active = tv.active || player.playWhenReady &&
             (player.playbackState == Player.STATE_READY || player.playbackState == Player.STATE_BUFFERING)
         if (!active) stopPlayback()
     }
 
     override fun onDestroy() {
+        leaveTv()
         queue.save()
         app.settings.removeListener(settingsListener)
         scope.cancel()
@@ -280,10 +374,15 @@ class PlaybackService : MediaSessionService() {
         val COMMAND_SOURCE = SessionCommand("com.youtubelite.app.SOURCE", Bundle.EMPTY)
         val COMMAND_LOWER_VOLUME = SessionCommand("com.youtubelite.app.LOWER_VOLUME", Bundle.EMPTY)
         val COMMAND_VIDEO = SessionCommand("com.youtubelite.app.VIDEO", Bundle.EMPTY)
+        val COMMAND_TV = SessionCommand("com.youtubelite.app.TV", Bundle.EMPTY)
         const val ARG_ENABLED = "enabled"
         const val ARG_KIND = "kind"
         const val ARG_QUERY = "query"
         const val ARG_CURSOR = "cursor"
+
+        /** Where the TV is, in the command, and its name, in the extras of the session. Empty for the phone. */
+        const val ARG_TV = "tv"
+        const val ARG_TV_ERROR = "tv_error"
     }
 }
 

@@ -34,10 +34,11 @@ The person using this app may be blind. Every screen must work with TalkBack alo
 ## 3. Architecture
 
 - One responsibility per class. The table in `README.md` says what each package does.
-- `data`, `library`, `download`, `player`, `voice`, `settings`, `update` and `text` never import from `ui`. A service or receiver may only
+- `data`, `library`, `download`, `player`, `voice`, `settings`, `update`, `tv` and `text` never import from `ui`. A service or receiver may only
   open `MainActivity` from its notification.
 - Only `NativeGateway` calls `libvideourl.so`, and only `VoiceEngine.kt` calls `libkodovoice.so`. Every call of the first has a time limit and returns an error code; none may block
   the main thread.
+- Only `tv/LanHttp` speaks plain HTTP, and only with addresses of the home network. The app keeps cleartext forbidden.
 - What the native library cannot do yet is a flag in `NativeFeatures`, shown as unavailable instead of failing.
 - `PlaybackService` owns the queue and does not depend on the screen. The screen only sends commands.
 - Put decisions in classes without Android, with tests (`RetryRules`, `SwipeTracker`, `SpeakerProfile`, `SemVer`).

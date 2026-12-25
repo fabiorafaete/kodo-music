@@ -10,6 +10,7 @@ import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy
 import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy
 import com.youtubelite.app.data.ExtractResult
 import com.youtubelite.app.data.NativeError
+import com.youtubelite.app.data.VideoStream
 import com.youtubelite.app.text.InterfaceText
 import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
@@ -83,6 +84,10 @@ class StreamResolver(
             seconds = VideoManifest.seconds(res.streams, res.durationSec)
         ) { TrackMediaItems.fileUri(trackUrl, it).toString() } ?: throw NoPictureException()
     }
+
+    /** Every file of a video, and how many seconds it has. */
+    fun files(trackUrl: String): Pair<List<VideoStream>, Double> =
+        open(trackUrl).let { it.streams to VideoManifest.seconds(it.streams, it.durationSec) }
 
     private fun open(trackUrl: String): ExtractResult {
         val fresh = stale.contains(trackUrl)

@@ -20,6 +20,8 @@ object InterfaceText {
     const val LIBRARY_UNAVAILABLE = "Função indisponível nesta versão da biblioteca"
     const val INVALID_ANSWER = "Resposta inválida"
     const val INVALID_ID = "ID do vídeo inválido"
+    const val TV_FAILED = "A TV não abriu o vídeo. Veja se ela está ligada, na mesma rede Wi-Fi, e se pede permissão na tela"
+    const val TV_NO_VIDEO = "Este vídeo não pode ir para a TV"
     const val CANNOT_PLAY = "Não foi possível tocar esta música"
 
     // Lists

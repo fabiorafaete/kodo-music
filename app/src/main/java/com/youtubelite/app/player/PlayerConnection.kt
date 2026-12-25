@@ -4,10 +4,13 @@ import android.content.ComponentName
 import android.content.Context
 import android.os.Bundle
 import android.view.SurfaceView
+import androidx.annotation.OptIn
 import androidx.core.content.ContextCompat
 import androidx.media3.common.C
+import androidx.media3.common.DeviceInfo
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
@@ -20,7 +23,9 @@ data class NowPlaying(
     /** The person wants to listen: also true while the audio is still loading. */
     val playing: Boolean = false,
     val buffering: Boolean = false,
-    val error: String = ""
+    val error: String = "",
+    /** Name of the TV that is showing it; empty in the phone. */
+    val tv: String = ""
 )
 
 data class Timeline(
@@ -48,7 +53,9 @@ class PlayerConnection(private val context: Context, private val onChange: (NowP
 
     private val future: ListenableFuture<MediaController> = MediaController.Builder(
         context, SessionToken(context, ComponentName(context, PlaybackService::class.java))
-    ).buildAsync()
+    ).setListener(object : MediaController.Listener {
+        override fun onExtrasChanged(controller: MediaController, extras: Bundle) = publish(controller)
+    }).buildAsync()
     private var controller: MediaController? = null
     private var released = false
     private var frameOf: String? = null
@@ -144,6 +151,15 @@ class PlayerConnection(private val context: Context, private val onChange: (NowP
         c.seekTo((c.currentPosition + ms).coerceIn(0L, end))
     }
 
+    // --- TV ---
+
+    /** Sends what is playing to the TV at [location], or brings it back to the phone when null. */
+    fun showInTv(location: String?) = run {
+        it.sendCustomCommand(
+            PlaybackService.COMMAND_TV, Bundle().apply { putString(PlaybackService.ARG_TV, location.orEmpty()) }
+        )
+    }
+
     // --- Picture ---
 
     /** Only the screen that shows the picture asks for it, and only while it is in front. */
@@ -176,6 +192,9 @@ class PlayerConnection(private val context: Context, private val onChange: (NowP
 
     /** The volume of who is playing, and its maximum. */
     val volume: Pair<Int, Int> get() = controller?.let { it.deviceVolume to it.deviceInfo.maxVolume } ?: (0 to 0)
+
+    /** A TV is showing it, with its own volume. */
+    val inTv: Boolean get() = controller?.deviceInfo?.playbackType == DeviceInfo.PLAYBACK_TYPE_REMOTE
 
     fun setVolume(volume: Int) = run { it.setDeviceVolume(volume, 0) }
 
@@ -218,12 +237,15 @@ class PlayerConnection(private val context: Context, private val onChange: (NowP
     private fun wantsToPlay(p: Player): Boolean = p.playWhenReady &&
         (p.playbackState == Player.STATE_READY || p.playbackState == Player.STATE_BUFFERING)
 
+    @OptIn(UnstableApi::class) // the extras of the session
     private fun publish(c: MediaController) = onChange(
         NowPlaying(
             track = c.currentMediaItem?.let(TrackMediaItems::toTrack),
             playing = wantsToPlay(c),
             buffering = wantsToPlay(c) && c.playbackState == Player.STATE_BUFFERING,
-            error = c.playerError?.let(::playbackReason).orEmpty()
+            error = c.playerError?.let(::playbackReason)
+                ?: c.sessionExtras.getString(PlaybackService.ARG_TV_ERROR).orEmpty(),
+            tv = c.sessionExtras.getString(PlaybackService.ARG_TV).orEmpty()
         )
     )
 }
