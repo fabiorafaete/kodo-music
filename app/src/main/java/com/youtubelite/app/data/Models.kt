@@ -73,7 +73,9 @@ data class ExtractResult(
     val durationSec: Long = 0,
     val retryAfterSec: Int = 0,
     /** How many dB the sound is above the reference volume of YouTube. 0 = unknown. */
-    val loudnessDb: Double = 0.0
+    val loudnessDb: Double = 0.0,
+    /** The same sound in a clearer format, or empty. Unlike [urlAudio], nobody checked that it opens. */
+    val urlAudioHigh: String = ""
 )
 
 data class SessionStatus(

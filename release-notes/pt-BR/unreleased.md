@@ -9,6 +9,7 @@
 
 ### Mudou
 
+- As músicas tocam com som mais limpo, principalmente nos agudos. Os downloads continuam no formato que qualquer player abre.
 - A busca começa pelas músicas oficiais do YouTube Music, porque muitas cópias enviadas ao YouTube por outras pessoas têm som ruim. Os outros filtros continuam na tela.
 - O botão "Parar" saiu do player, porque fazia quase o mesmo que pausar. Para encerrar a música e a notificação por voz, diga "Kodo, encerra".
 - Com a busca vazia e a conta conectada, a guia Músicas mostra as músicas recomendadas para você.

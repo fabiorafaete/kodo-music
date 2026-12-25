@@ -21,6 +21,8 @@ The notes that the app shows, in Portuguese, are in [release-notes/pt-BR](releas
 
 ### Changed
 
+- Songs play in Opus, as in YouTube Music, whenever YouTube offers it: the treble no longer sounds watery or with holes as in
+  the AAC used until now. Downloads are still AAC, which every player opens.
 - The search starts with the official songs of YouTube Music, and not with everything on YouTube, where many copies sent by
   other people have poor sound. The other filters are still there.
 - The player no longer has the "Parar" button, which did almost the same as pausing. By voice, "encerra" still ends the

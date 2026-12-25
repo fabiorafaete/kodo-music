@@ -30,6 +30,7 @@ class StreamResolver(
 ) : ResolvingDataSource.Resolver {
     private val refusals = ConcurrentHashMap<String, Int>()
     private val loudness = ConcurrentHashMap<String, Double>()
+    private val clearer = ConcurrentHashMap<String, Boolean>()
     private val stale = ConcurrentHashMap.newKeySet<String>()
 
     @Volatile
@@ -51,7 +52,12 @@ class StreamResolver(
         }
         stale.remove(trackUrl)
         loudness[trackUrl] = res.loudnessDb
-        val address = res.urlAudio.ifBlank { res.urlVideo }
+        val high = SoundChoice.useHigh(
+            before = clearer[trackUrl], available = res.urlAudioHigh.isNotBlank(),
+            fromStart = dataSpec.position == 0L, refused = fresh
+        )
+        clearer[trackUrl] = high
+        val address = if (high) res.urlAudioHigh else res.urlAudio.ifBlank { res.urlVideo }
         if (address.isBlank()) throw StreamUnavailableException(NativeError.NO_MEDIA, InterfaceText.SONG_UNAVAILABLE)
         val headers = res.headers.filter { it.key.isNotBlank() && it.value.isNotBlank() }
         val expectsLive = TrackMediaItems.isLive(dataSpec.uri)
@@ -84,6 +90,16 @@ class StreamResolver(
         val trackUrl = uri?.let(TrackMediaItems::trackUrl) ?: return
         refusals.remove(trackUrl)
     }
+}
+
+/** Which of the two files of a song to play: the clearer one or the usual one, which was checked. */
+object SoundChoice {
+    /**
+     * The player opens the same song many times, each from where it needs. They must be of the same file: only from the
+     * start, after a refusal, can it go to the usual one, and then it stays there.
+     */
+    fun useHigh(before: Boolean?, available: Boolean, fromStart: Boolean, refused: Boolean): Boolean =
+        available && before != false && !(refused && fromStart)
 }
 
 /** Retry decisions, without Android, so that they can be tested. */

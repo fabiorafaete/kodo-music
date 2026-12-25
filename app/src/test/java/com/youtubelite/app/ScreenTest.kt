@@ -356,6 +356,25 @@ class ScreenTest : ScreenTestBase() {
     }
 
     @Test
+    fun refusedClearerSoundGoesBackToTheUsualOne() {
+        val asked = mutableListOf<String>()
+        val resolver = StreamResolver({ null }, { url ->
+            asked += url
+            ExtractResult(true, "", "https://host/aac", false, emptyMap(), "", 0, "", urlAudioHigh = "https://host/opus")
+        })
+        val uri = TrackMediaItems.toMediaItem(songs[0]).localConfiguration!!.uri
+        fun open(position: Long = 0) =
+            resolver.resolveDataSpec(DataSpec.Builder().setUri(uri).setPosition(position).build()).uri.toString()
+        assertEquals("https://host/opus", open())
+        assertEquals("https://host/opus", open(5_000))
+        resolver.onRefused(uri)
+        assertEquals("https://host/aac", open())
+        assertTrue("another address was asked for", "ytl_alt" in asked.last())
+        resolver.onPlaying(uri)
+        assertEquals("the same file until the end", listOf("https://host/aac", "https://host/aac"), listOf(open(5_000), open()))
+    }
+
+    @Test
     fun updateDialogSpeaksEveryTenPercent() {
         val updater = YoutubeLiteApp.instance.updater
         val field = AppUpdater::class.java.getDeclaredField("_state").apply { isAccessible = true }

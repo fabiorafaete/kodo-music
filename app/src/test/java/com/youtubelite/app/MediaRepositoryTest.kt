@@ -213,6 +213,7 @@ class MediaRepositoryTest {
         assertEquals(6.8, answer(""","loudnessDb":6.8"""), 0.0)
         assertEquals("older library", 0.0, answer(""), 0.0)
         assertEquals(0.0, answer(""","loudnessDb":null"""), 0.0)
+        assertEquals("", MediaRepository(FakeBridge()).extractDirectUrl("x").urlAudioHigh)
     }
 
     @Test

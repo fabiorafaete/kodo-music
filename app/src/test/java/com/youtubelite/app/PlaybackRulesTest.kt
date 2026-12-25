@@ -6,6 +6,7 @@ import com.youtubelite.app.data.QueueSnapshot
 import com.youtubelite.app.data.TrackItem
 import com.youtubelite.app.player.LiveRules
 import com.youtubelite.app.player.RetryRules
+import com.youtubelite.app.player.SoundChoice
 import com.youtubelite.app.ui.Pager
 import com.youtubelite.app.text.SpokenTime
 import org.junit.Assert.assertEquals
@@ -15,6 +16,18 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PlaybackRulesTest {
+    @Test
+    fun clearerSoundIsUsedUntilTheServerRefusesIt() {
+        fun use(before: Boolean?, available: Boolean = true, fromStart: Boolean = true, refused: Boolean = false) =
+            SoundChoice.useHigh(before, available, fromStart, refused)
+        assertTrue(use(null))
+        assertFalse("the song does not have it", use(null, available = false))
+        assertFalse(use(true, refused = true))
+        assertFalse("the usual file stays until the end", use(false))
+        assertFalse(use(false, fromStart = false))
+        assertTrue("the middle of a song comes from the same file", use(true, fromStart = false, refused = true))
+    }
+
     private val source = ListSource(ListSource.Kind.SEARCH, "rock")
     private fun track(n: Int) = TrackItem("id$n", "T$n", "https://x/$n", "1:00", "C", thumbnail = "https://t/$n")
 

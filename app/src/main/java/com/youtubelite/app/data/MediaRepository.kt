@@ -158,7 +158,8 @@ class MediaRepository(
             errorDetail = j.optString("errorDetail", ""),
             durationSec = j.optLong("duration", 0L),
             retryAfterSec = j.optInt("retryAfterSec", 0),
-            loudnessDb = j.optDouble("loudnessDb", 0.0)
+            loudnessDb = j.optDouble("loudnessDb", 0.0),
+            urlAudioHigh = j.optString("urlAudioHigh", "")
         )
     }
 
