@@ -10,6 +10,7 @@ import android.util.Log
 import android.view.KeyEvent
 import androidx.annotation.OptIn
 import androidx.core.content.IntentCompat
+import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
@@ -197,7 +198,10 @@ class PlaybackService : MediaSessionService() {
         override fun onTvChanged() {
             val state = tv.cast.state ?: return
             tvPlayer.refresh()
-            if (state.playing && !state.loading) onPlaying()
+            if (!state.playing || state.loading) return
+            onPlaying()
+            val next = player.nextMediaItemIndex
+            if (next != C.INDEX_UNSET && next != player.currentMediaItemIndex) tv.prepareNext(player.getMediaItemAt(next))
         }
 
         /** What was playing goes on where it was. */

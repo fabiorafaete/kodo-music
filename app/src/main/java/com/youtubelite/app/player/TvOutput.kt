@@ -14,16 +14,20 @@ import com.youtubelite.app.data.VideoStream
 import com.youtubelite.app.text.InterfaceText
 import com.youtubelite.app.tv.DlnaTv
 import com.youtubelite.app.tv.LanHttp
+import com.youtubelite.app.tv.QuickestSource
 import com.youtubelite.app.tv.TvCast
 import com.youtubelite.app.tv.TvServer
 import com.youtubelite.app.tv.TvSource
 import com.youtubelite.app.tv.TvTrack
 import com.youtubelite.app.tv.TvVideo
 import java.io.IOException
+import java.util.concurrent.Future
+import java.util.concurrent.FutureTask
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.asExecutor
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -56,6 +60,12 @@ class TvOutput(
     private var server: TvServer? = null
     @Volatile
     private var title = ""
+
+    /** The video that comes next, ready before it is asked for. */
+    @Volatile
+    private var next: Pair<String, Future<Ready>>? = null
+
+    private class Ready(val video: TvVideo, val durationMs: Long)
 
     private val awake = context.getSystemService(PowerManager::class.java)
         .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "kodo:tv").apply { setReferenceCounted(false) }
@@ -109,6 +119,16 @@ class TvOutput(
         cast.load(url, fromMs, playing)
     }
 
+    /** Called while a video plays, as many times as wanted. */
+    fun prepareNext(item: MediaItem) {
+        val url = item.requestMetadata.mediaUri?.toString() ?: return
+        val key = keyOf(url)
+        if (next?.first == key || TrackMediaItems.isLive(item)) return
+        next = key to FutureTask { read(url) }.also { Dispatchers.IO.asExecutor().execute(it) }
+    }
+
+    private fun keyOf(url: String) = "${quality()} $url"
+
     /** Back to the phone. Returns the moment where the video was. */
     fun stop(): Long {
         opening?.cancel()
@@ -116,6 +136,7 @@ class TvOutput(
     }
 
     private fun release() {
+        next = null
         server?.close()
         server = null
         awake.release()
@@ -124,11 +145,18 @@ class TvOutput(
 
     private fun prepareVideo(trackUrl: String): TvCast.Prepared {
         val name = title
+        val early = next?.takeIf { it.first == keyOf(trackUrl) }?.second
+        // One that failed before may work now.
+        val ready = early?.let { runCatching { it.get() }.getOrNull() } ?: read(trackUrl)
+        val address = server?.publish(ready.video) ?: throw IOException("closed")
+        return TvCast.Prepared(address, name, ready.video.size, ready.durationMs)
+    }
+
+    private fun read(trackUrl: String): Ready {
         val (streams, seconds) = resolver.files(trackUrl)
         val (picture, sound) = TvFiles.choose(streams, quality()) ?: throw NoPictureException()
-        val video = TvVideo.open(track(picture), track(sound), Pieces(trackUrl))
-        val address = server?.publish(video) ?: throw IOException("closed")
-        return TvCast.Prepared(address, name, video.size, (seconds * 1_000).toLong())
+        val video = TvVideo.open(track(picture), track(sound), QuickestSource(Pieces(trackUrl)))
+        return Ready(video, (seconds * 1_000).toLong())
     }
 
     private fun track(s: VideoStream): TvTrack =

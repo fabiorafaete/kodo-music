@@ -3,6 +3,7 @@ package com.youtubelite.app
 import com.youtubelite.app.tv.DlnaTv
 import com.youtubelite.app.tv.LanHttp
 import com.youtubelite.app.tv.Mp4Boxes
+import com.youtubelite.app.tv.QuickestSource
 import com.youtubelite.app.tv.TvCast
 import com.youtubelite.app.tv.TvFile
 import com.youtubelite.app.tv.TvFinder
@@ -26,6 +27,7 @@ import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.URL
 import java.util.Collections
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.concurrent.thread
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -209,6 +211,32 @@ class TvTest {
     }
 
     @Test
+    fun connectionWithoutAnswerDoesNotHoldTheVideo() {
+        val asked = AtomicInteger()
+        val closed = AtomicInteger()
+        fun source(vararg answers: Pair<Long, String?>) = QuickestSource({ _, _, _ ->
+            val (delay, text) = answers[asked.getAndIncrement()]
+            Thread.sleep(delay)
+            object : ByteArrayInputStream((text ?: throw IOException("refused")).toByteArray()) {
+                override fun close() { closed.incrementAndGet() }
+            }
+        }, askAgainMs = 60)
+        fun open(vararg answers: Pair<Long, String?>): String {
+            asked.set(0)
+            return String(source(*answers).open(1, 0, 10).readBytes())
+        }
+        val start = System.nanoTime()
+        assertEquals("second", open(700L to "first", 0L to "second"))
+        assertTrue((System.nanoTime() - start) / 1_000_000 < 500)
+        Thread.sleep(800)
+        assertEquals("the late one is not left open", 1, closed.get())
+        assertEquals("first", open(0L to "first"))
+        assertEquals("a quick one is asked only once", 1, asked.get())
+        assertEquals("refused", assertThrows(IOException::class.java) { open(0L to null) }.message)
+        assertEquals("only slow", "first", open(100L to "first", 700L to "second", 700L to "third"))
+    }
+
+    @Test
     fun rangesOfTheTv() {
         assertEquals(0L to 100L, TvServer.range(null, 100))
         assertEquals(10L to 100L, TvServer.range("bytes=10-", 100))
@@ -346,6 +374,18 @@ class TvTest {
         wait(100)
         assertTrue("the TV is still there for another one", "load http://h/b.mp4" in tv.orders)
         assertFalse(cast.state!!.loading)
+    }
+
+    @Test
+    fun oneBeforeGoesSilentAtOnce() = runTest {
+        val cast = cast()
+        cast.load("a", 0, playing = true)
+        wait(3_000)
+        tv.orders.clear()
+        cast.load("b", 0, playing = true)
+        wait(500)
+        assertEquals(listOf("pause", "stop", "load http://h/b.mp4", "play"), tv.orders)
+        assertTrue(cast.state!!.playing)
     }
 
     @Test

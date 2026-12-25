@@ -95,6 +95,8 @@ class TvCast(
         }
         video = scope.launch {
             before?.join() // orders of two videos must not mix
+            // What was playing goes silent at once: the person hears that the order arrived.
+            if (before != null) withContext(io) { runCatching { link.pause() } }
             val ready = try {
                 withContext(io) { events.prepare(id) }
             } catch (e: CancellationException) {
@@ -127,8 +129,8 @@ class TvCast(
         var waited = 0L
         while (withContext(io) { link.status() }.state != TvStatus.State.PLAYING) {
             if (waited >= OPEN_MS) throw IOException("the TV did not open it")
-            delay(ASK_MS)
-            waited += ASK_MS
+            delay(OPENING_MS)
+            waited += OPENING_MS
         }
         // Only a TV already playing accepts to go to another moment, which the person may have changed meanwhile.
         val wanted = state?.positionMs ?: fromMs
@@ -235,6 +237,7 @@ class TvCast(
         const val MAX_VOLUME = 100
         private const val NEVER = Long.MIN_VALUE / 2
         private const val ASK_MS = 1_000L
+        private const val OPENING_MS = 250L
         private const val SETTLE_MS = 1_500L
         private const val OPEN_MS = 30_000L
         private const val MIN_SEEK_MS = 3_000L

@@ -92,7 +92,8 @@ class TvVideo private constructor(
         private const val BLOCK = 2L * 1024 * 1024
         private const val SHORT_JUMP = 64 * 1024L
         private const val FIRST_BYTES = 6 * 1024
-        private const val AT_ONCE = 8
+        /** As many as the connections Android keeps open to use again: a new one costs more than waiting for a turn. */
+        private const val AT_ONCE = 5
         private val RETRY_MS = longArrayOf(300, 1_000, 2_000, 4_000, 8_000)
 
         /** Reads the lists of both files. For a film of one hour that is about 1 MB. */
@@ -105,10 +106,13 @@ class TvVideo private constructor(
                 }
                 val tracks = listOf(picture, sound)
                 val files = tracks.map { track ->
-                    val header = threads.submit(part(track, 0, track.headerSize))
-                    val index = threads.submit(part(track, track.indexFrom, (track.indexTo - track.indexFrom + 1).toInt()))
-                    header to index
-                }.mapIndexed { i, (header, index) -> FragmentedMp4(header.get(), index.get(), tracks[i].indexTo + 1) }
+                    threads.submit(part(track, 0, (track.indexTo + 1).toInt())) // the index comes right after the header
+                }.mapIndexed { i, start ->
+                    val (bytes, track) = start.get() to tracks[i]
+                    FragmentedMp4(
+                        bytes.copyOf(track.headerSize), bytes.copyOfRange(track.indexFrom.toInt(), bytes.size), track.indexTo + 1
+                    )
+                }
                 val sources = files.mapIndexed { i, file ->
                     val heads = file.pieces.map { piece ->
                         threads.submit(Callable {
