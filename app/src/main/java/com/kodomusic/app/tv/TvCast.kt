@@ -46,7 +46,9 @@ class TvCast(
         fun onLeft(positionMs: Long, failure: Throwable?)
     }
 
-    class Prepared(val address: String, val title: String, val size: Long, val durationMs: Long)
+    class Prepared(
+        val address: String, val title: String, val size: Long, val durationMs: Long, val type: String = "video/mp4"
+    )
 
     private var link: TvLink? = null
     private var video: Job? = null
@@ -55,6 +57,9 @@ class TvCast(
     private val sending = Mutex()
     private var address = ""
     private var saidAt = 0L
+
+    /** A broadcast has no moments to go to, and after a pause it comes back at the present. */
+    private var live = false
     private var orderedAt = NEVER
 
     var state: TvState? = null
@@ -89,6 +94,7 @@ class TvCast(
         seeking?.cancel()
         address = ""
         durationMs = 0
+        live = false
         state?.let { change(it.copy(playing = playing, loading = playing, positionMs = fromMs)) }
         if (!playing) {
             video = null
@@ -112,8 +118,7 @@ class TvCast(
                 return@launch
             }
             try {
-                show(link, ready, fromMs)
-                follow(link)
+                if (show(link, ready, fromMs)) follow(link)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -122,11 +127,13 @@ class TvCast(
         }
     }
 
-    private suspend fun show(link: TvLink, ready: Prepared, fromMs: Long) {
+    /** False when there is nothing to follow, because the person paused a broadcast before it appeared. */
+    private suspend fun show(link: TvLink, ready: Prepared, fromMs: Long): Boolean {
         durationMs = ready.durationMs
+        live = ready.size == TvFile.ENDLESS
         withContext(io) {
             runCatching { link.stop() } // some TVs refuse a new video over another
-            link.load(ready.address, ready.title, ready.size, ready.durationMs)
+            link.load(ready.address, ready.title, ready.type, ready.size, ready.durationMs)
             ensureActive() // it may have waited for the person to allow it at the TV
             link.play()
         }
@@ -137,12 +144,25 @@ class TvCast(
             delay(OPENING_MS)
             waited += OPENING_MS
         }
+        if (live && state?.playing == false) { // TVs do not pause a broadcast
+            withContext(io) { link.stop() }
+            val stopped = state ?: return false
+            if (!stopped.playing) {
+                video = null
+                said(stopped.copy(loading = false, positionMs = 0))
+                return false
+            }
+            // Asked to play again meanwhile.
+            scope.launch { load(id, 0, playing = true) }
+            return false
+        }
         // Only a TV already playing accepts to go to another moment, which the person may have changed meanwhile.
-        val wanted = state?.positionMs ?: fromMs
+        val wanted = if (live) 0 else state?.positionMs ?: fromMs
         if (wanted > MIN_SEEK_MS) runCatching { withContext(io) { link.seek(wanted) } }
         if (state?.playing == false) withContext(io) { link.pause() }
         orderedAt = now()
-        said(state?.copy(loading = false, positionMs = wanted) ?: return)
+        said(state?.copy(loading = false, positionMs = wanted) ?: return false)
+        return true
     }
 
     private suspend fun follow(link: TvLink) {
@@ -178,12 +198,14 @@ class TvCast(
     fun setPlaying(on: Boolean) {
         val before = state ?: return
         if (on && video == null) return load(id, positionMs, playing = true)
+        if (!on && live && !before.loading) return load(id, 0, playing = false)
         said(before.copy(playing = on, positionMs = positionMs))
         if (!before.loading) order { if (on) it.play() else it.pause() }
     }
 
     fun seek(toMs: Long) {
         val before = state ?: return
+        if (live) return
         said(before.copy(positionMs = toMs))
         seeking?.cancel()
         if (before.loading || video == null) return

@@ -55,9 +55,7 @@ class TvChooser(
     private fun search() {
         if (searching) return
         searchJob = activity.lifecycleScope.launch {
-            val found = withContext(Dispatchers.IO) {
-                buildList { runCatching { TvFinder.find(::add) } }
-            }
+            val found = withContext(Dispatchers.IO) { runCatching { TvFinder.find() }.getOrDefault(emptyList()) }
             searchJob = null
             onSearchChanged()
             if (activity.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) choose(found)

@@ -1,10 +1,17 @@
 package com.kodomusic.app
 
 import androidx.media3.common.DeviceInfo
+import androidx.media3.common.ForwardingPlayer
 import androidx.media3.common.Player
+import androidx.media3.datasource.DataSpec
 import androidx.media3.exoplayer.ExoPlayer
+import com.kodomusic.app.data.ExtractResult
+import com.kodomusic.app.data.NativeError
 import com.kodomusic.app.data.TrackItem
 import com.kodomusic.app.data.VideoStream
+import com.kodomusic.app.player.NoPictureException
+import com.kodomusic.app.player.StreamResolver
+import com.kodomusic.app.player.StreamUnavailableException
 import com.kodomusic.app.player.TrackMediaItems
 import com.kodomusic.app.player.TvFiles
 import com.kodomusic.app.player.TvPlayer
@@ -36,7 +43,7 @@ class TvPlayerTest {
     private val orders = mutableListOf<String>()
     private var status = TvStatus(TvStatus.State.PLAYING, 0, 0)
     private val link = object : TvLink {
-        override fun load(address: String, title: String, size: Long, durationMs: Long) { orders += "load $address" }
+        override fun load(address: String, title: String, type: String, size: Long, durationMs: Long) { orders += "load $address" }
         override fun play() { orders += "play" }
         override fun pause() { orders += "pause" }
         override fun stop() { orders += "stop" }
@@ -71,6 +78,36 @@ class TvPlayerTest {
         pass(200)
     }
 
+    private fun answer(video: String, audio: String = "", muxed: Boolean = true) =
+        ExtractResult(true, video, audio, muxed, mapOf("User-Agent" to "Test/1"), "", 0, "", durationSec = 60)
+
+    @Test
+    fun oneFileWithPictureAndSoundServes() {
+        val url = "https://r1/videoplayback?itag=18&dur=61.5"
+        assertEquals(url, TvFiles.whole(answer(url)))
+        assertEquals(61_500, TvFiles.durationMs(answer(url)))
+        assertEquals(60_000, TvFiles.durationMs(answer("https://r1/v")))
+        assertNull("a broadcast", TvFiles.whole(answer("https://r1/a.m3u8")))
+        assertNull("no sound in it", TvFiles.whole(answer(url, "https://r1/sound", muxed = false)))
+        assertNull(TvFiles.whole(answer("")))
+        // The same address that the TV asks for, piece by piece.
+        val resolver = StreamResolver({ null }, { answer(url) })
+        val asked = DataSpec(TrackMediaItems.fileUri("https://youtu.be/aaaaaaaaaaa", TvFiles.WHOLE), 10, 20)
+            .withAdditionalHeaders(mapOf("Range" to "bytes=1-2,5-6"))
+        val sent = resolver.resolveDataSpec(asked)
+        assertEquals(url, sent.uri.toString())
+        assertEquals(10L to 20L, sent.position to sent.length)
+        assertEquals(mapOf("Range" to "bytes=1-2,5-6", "User-Agent" to "Test/1"), sent.httpRequestHeaders)
+    }
+
+    @Test
+    fun onlyTheVideoItselfIsSaidNotToServe() {
+        assertTrue(TvFiles.neverOpens(NoPictureException()))
+        assertTrue(TvFiles.neverOpens(StreamUnavailableException(NativeError.NO_MEDIA, "")))
+        assertFalse(TvFiles.neverOpens(StreamUnavailableException(NativeError.NETWORK_TIMEOUT, "")))
+        assertFalse("a lost connection", TvFiles.neverOpens(IOException("cut")))
+    }
+
     @After fun close() = phone.release()
 
     @Test
@@ -88,6 +125,19 @@ class TvPlayerTest {
         pass(3_000)
         assertEquals("paused with the control of the TV", false to 30_000L, player.isPlaying to player.currentPosition)
         assertFalse("the phone stays silent", phone.playWhenReady)
+    }
+
+    /** It says so for a moment after being stopped in the middle of a download, as when a broadcast goes to the TV. */
+    @Test
+    fun phoneStoppedWhileLoadingDoesNotCloseTheApp() {
+        val stopping = object : ForwardingPlayer(phone) { override fun isLoading() = true }
+        assertEquals(Player.STATE_IDLE, stopping.playbackState)
+        val before = TvPlayer(stopping, cast) {}
+        assertEquals(Player.STATE_IDLE, before.playbackState)
+        assertFalse(before.isLoading)
+        cast.start(link, "Sala")
+        before.refresh()
+        assertEquals(Player.STATE_BUFFERING, before.playbackState)
     }
 
     @Test

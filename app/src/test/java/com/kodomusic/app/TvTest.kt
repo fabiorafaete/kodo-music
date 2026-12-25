@@ -1,5 +1,6 @@
 package com.kodomusic.app
 
+import com.kodomusic.app.tv.ByteRanges
 import com.kodomusic.app.tv.DlnaTv
 import com.kodomusic.app.tv.LanHttp
 import com.kodomusic.app.tv.Mp4Boxes
@@ -16,14 +17,18 @@ import com.kodomusic.app.tv.TvStatus
 import com.kodomusic.app.tv.TvTime
 import com.kodomusic.app.tv.TvTrack
 import com.kodomusic.app.tv.TvVideo
+import com.kodomusic.app.tv.WholeVideo
 import com.kodomusic.app.tv.Xml
 import java.io.BufferedInputStream
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.OutputStream
+import java.net.DatagramPacket
+import java.net.DatagramSocket
 import java.net.HttpURLConnection
 import java.net.InetAddress
+import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.URL
 import java.util.Collections
@@ -100,6 +105,37 @@ class TvTest {
     }
 
     @Test
+    fun listOfTvsDoesNotWaitForWhoIsSlow() {
+        val sala = FakeTv { _, _ -> 200 to description.replace("TV da sala", "Sala") }
+        val quarto = FakeTv { _, _ -> 200 to description.replace("TV da sala", "Quarto") }
+        val stuck = FakeTv { _, _ -> Thread.sleep(5_000); 200 to description }
+        fun search(vararg tvs: FakeTv): Pair<List<String>, Long> = DatagramSocket(0, HOME).use { network ->
+            thread(isDaemon = true) {
+                val question = DatagramPacket(ByteArray(1_024), 1_024)
+                runCatching {
+                    while (true) {
+                        network.receive(question)
+                        for (tv in tvs) {
+                            val answer = "HTTP/1.1 200 OK\r\nLOCATION: ${tv.url}/dmr\r\n\r\n".toByteArray()
+                            network.send(DatagramPacket(answer, answer.size, question.socketAddress))
+                        }
+                    }
+                }
+            }
+            val start = System.nanoTime()
+            val names = TvFinder.find(InetSocketAddress(HOME, network.localPort)).map { it.name }
+            names to (System.nanoTime() - start) / 1_000_000
+        }
+        val (names, ms) = search(stuck, sala, quarto)
+        assertEquals("once each, in the order of the names", listOf("Quarto & cozinha", "Sala & cozinha"), names)
+        assertTrue("$ms ms", ms < 3_000)
+        val (none, longer) = search()
+        assertEquals(emptyList<String>(), none)
+        assertTrue("one still waking up has more time: $longer ms", longer >= 3_400)
+        listOf(sala, quarto, stuck).forEach { it.close() }
+    }
+
+    @Test
     fun plainHttpNeverLeavesTheHome() {
         for (url in listOf("http://8.8.8.8/x", "https://192.168.0.5/x", "file:///x", "nothing")) {
             assertThrows(url, IOException::class.java) { LanHttp.send("GET", url) }
@@ -122,7 +158,7 @@ class TvTest {
         }
         tv.use {
             val link = DlnaTv.read(tv.url + "/dmr", description)!!.second
-            link.load("http://10.0.0.2/a.mp4", "Rock & <Roll>", 1234, 65_000)
+            link.load("http://10.0.0.2/a.mp4", "Rock & <Roll>", "video/mp4", 1234, 65_000)
             link.seek(3_725_000)
             link.setVolume(20)
             assertEquals(14, link.volume())
@@ -135,6 +171,10 @@ class TvTest {
             assertTrue("size=\"1234\" duration=\"0:01:05\"" in item)
             assertEquals("1:02:05", Xml.text(tv.asked[1].second, "Target"))
             assertEquals("20", Xml.text(tv.asked[2].second, "DesiredVolume"))
+            tv.asked.clear()
+            link.load("http://10.0.0.2/a.ts", "Now", "video/x", TvFile.ENDLESS, 0)
+            val live = Xml.unescape(Xml.text(tv.asked.single().second, "CurrentURIMetaData"))
+            assertTrue(live, "protocolInfo=\"http-get:*:video/x:${DlnaTv.LIVE_FEATURES}\">" in live)
         }
     }
 
@@ -154,11 +194,29 @@ class TvTest {
     private fun file(name: String) = checkNotNull(javaClass.getResourceAsStream("/tv/$name")).readBytes()
     private val files = mapOf(134 to file("video.mp4"), 140 to file("audio.mp4"))
     private var failures = 0
-    private val internet = TvSource { itag, from, size ->
-        if (failures-- > 0) throw IOException("connection dropped")
-        val all = files.getValue(itag)
-        ByteArrayInputStream(all, from.toInt(), minOf(size, all.size - from).toInt())
+    private val together = Collections.synchronizedSet(mutableSetOf<Pair<Int, Long>>())
+    private val internet = object : TvSource {
+        override fun open(itag: Int, from: Long, size: Long): ByteArrayInputStream {
+            if (failures-- > 0) throw IOException("connection dropped")
+            val all = files.getValue(itag)
+            return ByteArrayInputStream(all, from.toInt(), minOf(size, all.size - from).toInt())
+        }
+
+        override fun openParts(itag: Int, parts: List<ByteRanges.Part>): ByteArrayInputStream {
+            if (failures-- > 0) throw IOException("connection dropped")
+            together += parts.map { itag to it.from }
+            return ByteArrayInputStream(inParts(files.getValue(itag), parts))
+        }
     }
+
+    /** As the servers of YouTube write it. */
+    private fun inParts(all: ByteArray, parts: List<ByteRanges.Part>) = ByteArrayOutputStream().apply {
+        for (p in parts) {
+            write("\r\n--Goog\r\nContent-Type: video/mp4\r\nContent-Range: bytes ${p.from}-${p.from + p.size - 1}/${all.size}\r\n\r\n".toByteArray())
+            write(all, p.from.toInt(), p.size)
+        }
+        write("\r\n--Goog--\r\n".toByteArray())
+    }.toByteArray()
 
     private fun track(itag: Int) = Mp4Boxes.inside(files.getValue(itag)).first { it.type == "sidx" }
         .let { TvTrack(itag, it.start, it.start.toLong(), it.end - 1L) }
@@ -206,20 +264,65 @@ class TvTest {
         val all = ByteArrayOutputStream().also { video.write(0, video.size, it) }.toByteArray()
         failures = 2
         assertArrayEquals(all, ByteArrayOutputStream().also { video.write(0, video.size, it) }.toByteArray())
+    }
+
+    @Test
+    fun fileWithPictureAndSoundGoesAsItIs() {
+        val all = files.getValue(134)
+        val video = WholeVideo(134, all.size.toLong(), internet)
         failures = 1
+        assertArrayEquals(all, ByteArrayOutputStream().also { video.write(0, video.size, it) }.toByteArray())
+        assertArrayEquals(all.copyOfRange(700, 1_900), ByteArrayOutputStream().also { video.write(700, 1_900, it) }.toByteArray())
+    }
+
+    @Test
+    fun oneLostAnswerDoesNotLoseTheVideo() {
+        failures = 2
+        assertEquals(video().size, video().size)
+        failures = 1_000
         assertThrows(IOException::class.java) { video() }
+    }
+
+    @Test
+    fun listsAreAskedTogether() {
+        video()
+        val lists = files.flatMap { (itag, file) ->
+            Mp4Boxes.inside(file).filter { it.type == "moof" }.map { itag to it.start.toLong() }
+        }
+        assertTrue(lists.size > 4)
+        assertEquals(lists.toSet(), together.toSet())
+    }
+
+    @Test
+    fun partsOfAnAnswer() {
+        val all = ByteArray(100) { it.toByte() }
+        val wanted = listOf(ByteRanges.Part(5, 3), ByteRanges.Part(90, 10))
+        assertEquals("bytes=5-7,90-99", ByteRanges.ask(wanted))
+        val found = ByteRanges.read(ByteArrayInputStream(inParts(all, wanted)))
+        assertEquals(setOf(5L, 90L), found.keys)
+        assertArrayEquals(all.copyOfRange(90, 100), found[90])
+        fun fails(answer: ByteArray) = assertThrows(IOException::class.java) { ByteRanges.read(ByteArrayInputStream(answer)) }
+        fails(all) // the whole file
+        fails(ByteArray(0))
+        fails(inParts(all, wanted).copyOf(80)) // cut
+        fails("--x\r\nContent-Range: bytes 9-2/100\r\n\r\n".toByteArray())
+        fails("--x\r\nContent-Range: bytes 0-9999999999/100\r\n\r\n".toByteArray())
     }
 
     @Test
     fun connectionWithoutAnswerDoesNotHoldTheVideo() {
         val asked = AtomicInteger()
         val closed = AtomicInteger()
-        fun source(vararg answers: Pair<Long, String?>) = QuickestSource({ _, _, _ ->
-            val (delay, text) = answers[asked.getAndIncrement()]
-            Thread.sleep(delay)
-            object : ByteArrayInputStream((text ?: throw IOException("refused")).toByteArray()) {
-                override fun close() { closed.incrementAndGet() }
+        fun source(vararg answers: Pair<Long, String?>) = QuickestSource(object : TvSource {
+            override fun open(itag: Int, from: Long, size: Long): ByteArrayInputStream {
+                val (delay, text) = answers[asked.getAndIncrement()]
+                Thread.sleep(delay)
+                return object : ByteArrayInputStream((text ?: throw IOException("refused")).toByteArray()) {
+                    override fun close() { closed.incrementAndGet() }
+                }
             }
+
+            override fun openParts(itag: Int, parts: List<ByteRanges.Part>) = open(itag, 0, 0)
         }, askAgainMs = 60)
         fun open(vararg answers: Pair<Long, String?>): String {
             asked.set(0)
@@ -253,9 +356,9 @@ class TvTest {
         val orders = mutableListOf<String>()
         var now = TvStatus(TvStatus.State.STOPPED, 0, 0)
         var broken = false
-        override fun load(address: String, title: String, size: Long, durationMs: Long) { orders += "load $address" }
+        override fun load(address: String, title: String, type: String, size: Long, durationMs: Long) { orders += "load $address" }
         override fun play() { orders += "play"; now = now.copy(state = TvStatus.State.PLAYING) }
-        override fun pause() { orders += "pause"; now = now.copy(state = TvStatus.State.PAUSED) }
+        override fun pause() { if (orders.any { "live" in it }) throw IOException("a broadcast does not pause"); orders += "pause"; now = now.copy(state = TvStatus.State.PAUSED) }
         override fun stop() { orders += "stop"; now = now.copy(state = TvStatus.State.STOPPED) }
         override fun seek(positionMs: Long) { orders += "seek $positionMs"; now = now.copy(positionMs = positionMs) }
         override fun status(): TvStatus = if (broken) throw IOException("off") else now
@@ -267,7 +370,9 @@ class TvTest {
         val list = mutableListOf<String>()
         var fail = false
         override fun prepare(id: String) =
-            if (fail) throw IOException("no video") else TvCast.Prepared("http://h/$id.mp4", id, 10, 60_000)
+            if (fail) throw IOException("no video")
+            else if (id == "live") TvCast.Prepared("http://h/live.ts", id, TvFile.ENDLESS, 0, "video/x")
+            else TvCast.Prepared("http://h/$id.mp4", id, 10, 60_000)
         override fun onChange() = Unit
         override fun onEnded() { list += "ended" }
         override fun onUnavailable(failure: Exception) { list += "unavailable ${failure.message}" }
@@ -292,6 +397,46 @@ class TvTest {
         assertEquals(TvState("Sala", playing = true, loading = false, positionMs = 20_000, volume = 14), cast.state)
         wait(1_000)
         assertTrue("time goes on between the answers", cast.positionMs in 21_000..21_200)
+    }
+
+    @Test
+    fun broadcastIsAlwaysAtThePresent() = runTest {
+        val cast = cast()
+        cast.load("live", 20_000, playing = true)
+        wait(2_000)
+        cast.seek(9_000)
+        wait(1_000)
+        assertEquals(listOf("stop", "load http://h/live.ts", "play"), tv.orders)
+        cast.setPlaying(false)
+        wait(1_000)
+        assertEquals("stop", tv.orders.last())
+        assertFalse(cast.state!!.playing)
+        cast.setPlaying(true)
+        wait(1_000)
+        assertEquals(listOf("stop", "load http://h/live.ts", "play"), tv.orders.takeLast(3))
+        assertTrue(cast.state!!.run { playing && !loading })
+        assertTrue(heard.list.isEmpty())
+    }
+
+    @Test
+    fun broadcastPausedWhileOpeningWaitsForThePerson() = runTest {
+        val cast = cast()
+        cast.load("live", 0, playing = true)
+        assertTrue(cast.state!!.loading)
+        cast.setPlaying(false)
+        wait(3_000)
+        assertTrue(heard.list.toString(), heard.list.isEmpty())
+        assertEquals("stop", tv.orders.last())
+        assertFalse(cast.state!!.run { playing || loading })
+        cast.setPlaying(true)
+        wait(3_000)
+        assertEquals("play", tv.orders.last())
+        assertTrue(cast.state!!.run { playing && !loading })
+        for (on in listOf(false, true, false)) cast.setPlaying(on)
+        wait(3_000)
+        assertTrue(heard.list.isEmpty())
+        assertFalse(cast.state!!.playing)
+        assertEquals("stop", tv.orders.last())
     }
 
     @Test

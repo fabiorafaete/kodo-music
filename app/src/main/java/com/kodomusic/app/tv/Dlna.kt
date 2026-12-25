@@ -13,7 +13,8 @@ data class TvStatus(val state: State, val positionMs: Long, val durationMs: Long
 
 /** The orders a TV understands. Every one blocks on the network and throws when the TV does not obey. */
 interface TvLink {
-    fun load(address: String, title: String, size: Long, durationMs: Long)
+    /** [type] and [size] as in [TvFile]. */
+    fun load(address: String, title: String, type: String, size: Long, durationMs: Long)
     fun play()
     fun pause()
     fun stop()
@@ -28,12 +29,14 @@ interface TvLink {
 /** DLNA (UPnP AV): what most TVs speak without installing anything. */
 class DlnaTv(private val transport: String, private val rendering: String?) : TvLink {
 
-    override fun load(address: String, title: String, size: Long, durationMs: Long) {
+    override fun load(address: String, title: String, type: String, size: Long, durationMs: Long) {
+        val live = size == TvFile.ENDLESS
+        val measures = if (live) "" else """ size="$size" duration="${TvTime.write(durationMs)}""""
         val item = """<DIDL-Lite xmlns="urn:schemas-upnp-org:metadata-1-0/DIDL-Lite/" """ +
             """xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:upnp="urn:schemas-upnp-org:metadata-1-0/upnp/">""" +
             """<item id="1" parentID="0" restricted="1"><dc:title>${Xml.escape(title)}</dc:title>""" +
             """<upnp:class>object.item.videoItem</upnp:class>""" +
-            """<res protocolInfo="http-get:*:video/mp4:$FEATURES" size="$size" duration="${TvTime.write(durationMs)}">""" +
+            """<res protocolInfo="http-get:*:$type:${if (live) LIVE_FEATURES else FEATURES}"$measures>""" +
             """${Xml.escape(address)}</res></item></DIDL-Lite>"""
         ask(transport, AV, "SetAVTransportURI", "CurrentURI" to address, "CurrentURIMetaData" to item, timeoutMs = PERMISSION_MS)
     }
@@ -92,6 +95,9 @@ class DlnaTv(private val transport: String, private val rendering: String?) : Tv
 
         /** Any part of the file can be asked, and it is played while it arrives. */
         const val FEATURES = "DLNA.ORG_OP=01;DLNA.ORG_CI=1;DLNA.ORG_FLAGS=01700000000000000000000000000000"
+
+        /** Without an end and only from the present: there are no parts to ask for. */
+        const val LIVE_FEATURES = "DLNA.ORG_OP=00;DLNA.ORG_CI=0;DLNA.ORG_FLAGS=8D100000000000000000000000000000"
 
         /** Opens the description of the device. Null when it does not play what others send. */
         fun open(location: String): Pair<TvDevice, DlnaTv>? {

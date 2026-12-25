@@ -35,8 +35,10 @@ object SoundReserve {
 
 /** Opens the internal addresses of songs and videos. */
 @OptIn(UnstableApi::class)
-fun trackSource(context: Context, resolver: StreamResolver): DataSource.Factory =
-    ResolvingDataSource.Factory(DefaultDataSource.Factory(context, QuickConnectSource.factory()), resolver)
+fun trackSource(
+    context: Context, resolver: StreamResolver, quickMs: Int = QuickConnectSource.QUICK_MS
+): DataSource.Factory =
+    ResolvingDataSource.Factory(DefaultDataSource.Factory(context, QuickConnectSource.factory(quickMs)), resolver)
 
 /** The player, set up for music: only audio until [Picture] asks for more, long buffers, the next song ready and pauses for calls. */
 @OptIn(UnstableApi::class)
@@ -48,7 +50,9 @@ fun createMusicPlayer(
         .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
         .build()
 
-    val sources = DefaultMediaSourceFactory(MediaRoutes.factory(resolver, songs, videoCache))
+    val sources = DefaultMediaSourceFactory(
+        MediaRoutes.factory(resolver, songs, trackSource(context, resolver, QuickConnectSource.VIDEO_MS), videoCache)
+    )
         .setLoadErrorHandlingPolicy(StreamErrorPolicy(resolver::onRefused))
 
     return ExoPlayer.Builder(context, SteadyAudioRenderers(context))

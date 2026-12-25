@@ -183,7 +183,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     showEmpty(InterfaceText.CONNECT_FOR_PLAYLISTS)
                 }
             AppTab.DOWNLOADED -> load(Pager(ListSource(ListSource.Kind.DOWNLOADED)), ::showDownloadedStatus)
-            AppTab.LIVE -> load(Pager(ListSource(ListSource.Kind.LIVE, query)), ::showLiveStatus)
+            AppTab.LIVE ->
+                load(Pager(ListSource(if (videos) ListSource.Kind.VIDEO_LIVE else ListSource.Kind.LIVE, query)), ::showLiveStatus)
         }
     }
 
@@ -406,7 +407,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
         private val SEARCHES = setOf(
             ListSource.Kind.SEARCH, ListSource.Kind.SEARCH_ALL, ListSource.Kind.MUSIC_SEARCH, ListSource.Kind.LIVE,
-            ListSource.Kind.SHORTS
+            ListSource.Kind.SHORTS, ListSource.Kind.VIDEO_LIVE
         )
     }
 }

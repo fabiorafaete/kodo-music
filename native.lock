@@ -1,3 +1,3 @@
 # The version of the native library inside the app. tools/build_native.py builds it.
 repository=https://github.com/fabiorafaete/videourl.git
-commit=13a20474f1b9fa418bbe9c41fd6f58f2b57358af
+commit=bf6dec7d84d629ad32fa9d4f361ef367420a175c

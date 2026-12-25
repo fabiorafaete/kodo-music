@@ -21,6 +21,9 @@ The notes that the app shows, in Portuguese, are in [release-notes/pt-BR](releas
   queue. The button says when it is connecting and connected, and then disconnects or changes the TV without searching
   again. The player of the main screen also says which TV it is. The control of the TV and the phone both pause,
   seek and change the volume. For the other TVs there is a shortcut to the screen mirroring of Android.
+- Shorts skipped quickly, several at once, open without a long wait: the addresses of the next five are asked in advance.
+- A media server that does not answer is left after 1.5 s instead of 2.5 s, and after 0.8 s in videos.
+- Broadcasts also go to the TV, in one resolution. After a pause they come back at the present.
 - "Desativar vídeo nas músicas", in the settings: songs are only heard. The videos of YouTube keep their picture.
 - The app opens in the tab and in the search that were open.
 - Assistant "Kodo", turned on in the settings. The button "Falar com o Kodo" of the main screen listens to one order
@@ -34,6 +37,8 @@ The notes that the app shows, in Portuguese, are in [release-notes/pt-BR](releas
 
 ### Changed
 
+- "Ao vivo", in YouTube, shows what is on now in the channels of the person and the broadcasts that YouTube recommends, of
+  any subject, and then the others. They open in the video screen. In YouTube Music the tab still has only music.
 - The buttons of 10 seconds have the number in the icon, and the name of the app no longer breaks in two lines beside a long
   account name.
 - Dragging up brings the next song and down the previous one, with one finger in the gesture area or two anywhere: the
@@ -52,6 +57,14 @@ The notes that the app shows, in Portuguese, are in [release-notes/pt-BR](releas
 
 ### Fixed
 
+- The app could close when a video still loading was sent to the TV.
+- When YouTube asks for a login and the account opens the video, it comes in one file with picture and sound. The TV now
+  plays it too, in 360p, instead of "Este vídeo não pode ir para a TV" for every video.
+- A long video, as a film of one hour, now opens in the TV, and in seconds. The app made about a thousand small requests
+  before sending it and YouTube refused them; now it makes about fifty.
+- The list of TVs opens in about one and a half seconds, instead of three and a half, and always in the same order.
+- "Este vídeo não pode ir para a TV" is only said of a video that cannot. When it was the internet, the app says so and the
+  video stays in the phone at the same moment.
 - A video is no longer called a song: the position bar, the next and previous buttons, the gesture area, the errors and the
   messages of liking and adding to a playlist say "vídeo" for videos.
 - When the system ended the app while it played, it came back to the start of the song instead of the same moment.

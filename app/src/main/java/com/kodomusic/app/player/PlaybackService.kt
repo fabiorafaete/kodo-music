@@ -36,6 +36,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.asExecutor
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -51,7 +52,8 @@ class PlaybackService : MediaSessionService() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val app by lazy { KodoMusicApp.from(this) }
     private val resolver by lazy { 
-        StreamResolver(app.library::localUri, app.repo::extractDirectUrl, app.library::loudnessOf)
+        val answers = SharedAnswers(Dispatchers.IO.asExecutor(), app.repo::extractDirectUrl)
+        StreamResolver(app.library::localUri, answers, app.library::loudnessOf)
     }
 
     private lateinit var player: ExoPlayer
@@ -60,6 +62,7 @@ class PlaybackService : MediaSessionService() {
     private lateinit var live: LivePlayback
     private lateinit var speakerSound: SpeakerSound
     private lateinit var picture: Picture
+    private val ahead by lazy { ReadyAhead(scope) { resolver.warmUp(it) } }
     private lateinit var tv: TvOutput
 
     /** Takes the place of [player] in the session while a TV shows the video. */
@@ -129,6 +132,7 @@ class PlaybackService : MediaSessionService() {
             adjustVolume()
             queue.onTrackChanged()
             picture.refresh()
+            lookAhead()
             if (player.isPlaying) onPlaying()
             if (tv.active) sendToTv(mediaItem)
         }
@@ -151,6 +155,7 @@ class PlaybackService : MediaSessionService() {
     private fun watchOnTv(location: String, tvName: String) {
         // Until it answers, the video stays where it is.
         tellTv(tv.cast.state?.name.orEmpty(), "", connecting = tvName)
+        player.currentMediaItem?.let(tv::prepareNext) // ready by the time the TV is
         tv.open(location, ::sendTo)
     }
 
@@ -193,7 +198,7 @@ class PlaybackService : MediaSessionService() {
 
     private fun afterTv(positionMs: Long, reason: String) {
         inTv = null
-        player.seekTo(positionMs)
+        if (TrackMediaItems.isLive(player.currentMediaItem)) player.seekToDefaultPosition() else player.seekTo(positionMs)
         mediaSession?.player = player
         tellTv("", reason)
         picture.refresh()
@@ -226,8 +231,9 @@ class PlaybackService : MediaSessionService() {
             tellTv(tv.cast.state?.name.orEmpty(), InterfaceText.TV_FAILED)
         }
 
-        /** As a song that does not open: the queue goes on. */
-        override fun onTvUnavailable() {
+        /** As a song that does not open: the queue goes on, unless it was the internet. */
+        override fun onTvUnavailable(forGood: Boolean) {
+            if (!forGood) return afterTv(tv.stop(), InterfaceText.TV_NOT_READY)
             failuresInARow++
             if (app.queueStore.autoNext && failuresInARow <= MAX_SKIPS && player.mediaItemCount > 1) {
                 player.seekToNextMediaItem()
@@ -304,6 +310,12 @@ class PlaybackService : MediaSessionService() {
         }
     }
 
+    /** Shorts are skipped quickly, several at once. Who only listens does not pay for it. */
+    private fun lookAhead() {
+        val skipping = picture.wanted && queue.source?.kind == ListSource.Kind.SHORTS
+        ahead.follow(if (skipping) ReadyAhead.next(player) else emptyList())
+    }
+
     /** Finds the address of the restored song in advance, unless a button already started it. */
     private fun warmUp(address: Uri) {
         scope.launch {
@@ -377,11 +389,15 @@ class PlaybackService : MediaSessionService() {
                 COMMAND_TV -> args.getString(ARG_TV).let { 
                     if (it.isNullOrBlank()) backToPhone() else watchOnTv(it, args.getString(ARG_TV_CONNECTING).orEmpty())
                 }
-                COMMAND_VIDEO -> picture.wanted = args.getBoolean(ARG_ENABLED)
+                COMMAND_VIDEO -> {
+                    picture.wanted = args.getBoolean(ARG_ENABLED)
+                    lookAhead()
+                }
                 COMMAND_SOURCE -> {
                     val source = ListSource.of(args.getString(ARG_KIND).orEmpty(), args.getString(ARG_QUERY).orEmpty())
                     queue.setSource(source, args.getString(ARG_CURSOR).orEmpty())
                     picture.refresh()
+                    lookAhead()
                 }
             }
             return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))

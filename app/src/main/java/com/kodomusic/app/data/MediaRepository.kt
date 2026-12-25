@@ -91,10 +91,11 @@ class MediaRepository(
 
     /** Broadcasts have their own tab: no list of songs has one, not even the playlists of the person. */
     fun loadPage(source: ListSource, cursor: String): SearchPage = recent.get(source, cursor) {
+        val inLiveTab = source.kind == ListSource.Kind.LIVE || source.kind == ListSource.Kind.VIDEO_LIVE
         val page = fetchPage(source, cursor).let { p ->
-            if (source.isVideo) p.copy(items = p.items.map { it.copy(video = it.isPlayable && !it.live) }) else p
+            if (source.isVideo) p.copy(items = p.items.map { it.copy(video = it.isPlayable && (inLiveTab || !it.live)) }) else p
         }
-        if (source.kind == ListSource.Kind.LIVE) page else live.takeFrom(page, source.kind)
+        if (inLiveTab) page else live.takeFrom(page, source.kind)
     }
 
     /** The next lists come from YouTube again. */
@@ -113,6 +114,7 @@ class MediaRepository(
         ListSource.Kind.PLAYLISTS -> searchPlaylists(source.arg, cursor)
         ListSource.Kind.COLLECTION -> loadCollection(source.arg, cursor)
         ListSource.Kind.LIVE -> live.search(source.arg, cursor)
+        ListSource.Kind.VIDEO_LIVE -> live.videos(source.arg, cursor)
         ListSource.Kind.DOWNLOADED -> error("answered by DownloadLibrary")
     }
 
