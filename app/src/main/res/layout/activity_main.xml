@@ -653,7 +653,7 @@
                 tools:text="3:57" />
         </LinearLayout>
 
-        <com.youtubelite.app.ui.GesturePad
+        <com.kodomusic.app.ui.GesturePad
             android:id="@+id/gesturePad"
             android:layout_width="0dp"
             android:layout_height="@dimen/gesture_pad"

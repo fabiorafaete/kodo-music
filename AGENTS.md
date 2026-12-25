@@ -28,7 +28,9 @@ The person using this app may be blind. Every screen must work with TalkBack alo
   code without a `Context` builds the sentence.
 - `release-notes/pt-BR` is shown inside the app: Portuguese, saying what the person can do now. `CHANGELOG.md` has the
   same changes in English.
-- Never rename what is saved or seen from outside: `com.youtubelite.app`, keys of preferences, fields of the JSON files,
+- The code is in `com.kodomusic.app`. The identity of the installed app is another one, the `applicationId` of
+  `app/build.gradle.kts`, and never changes. An older name may only be there and in `CookieStorage`.
+- Never rename what is saved or seen from outside: the `applicationId`, keys of preferences, fields of the JSON files,
   names of `ListSource.Kind`, session commands, JNI functions, `Music/Kodo Music`, `KodoMusic.apk`. It breaks installed
   copies. The app was called Music Lite: `MediaPublisher.OLD_FOLDER` still finds its songs.
 

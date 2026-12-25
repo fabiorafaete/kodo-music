@@ -8,7 +8,7 @@ The app is in Portuguese. Code, comments, documentation and commits are in Engli
 ## Structure
 
 Kotlin, Media3 (ExoPlayer) and two native libraries in Rust: [videourl](https://github.com/fabiorafaete/videourl), and
-the engine of the assistant, in the folder `voice`. The rest is in `app/src/main/java/com/youtubelite/app`:
+the engine of the assistant, in the folder `voice`. The rest is in `app/src/main/java/com/kodomusic/app`:
 
 | Package | What it does |
 |---|---|
@@ -25,8 +25,8 @@ the engine of the assistant, in the folder `voice`. The rest is in `app/src/main
 | `text` | Portuguese sentences built by code. The others are in `res/values/strings.xml`. |
 | `ui` | Screens, dialogs, gestures and their view model. |
 
-`YoutubeLiteApp` creates the objects that outlive the screens. The package name `com.youtubelite.app` never changes: it
-is the identity of the installed app.
+`KodoMusicApp` creates the objects that outlive the screens. The `applicationId` in
+`app/build.gradle.kts` never changes: it is the identity of the installed app.
 
 ## Build
 

@@ -6,7 +6,7 @@
     android:layout_height="match_parent"
     android:background="@android:color/black">
 
-    <com.youtubelite.app.ui.VideoFrame
+    <com.kodomusic.app.ui.VideoFrame
         android:id="@+id/videoBox"
         android:layout_width="0dp"
         android:layout_height="0dp"
@@ -30,7 +30,7 @@
             android:importantForAccessibility="no"
             android:scaleType="fitCenter" />
 
-        <com.youtubelite.app.ui.GesturePad
+        <com.kodomusic.app.ui.GesturePad
             android:id="@+id/videoGestures"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
@@ -45,7 +45,7 @@
             android:importantForAccessibility="no"
             android:indeterminateTint="@color/accent_cyan"
             android:visibility="gone" />
-    </com.youtubelite.app.ui.VideoFrame>
+    </com.kodomusic.app.ui.VideoFrame>
 
     <LinearLayout
         android:id="@+id/videoTop"

@@ -19,10 +19,11 @@ val appVersionCode = Regex("""(\d+)\.(\d{1,2})\.(\d{1,2})(?:-alpha\.(\d{1,2}))?"
     ?: error("appVersion is \"$appVersion\": use 1.0.0 or 1.0.0-alpha.1")
 
 android {
-    namespace = "com.youtubelite.app"
+    namespace = "com.kodomusic.app"
     compileSdk = 36
 
     defaultConfig {
+        // The identity of the installed copies: with another one Android would see another app, without the data of the person.
         applicationId = "com.youtubelite.app"
         minSdk = 30 // Android 11
         targetSdk = 36 // Android 16
