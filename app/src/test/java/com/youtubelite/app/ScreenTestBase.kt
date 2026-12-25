@@ -16,7 +16,9 @@ import com.youtubelite.app.ui.MainViewModel
 import com.youtubelite.app.ui.AppTab
 import com.youtubelite.app.player.NowPlaying
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.job
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.robolectric.Robolectric
@@ -38,8 +40,18 @@ abstract class ScreenTestBase {
     protected fun open(change: (MainUiState) -> MainUiState): MainActivity {
         val a = Robolectric.buildActivity(MainActivity::class.java).setup().get()
         idle()
+        waitForAccount(a)
         set(a, change)
         return a
+    }
+
+    /** The account is read in another thread: on a busy computer it arrived later and undid what the test had set. */
+    private fun waitForAccount(a: MainActivity) {
+        val work = ViewModelProvider(a)[MainViewModel::class.java].viewModelScope.coroutineContext.job.children
+        val limit = System.currentTimeMillis() + 5_000
+        // Only the one that follows the downloads never ends.
+        while (work.count() > 1 && System.currentTimeMillis() < limit) { Thread.sleep(10); idle() }
+        assertTrue("still running: ${work.count()}", work.count() <= 1)
     }
 
     @Suppress("UNCHECKED_CAST")
