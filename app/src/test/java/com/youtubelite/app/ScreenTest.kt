@@ -40,6 +40,7 @@ import com.youtubelite.app.ui.GesturePad
 import com.youtubelite.app.player.NowPlaying
 import com.youtubelite.app.ui.SettingsActivity
 import com.youtubelite.app.player.Timeline
+import com.youtubelite.app.settings.Catalog
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -222,6 +223,46 @@ class ScreenTest : ScreenTestBase() {
         assertEquals("Conectado", button.text.toString())
         set(a) { it.copy(connected = false) }
         assertEquals("Conectar" to "Conectar conta", button.text.toString() to button.contentDescription.toString())
+    }
+
+    @Test
+    fun youtubeIsTheFirstChoiceAndTheButtonGoesToYouTubeMusicAndBack() {
+        assertEquals(Catalog.YOUTUBE, YoutubeLiteApp.instance.settings.catalog)
+        catalog = Catalog.YOUTUBE
+        val clip = TrackItem("abcdefghi01", "Um vídeo", "https://x/1", "3:00", "Canal", video = true)
+        val a = open { it.copy(tab = AppTab.SHORTS, items = listOf(clip)) }
+        val vm = ViewModelProvider(a)[MainViewModel::class.java]
+        val row = rowOf(a, "Um vídeo")
+        assertEquals("Um vídeo, Vídeo, Canal • 3:00", row.findViewById<View>(R.id.llTrackBody).contentDescription)
+        assertFalse("only songs are kept on the phone", row.findViewById<View>(R.id.btnDownloadItem).isShown)
+        fun label(id: Int) = a.findViewById<TextView>(id).let { it.contentDescription ?: it.text.ifEmpty { it.hint } }.toString()
+        assertEquals("Modo YouTube. Mudar para YouTube Music", label(R.id.btnCatalog))
+        assertEquals("Vídeos" to "Buscar vídeo ou playlist", label(R.id.btnTabMusic) to label(R.id.etSearch))
+        shot(a, "youtube")
+
+        a.findViewById<View>(R.id.btnCatalog).performClick()
+        idle()
+        assertEquals("the tab does not exist there", AppTab.HOME, vm.state.value.tab)
+        assertEquals("Modo YouTube Music. Mudar para YouTube", label(R.id.btnCatalog))
+        assertEquals("Músicas" to "Buscar música ou playlist", label(R.id.btnTabMusic) to label(R.id.etSearch))
+        assertEquals("kept for the next time", Catalog.YOUTUBE_MUSIC, YoutubeLiteApp.instance.settings.catalog)
+        a.findViewById<View>(R.id.btnCatalog).performClick()
+        assertEquals(Catalog.YOUTUBE, vm.state.value.catalog)
+    }
+
+    @Test
+    fun appOpensInTheListThatWasOpen() {
+        val s = YoutubeLiteApp.instance.settings
+        s.lastTab = AppTab.SHORTS.name
+        s.lastQuery = "gatos"
+        catalog = Catalog.YOUTUBE
+        val a = open { it }
+        val state = ViewModelProvider(a)[MainViewModel::class.java].state.value
+        assertEquals(AppTab.SHORTS to "gatos", state.tab to state.query)
+        assertEquals("gatos", a.findViewById<TextView>(R.id.etSearch).text.toString())
+        catalog = Catalog.YOUTUBE_MUSIC
+        val other = open { it }
+        assertEquals("Shorts are not there", AppTab.HOME, ViewModelProvider(other)[MainViewModel::class.java].state.value.tab)
     }
 
     @Test

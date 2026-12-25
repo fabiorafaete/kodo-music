@@ -6,6 +6,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.youtubelite.app.data.TrackItem
 import com.youtubelite.app.download.DownloadProgress
 import com.youtubelite.app.library.DownloadLibrary
+import com.youtubelite.app.settings.Catalog
 import com.youtubelite.app.ui.AppTab
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -81,12 +82,18 @@ class ScreenLayoutTest : ScreenTestBase() {
     /** The last tab was once hidden beyond the edge, waiting for a scroll. */
     @Test @Config(qualifiers = "w360dp-h760dp-xxhdpi")
     fun everyTabIsOnTheScreen() {
+        val inBoth = listOf(R.id.btnTabHome, R.id.btnTabMusic, R.id.btnTabLiked, R.id.btnTabPlaylists, R.id.btnTabLive)
+        checkTabs("tabs", inBoth + R.id.btnTabDownloaded, gone = R.id.btnTabShorts)
+        catalog = Catalog.YOUTUBE
+        checkTabs("tabs-youtube", inBoth + R.id.btnTabShorts, gone = R.id.btnTabDownloaded)
+    }
+
+    private fun checkTabs(name: String, ids: List<Int>, gone: Int) {
         val a = open { it }
-        val tabs = listOf(R.id.btnTabHome, R.id.btnTabMusic, R.id.btnTabLiked, R.id.btnTabPlaylists, R.id.btnTabDownloaded,
-            R.id.btnTabLive)
-            .map { a.findViewById<View>(it) }
+        assertTrue(!a.findViewById<View>(gone).isShown)
+        val tabs = ids.map { a.findViewById<View>(it) }
         val row = a.findViewById<View>(R.id.rowTabs)
-        shot(a, "tabs")
+        shot(a, name)
         checkTargets(row)
         tabs.forEach { assertTrue(it.isShown && it.width > 0 && it.left >= 0 && it.right <= row.width) }
         assertEquals("one row on an ordinary phone", 1, tabs.map { it.top }.distinct().size)

@@ -28,6 +28,20 @@ class AppSettings(private val prefs: SharedPreferences) {
         get() = prefs.getBoolean(KEY_STEADY_VOLUME, true)
         set(value) = prefs.edit().putBoolean(KEY_STEADY_VOLUME, value).apply()
 
+    /** The lists of the main screen. */
+    var catalog: Catalog
+        get() = enum("catalog", Catalog.YOUTUBE)
+        set(value) = prefs.edit().putString("catalog", value.name).apply()
+
+    /** The tab and the search that were open, to come back to them. */
+    var lastTab: String
+        get() = prefs.getString("last_tab", "").orEmpty()
+        set(value) = prefs.edit().putString("last_tab", value).apply()
+
+    var lastQuery: String
+        get() = prefs.getString("last_query", "").orEmpty()
+        set(value) = prefs.edit().putString("last_query", value).apply()
+
     /** Songs are only heard, never watched. Does not change the videos of YouTube. */
     var songsWithoutVideo: Boolean
         get() = prefs.getBoolean(KEY_SONGS_WITHOUT_VIDEO, false)

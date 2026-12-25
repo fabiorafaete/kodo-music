@@ -12,6 +12,11 @@
     <string name="search_btn">Buscar</string>
     <string name="tab_home">Início</string>
     <string name="tab_music">Músicas</string>
+    <string name="tab_videos">Vídeos</string>
+    <string name="tab_shorts">Shorts</string>
+    <string name="search_hint_videos">Buscar vídeo ou playlist</string>
+    <string name="catalog_youtube">Modo YouTube. Mudar para YouTube Music</string>
+    <string name="catalog_youtube_music">Modo YouTube Music. Mudar para YouTube</string>
     <string name="tab_liked">Curtidas</string>
     <string name="tab_playlists">Playlists</string>
     <string name="tab_downloaded">Baixadas</string>
@@ -69,6 +74,7 @@
     <string name="retry">Tentar de novo</string>
     <!-- Kinds of result -->
     <string name="kind_music">Música</string>
+    <string name="kind_video">Vídeo</string>
     <string name="kind_playlist">Playlist</string>
     <string name="kind_album">Álbum</string>
     <string name="kind_artist">Artista</string>

@@ -27,7 +27,5 @@ object VideoQuality {
 object VideoRules {
     /** What was chosen among the videos of YouTube is always a video; the rest are songs, which may be only heard. */
     fun allowed(source: ListSource?, songsWithoutVideo: Boolean): Boolean =
-        NativeFeatures.VIDEO && (source?.kind in VIDEOS || !songsWithoutVideo)
-
-    private val VIDEOS = setOf(ListSource.Kind.SEARCH, ListSource.Kind.VIDEO_HOME)
+        NativeFeatures.VIDEO && (source?.isVideo == true || !songsWithoutVideo)
 }

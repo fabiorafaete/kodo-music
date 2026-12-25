@@ -23,6 +23,7 @@ class MediaRepository(
     private val recent: RecentPages = RecentPages()
 ) {
     private val live = LiveCatalog(bridge)
+    private val shorts = ShortsCatalog(bridge)
 
     fun searchMusic(query: String, cursor: String = "", limit: Int = 25): SearchPage {
         val raw = bridge.searchVideos("youtube", query, limit, cursor)
@@ -90,7 +91,9 @@ class MediaRepository(
 
     /** Broadcasts have their own tab: no list of songs has one, not even the playlists of the person. */
     fun loadPage(source: ListSource, cursor: String): SearchPage = recent.get(source, cursor) {
-        val page = fetchPage(source, cursor)
+        val page = fetchPage(source, cursor).let { p ->
+            if (source.isVideo) p.copy(items = p.items.map { it.copy(video = it.isPlayable && !it.live) }) else p
+        }
         if (source.kind == ListSource.Kind.LIVE) page else live.takeFrom(page, source.kind)
     }
 
@@ -100,6 +103,9 @@ class MediaRepository(
     private fun fetchPage(source: ListSource, cursor: String): SearchPage = when (source.kind) {
         ListSource.Kind.HOME -> loadHomeFeed(cursor)
         ListSource.Kind.VIDEO_HOME -> loadVideoHome(cursor)
+        ListSource.Kind.VIDEO_LIKED ->
+            FeedParser.parseFeedPage(bridge.ytFeed("liked", cursor)).let { p -> p.copy(items = p.items.filter { it.isPlayable }) }
+        ListSource.Kind.SHORTS -> shorts.search(source.arg, cursor)
         ListSource.Kind.LIKED -> loadLikedFeed(cursor)
         ListSource.Kind.SEARCH -> searchMusic(source.arg, cursor)
         ListSource.Kind.SEARCH_ALL -> searchAll(source.arg, cursor)

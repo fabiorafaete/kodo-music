@@ -187,6 +187,7 @@ class TrackAdapter(
 
     private fun kindLabel(item: TrackItem): Int = when (item.kind) {
         ItemKind.MUSIC -> R.string.kind_music
+        ItemKind.VIDEO -> R.string.kind_video
         ItemKind.PLAYLIST -> R.string.kind_playlist
         ItemKind.ALBUM -> R.string.kind_album
         ItemKind.ARTIST -> R.string.kind_artist
@@ -199,6 +200,7 @@ class TrackAdapter(
         val icon = when {
             item.live -> R.drawable.ic_live
             item.isPlaylist -> R.drawable.ic_playlist
+            item.video -> R.drawable.ic_video
             else -> R.drawable.ic_music_note
         }
         setTextColor(color)

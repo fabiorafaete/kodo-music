@@ -15,6 +15,7 @@ import com.youtubelite.app.ui.MainUiState
 import com.youtubelite.app.ui.MainViewModel
 import com.youtubelite.app.ui.AppTab
 import com.youtubelite.app.player.NowPlaying
+import com.youtubelite.app.settings.Catalog
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -37,7 +38,15 @@ abstract class ScreenTestBase {
     fun noMediaService() = shadowOf(YoutubeLiteApp.instance)
         .declareComponentUnbindable(ComponentName(YoutubeLiteApp.instance, PlaybackService::class.java))
 
+    /** Android keeps the first app of the process for every view model; here each test has its own app. */
+    @Before
+    fun forgetTheAppOfTheTestBefore() = ViewModelProvider.AndroidViewModelFactory::class.java
+        .getDeclaredField("_instance").apply { isAccessible = true }.set(null, null)
+
+    protected var catalog = Catalog.YOUTUBE_MUSIC
+
     protected fun open(change: (MainUiState) -> MainUiState): MainActivity {
+        YoutubeLiteApp.instance.settings.catalog = catalog
         val a = Robolectric.buildActivity(MainActivity::class.java).setup().get()
         idle()
         waitForAccount(a)

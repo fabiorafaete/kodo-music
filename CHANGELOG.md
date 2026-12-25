@@ -9,6 +9,10 @@ The notes that the app shows, in Portuguese, are in [release-notes/pt-BR](releas
 
 ### Added
 
+- YouTube beside YouTube Music, and the first choice. The button with the screen icon, at the top, goes from one to the
+  other. In YouTube the tabs are home, videos, Shorts, liked, playlists and live. "Baixadas" is only in YouTube Music,
+  because only songs are kept on the phone.
+- The app opens in the tab and in the search that were open.
 - Assistant "Kodo", turned on in the settings. The button "Falar com o Kodo" of the main screen listens to one order
   without the name, also with the assistant off. "Toque", "procure", "encontre" and many other ways to ask work the same,
   and the first playlist of the search plays when none has that name. It understands orders in Brazilian Portuguese: songs,

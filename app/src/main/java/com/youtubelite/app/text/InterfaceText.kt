@@ -28,6 +28,14 @@ object InterfaceText {
     const val LOADING = "Carregando..."
     const val LOAD_FAILED = "Falha ao carregar"
     const val NOTHING_FOUND = "Nada encontrado"
+    const val TYPE_A_VIDEO = "Digite o nome do vídeo para buscar"
+    const val CONNECT_FOR_VIDEOS = "Busque um vídeo ou conecte sua conta para ver os recomendados"
+
+    /** What each page of the "Shorts" tab looks for before the person searches. */
+    val SHORTS_SUBJECTS = listOf(
+        "#shorts", "humor", "música", "curiosidades", "futebol", "receitas", "animais fofos", "sertanejo", "tecnologia",
+        "histórias", "dicas", "viagem"
+    )
     const val TYPE_A_SONG = "Digite o nome da música para buscar"
     const val CONNECT_FOR_LIKED = "Conecte sua conta para ver curtidas"
     const val CONNECT_FOR_PLAYLISTS = "Busque uma playlist ou conecte sua conta para ver as suas"

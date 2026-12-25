@@ -11,6 +11,7 @@ import com.youtubelite.app.download.DownloadTask
 import com.youtubelite.app.library.DownloadLibrary
 import com.youtubelite.app.player.PlayerConnection
 import com.youtubelite.app.player.Timeline
+import com.youtubelite.app.settings.Catalog
 import com.youtubelite.app.text.InterfaceText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -28,7 +29,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val session = app.session
     private val downloads = app.downloads
 
-    private val _state = MutableStateFlow(MainUiState(autoNext = app.queueStore.autoNext))
+    private val _state = MutableStateFlow(firstState())
     val state: StateFlow<MainUiState> = _state.asStateFlow()
 
     private val account = AccountActions(repo, viewModelScope, _state)
@@ -63,8 +64,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
         downloads.start()
         refreshSession()
-        loadTab(AppTab.HOME)
+        loadTab(_state.value.tab)
         viewModelScope.launch { session.renewIfStale() }
+    }
+
+    /** The list that was open when the app was closed. */
+    private fun firstState(): MainUiState {
+        val catalog = app.settings.catalog
+        val tab = AppTab.entries.find { it.name == app.settings.lastTab }?.takeIf { it.isIn(catalog) } ?: AppTab.HOME
+        return MainUiState(
+            catalog = catalog, tab = tab, query = app.settings.lastQuery, autoNext = app.queueStore.autoNext
+        )
     }
 
     override fun onCleared() {
@@ -119,11 +129,21 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         loadTab(tab)
     }
 
+    /** Goes from YouTube to YouTube Music or back. The search goes along; what is playing does not change. */
+    fun changeCatalog() {
+        val catalog = _state.value.catalog.other
+        app.settings.catalog = catalog
+        _state.update {
+            it.copy(catalog = catalog, tab = it.tab.takeIf { tab -> tab.isIn(catalog) } ?: AppTab.HOME).withoutSelection()
+        }
+        loadTab(_state.value.tab)
+    }
+
     fun search(rawQuery: String) {
         val query = rawQuery.trim()
-        val tab = _state.value.tab.takeIf { it == AppTab.PLAYLISTS || it == AppTab.LIVE } ?: AppTab.MUSIC
+        val tab = _state.value.tab.takeIf { it in WITH_OWN_SEARCH } ?: AppTab.MUSIC
         if (query.isEmpty() && tab == AppTab.MUSIC) {
-            _state.update { it.copy(statusText = InterfaceText.TYPE_A_SONG) }
+            say(typeSomething)
             return
         }
         app.searchHistory.record(query)
@@ -141,14 +161,20 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun loadTab(tab: AppTab) {
         val query = _state.value.query
+        app.settings.lastTab = tab.name
+        app.settings.lastQuery = query
+        val videos = _state.value.catalog == Catalog.YOUTUBE
         when (tab) {
-            AppTab.HOME -> load(Pager(ListSource(ListSource.Kind.HOME)))
+            AppTab.HOME ->
+                if (videos) load(Pager(ListSource(ListSource.Kind.VIDEO_HOME)), ::showVideoHomeStatus)
+                else load(Pager(ListSource(ListSource.Kind.HOME)))
+            AppTab.SHORTS -> load(Pager(ListSource(ListSource.Kind.SHORTS, query)))
             AppTab.MUSIC ->
-                if (query.isNotBlank()) load(Pager(ListSource(ListSource.Kind.SEARCH_ALL, query)))
-                else if (_state.value.connected) load(Pager(ListSource(ListSource.Kind.HOME))) // recommended songs
-                else showEmpty(InterfaceText.TYPE_A_SONG)
+                if (query.isNotBlank()) load(Pager(ListSource(if (videos) ListSource.Kind.SEARCH else ListSource.Kind.SEARCH_ALL, query)))
+                else if (_state.value.connected) loadTabOfRecommended(videos)
+                else showEmpty(typeSomething)
             AppTab.LIKED ->
-                if (_state.value.connected) load(Pager(ListSource(ListSource.Kind.LIKED)))
+                if (_state.value.connected) load(Pager(ListSource(if (videos) ListSource.Kind.VIDEO_LIKED else ListSource.Kind.LIKED)))
                 else showEmpty(InterfaceText.CONNECT_FOR_LIKED)
             AppTab.PLAYLISTS ->
                 if (query.isNotBlank() || _state.value.connected) {
@@ -160,6 +186,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             AppTab.LIVE -> load(Pager(ListSource(ListSource.Kind.LIVE, query)), ::showLiveStatus)
         }
     }
+
+    private fun loadTabOfRecommended(videos: Boolean) =
+        load(Pager(ListSource(if (videos) ListSource.Kind.VIDEO_HOME else ListSource.Kind.HOME)))
+
+    private val typeSomething
+        get() = if (_state.value.catalog == Catalog.YOUTUBE) InterfaceText.TYPE_A_VIDEO else InterfaceText.TYPE_A_SONG
+
+    /** YouTube recommends nothing to who has no account. */
+    private fun showVideoHomeStatus(page: SearchPage) =
+        if (page.items.isEmpty() && !_state.value.connected) say(InterfaceText.CONNECT_FOR_VIDEOS) else showPageStatus(page)
 
     private fun showEmpty(status: String) {
         loadJob?.cancel()
@@ -357,9 +393,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun addTrackToPlaylist(playlistId: String, track: TrackItem, onDone: (Boolean, String) -> Unit) =
         account.addToPlaylist(playlistId, track, onDone)
 
-    private companion object {
-        val SEARCHES = setOf(
-            ListSource.Kind.SEARCH, ListSource.Kind.SEARCH_ALL, ListSource.Kind.MUSIC_SEARCH, ListSource.Kind.LIVE
+    companion object {
+        /** The search box looks for something in these tabs, and an empty one is not a mistake. */
+        val WITH_OWN_SEARCH = setOf(AppTab.PLAYLISTS, AppTab.LIVE, AppTab.SHORTS)
+
+        private val SEARCHES = setOf(
+            ListSource.Kind.SEARCH, ListSource.Kind.SEARCH_ALL, ListSource.Kind.MUSIC_SEARCH, ListSource.Kind.LIVE,
+            ListSource.Kind.SHORTS
         )
     }
 }

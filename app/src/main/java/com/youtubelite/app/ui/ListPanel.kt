@@ -7,6 +7,7 @@ import androidx.recyclerview.widget.GridLayoutManager
 import com.youtubelite.app.R
 import com.youtubelite.app.databinding.ActivityMainBinding
 import com.youtubelite.app.library.DownloadLibrary
+import com.youtubelite.app.settings.Catalog
 
 /** The list of the main screen: tabs, rows, actions over them and pages. */
 class ListPanel(
@@ -45,6 +46,7 @@ class ListPanel(
 
         b.btnTabHome.setOnClickListener { openTab(AppTab.HOME) }
         b.btnTabMusic.setOnClickListener { openTab(AppTab.MUSIC) }
+        b.btnTabShorts.setOnClickListener { openTab(AppTab.SHORTS) }
         b.btnTabLiked.setOnClickListener { openTab(AppTab.LIKED) }
         b.btnTabPlaylists.setOnClickListener { openTab(AppTab.PLAYLISTS) }
         b.btnTabDownloaded.setOnClickListener { openTab(AppTab.DOWNLOADED) }
@@ -65,14 +67,31 @@ class ListPanel(
 
     fun render(s: MainUiState) {
         renderTabs(s.tab)
+        renderCatalog(s.catalog)
         renderRows(s)
         renderActions(s)
         renderPlace(s)
     }
 
+    /** Each catalog has the tabs that make sense in it. */
+    private fun renderCatalog(catalog: Catalog) {
+        val videos = catalog == Catalog.YOUTUBE
+        b.btnTabShorts.isVisible = AppTab.SHORTS.isIn(catalog)
+        b.btnTabDownloaded.isVisible = AppTab.DOWNLOADED.isIn(catalog)
+        b.btnTabMusic.setTextIfChanged(context.getString(if (videos) R.string.tab_videos else R.string.tab_music))
+        b.etSearch.hint = context.getString(if (videos) R.string.search_hint_videos else R.string.search_hint)
+        if (b.btnCatalog.tag == catalog) return
+        b.btnCatalog.tag = catalog
+        b.btnTabMusic.setIconResource(if (videos) R.drawable.ic_video else R.drawable.ic_music_note)
+        b.btnCatalog.setIconResource(if (videos) R.drawable.ic_video else R.drawable.ic_music_note)
+        b.btnCatalog.contentDescription =
+            context.getString(if (videos) R.string.catalog_youtube else R.string.catalog_youtube_music)
+    }
+
     private fun renderTabs(tab: AppTab) {
         b.btnTabHome.isSelected = tab == AppTab.HOME
         b.btnTabMusic.isSelected = tab == AppTab.MUSIC
+        b.btnTabShorts.isSelected = tab == AppTab.SHORTS
         b.btnTabLiked.isSelected = tab == AppTab.LIKED
         b.btnTabPlaylists.isSelected = tab == AppTab.PLAYLISTS
         b.btnTabDownloaded.isSelected = tab == AppTab.DOWNLOADED

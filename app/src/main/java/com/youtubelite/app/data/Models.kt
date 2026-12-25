@@ -13,11 +13,13 @@ data class TrackItem(
     val browseId: String = "",
     val thumbnail: String = "",
     /** A broadcast happening now: it has no beginning or end to go back to. */
-    val live: Boolean = false
+    val live: Boolean = false,
+    /** Comes from a list of videos. Only the sound could be kept on the phone, so there is no download. */
+    val video: Boolean = false
 ) {
     val isPlayable: Boolean get() = !isPlaylist && url.isNotBlank()
     /** A broadcast never ends, so there is no file to keep. */
-    val canDownload: Boolean get() = isPlayable && !live
+    val canDownload: Boolean get() = isPlayable && !live && !video
     val hasVideoId: Boolean get() = id.length == 11
 
     /** Opens songs that are on the phone. */
@@ -25,7 +27,7 @@ data class TrackItem(
 
     val kind: ItemKind get() = when {
         live -> ItemKind.LIVE
-        !isPlaylist -> ItemKind.MUSIC
+        !isPlaylist -> if (video) ItemKind.VIDEO else ItemKind.MUSIC
         catalogId.startsWith("MPRE") -> ItemKind.ALBUM
         catalogId.startsWith("UC") -> ItemKind.ARTIST
         else -> ItemKind.PLAYLIST
@@ -38,13 +40,18 @@ data class TrackItem(
     }
 }
 
-enum class ItemKind { MUSIC, PLAYLIST, ALBUM, ARTIST, LIVE }
+enum class ItemKind { MUSIC, PLAYLIST, ALBUM, ARTIST, LIVE, VIDEO }
 
 /** Where a paged list comes from; allows asking for the next page without the screen. */
 data class ListSource(val kind: Kind, val arg: String = "") {
-    enum class Kind { HOME, LIKED, SEARCH, PLAYLISTS, COLLECTION, SEARCH_ALL, MUSIC_SEARCH, DOWNLOADED, LIVE, VIDEO_HOME }
+    enum class Kind { HOME, LIKED, SEARCH, PLAYLISTS, COLLECTION, SEARCH_ALL, MUSIC_SEARCH, DOWNLOADED, LIVE, VIDEO_HOME, VIDEO_LIKED, SHORTS }
+
+    /** Chosen among the videos of YouTube, and not among songs. */
+    val isVideo: Boolean get() = kind in VIDEOS
 
     companion object {
+        private val VIDEOS = setOf(Kind.SEARCH, Kind.VIDEO_HOME, Kind.VIDEO_LIKED, Kind.SHORTS)
+
         fun of(kind: String, arg: String): ListSource? =
             Kind.entries.find { it.name == kind }?.let { ListSource(it, arg) }
     }

@@ -125,7 +125,7 @@ class MainActivity : AppCompatActivity() {
 
     /** Short screen: what took whole rows goes to the row of actions, and the list gains the space. */
     private fun useCompactLayout() {
-        listOf(binding.btnAssistant, binding.btnConnect, binding.btnSettings).forEach { moveToActions(it) }
+        listOf(binding.btnAssistant, binding.btnCatalog, binding.btnConnect, binding.btnSettings).forEach { moveToActions(it) }
         binding.tvAppTitle.isVisible = false
         binding.boxSearch.updateLayoutParams<ConstraintLayout.LayoutParams> {
             topToBottom = ConstraintLayout.LayoutParams.UNSET
@@ -189,6 +189,11 @@ class MainActivity : AppCompatActivity() {
 
         binding.btnSettings.setOnClickListener { startActivity(Intent(this, SettingsActivity::class.java)) }
 
+        binding.btnCatalog.setOnClickListener {
+            if (searchPanel.isOpen) closeSearch()
+            vm.changeCatalog()
+        }
+
         binding.swAutoNext.setOnCheckedChangeListener { _, isChecked ->
             vm.setAutoNext(isChecked)
         }
@@ -224,6 +229,8 @@ class MainActivity : AppCompatActivity() {
             binding.btnClearSearch.isVisible = !text.isNullOrEmpty()
             if (searchPanel.isOpen) searchPanel.open(text.toString())
         }
+        // The search that was open when the app was closed.
+        if (binding.etSearch.text.isBlank()) binding.etSearch.setText(vm.state.value.query)
         binding.btnClearSearch.setOnClickListener {
             binding.etSearch.text.clear()
             binding.etSearch.requestFocus()
@@ -247,7 +254,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun submitSearch() {
         val query = binding.etSearch.text.toString()
-        if (query.isBlank() && vm.state.value.tab !in setOf(AppTab.PLAYLISTS, AppTab.LIVE)) {
+        if (query.isBlank() && vm.state.value.tab !in MainViewModel.WITH_OWN_SEARCH) {
             vm.search(query) // only says that something must be typed
             binding.etSearch.requestFocus()
             return

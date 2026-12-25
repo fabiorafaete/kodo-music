@@ -32,8 +32,17 @@
         android:textSize="24sp"
         android:textStyle="bold"
         app:layout_constraintBottom_toBottomOf="@id/btnConnect"
-        app:layout_constraintEnd_toStartOf="@id/btnConnect"
+        app:layout_constraintEnd_toStartOf="@id/btnCatalog"
         app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="@id/btnConnect" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnCatalog"
+        style="@style/Button.Icon"
+        android:contentDescription="@string/catalog_youtube"
+        app:icon="@drawable/ic_video"
+        app:layout_constraintBottom_toBottomOf="@id/btnConnect"
+        app:layout_constraintEnd_toStartOf="@id/btnConnect"
         app:layout_constraintTop_toTopOf="@id/btnConnect" />
 
     <com.google.android.material.button.MaterialButton
@@ -125,7 +134,7 @@
         <androidx.constraintlayout.helper.widget.Flow
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            app:constraint_referenced_ids="btnTabHome,btnTabMusic,btnTabLiked,btnTabPlaylists,btnTabDownloaded,btnTabLive"
+            app:constraint_referenced_ids="btnTabHome,btnTabMusic,btnTabShorts,btnTabLiked,btnTabPlaylists,btnTabDownloaded,btnTabLive"
             app:flow_horizontalBias="0"
             app:flow_horizontalGap="2dp"
             app:flow_horizontalStyle="packed"
@@ -150,6 +159,14 @@
             android:layout_height="wrap_content"
             android:text="@string/tab_music"
             app:icon="@drawable/ic_music_note" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnTabShorts"
+            style="@style/Button.Tab"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/tab_shorts"
+            app:icon="@drawable/ic_shorts" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnTabLiked"

@@ -4,11 +4,23 @@ import com.youtubelite.app.data.PlaylistSummary
 import com.youtubelite.app.data.TrackItem
 import com.youtubelite.app.download.DownloadProgress
 import com.youtubelite.app.player.NowPlaying
+import com.youtubelite.app.settings.Catalog
 import com.youtubelite.app.text.InterfaceText
 
-enum class AppTab { HOME, MUSIC, LIKED, PLAYLISTS, DOWNLOADED, LIVE }
+enum class AppTab {
+    /** [MUSIC] is what the search finds: videos in YouTube. */
+    HOME, MUSIC, SHORTS, LIKED, PLAYLISTS, DOWNLOADED, LIVE;
+
+    /** Shorts are not songs. What is on the phone are only songs. */
+    fun isIn(catalog: Catalog): Boolean = when (this) {
+        SHORTS -> catalog == Catalog.YOUTUBE
+        DOWNLOADED -> catalog == Catalog.YOUTUBE_MUSIC
+        else -> true
+    }
+}
 
 data class MainUiState(
+    val catalog: Catalog = Catalog.YOUTUBE,
     val connected: Boolean = false,
     /** Empty until YouTube tells it. */
     val accountName: String = "",

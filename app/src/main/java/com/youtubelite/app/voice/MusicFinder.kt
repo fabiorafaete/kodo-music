@@ -210,7 +210,7 @@ class MusicFinder(
         item.title,
         artistOf(item),
         when (item.kind) {
-            ItemKind.MUSIC, ItemKind.LIVE -> VoiceKind.SONG
+            ItemKind.MUSIC, ItemKind.VIDEO, ItemKind.LIVE -> VoiceKind.SONG
             ItemKind.PLAYLIST -> VoiceKind.PLAYLIST
             ItemKind.ALBUM -> VoiceKind.ALBUM
             ItemKind.ARTIST -> VoiceKind.ARTIST
