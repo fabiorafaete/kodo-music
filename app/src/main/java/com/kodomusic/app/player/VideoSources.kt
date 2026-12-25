@@ -49,10 +49,12 @@ class MediaRoutes(
         listOf(description, pieces, songs).forEach { it.addTransferListener(transferListener) }
 
     companion object {
-        fun factory(resolver: StreamResolver, songs: DataSource.Factory, cache: VideoCache) = DataSource.Factory {
+        fun factory(
+            resolver: StreamResolver, songs: DataSource.Factory, videos: DataSource.Factory, cache: VideoCache
+        ) = DataSource.Factory {
             MediaRoutes(
                 ByteArrayDataSource { uri -> resolver.describe(uri).toByteArray() },
-                cache.over(songs).createDataSource(),
+                cache.over(videos).createDataSource(),
                 songs.createDataSource()
             )
         }

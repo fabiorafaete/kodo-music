@@ -141,7 +141,7 @@ class QuickConnectSourceTest {
     @Test
     fun silentServerIsLeftBeforeTheWaitIsNoticedButOneLossStillFits() {
         assertTrue("the request that Android repeats after 1 s", QuickConnectSource.QUICK_MS >= 1_300)
-        assertTrue("who skips videos waits less than 2 s", QuickConnectSource.QUICK_MS < 2_000)
+        assertTrue("who skips videos waits less than 2 s", QuickConnectSource.VIDEO_MS <= 1_000)
         assertTrue("a slow network has its time in the second try", QuickConnectSource.PATIENT_MS >= 8_000)
     }
 

@@ -50,6 +50,9 @@ class QuickConnectSource(private val quick: DataSource, private val patient: Dat
     companion object {
         /** For each address of the server. Android repeats a lost request after 1 s, so one loss still fits. */
         internal const val QUICK_MS = 1_500
+
+        /** Who skips videos notices each second, and there is no long reserve yet: the second server is asked sooner. */
+        internal const val VIDEO_MS = 800
         internal const val PATIENT_MS = 8_000
         internal const val READ_MS = 12_000
 
