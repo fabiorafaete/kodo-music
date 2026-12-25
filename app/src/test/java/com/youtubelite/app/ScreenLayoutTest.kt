@@ -2,6 +2,7 @@ package com.youtubelite.app
 
 import org.junit.Assert.assertEquals
 import android.view.View
+import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
 import com.youtubelite.app.data.TrackItem
 import com.youtubelite.app.download.DownloadProgress
@@ -26,6 +27,8 @@ class ScreenLayoutTest : ScreenTestBase() {
         val a = open(::playing)
         shot(a, name)
         checkTargets(a.findViewById(R.id.rootContainer))
+        val title = a.findViewById<TextView>(R.id.tvAppTitle)
+        if (title.isShown) assertTrue("the name of the app is cut", title.lineCount == 1 && title.layout.getLineWidth(0) <= title.width)
         val density = a.resources.displayMetrics.density
         val list = a.findViewById<View>(R.id.boxList).height / density
         assertTrue("list with $list dp", list >= minListDp)

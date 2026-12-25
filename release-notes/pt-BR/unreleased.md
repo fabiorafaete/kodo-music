@@ -15,6 +15,7 @@
 
 ### Mudou
 
+- Os botões de voltar e avançar 10 segundos agora mostram o número 10 no desenho, e o topo da tela principal ficou mais organizado.
 - Os gestos das músicas agora são iguais aos dos vídeos: arraste para cima para a próxima e para baixo para a anterior, com um dedo na "Área de gestos" ou com dois dedos em qualquer lugar da tela. Antes era o contrário.
 - As músicas tocam com som mais limpo, principalmente nos agudos. Os downloads continuam no formato que qualquer player abre.
 - A busca começa pelas músicas oficiais do YouTube Music, porque muitas cópias enviadas ao YouTube por outras pessoas têm som ruim. As outras aparecem só no fim da lista.

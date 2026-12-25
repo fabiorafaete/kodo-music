@@ -3,4 +3,5 @@
     <dimen name="screen_padding">32dp</dimen>
     <dimen name="player_art">96dp</dimen>
     <dimen name="gesture_pad">96dp</dimen>
+    <dimen name="row_gap">4dp</dimen>
 </resources>

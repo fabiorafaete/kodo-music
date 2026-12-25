@@ -34,6 +34,8 @@ The notes that the app shows, in Portuguese, are in [release-notes/pt-BR](releas
 
 ### Changed
 
+- The buttons of 10 seconds have the number in the icon, and the name of the app no longer breaks in two lines beside a long
+  account name.
 - Dragging up brings the next song and down the previous one, with one finger in the gesture area or two anywhere: the
   same directions as in the videos. It was the opposite.
 - Songs play in Opus, as in YouTube Music, whenever YouTube offers it: the treble no longer sounds watery or with holes as in
