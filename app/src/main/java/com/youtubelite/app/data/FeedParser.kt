@@ -36,13 +36,16 @@ object FeedParser {
                     val url = o.optString("url", "")
                     val title = o.optString("title", "")
                     if (url.isNotBlank() && title.isNotBlank()) {
+                        val vid = extractVideoId(url)
                         add(
                             TrackItem(
-                                id = extractVideoId(url),
+                                id = vid,
                                 title = title,
                                 url = url,
                                 duration = o.optString("duration", ""),
-                                thumbnail = thumbnailFor(extractVideoId(url))
+                                channel = o.optString("artist", ""),
+                                thumbnail = o.optString("thumbnail", "").ifBlank { thumbnailFor(vid) },
+                                live = o.optBoolean("live", false)
                             )
                         )
                     }

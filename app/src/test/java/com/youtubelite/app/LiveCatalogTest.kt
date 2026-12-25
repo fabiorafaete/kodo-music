@@ -27,6 +27,8 @@ class LiveCatalogTest {
         override fun ytFeed(feed: String, cursor: String) = if (feed == "music_liked") liked else others
         override fun ytFeedQuery(feed: String, query: String, cursor: String) =
             (if (feed == "music_search_videos") stations else others).also { asked += "$feed|$query|$cursor" }
+        override fun searchVideos(platform: String, query: String, limit: Int, cursor: String) =
+            """{"ok":true,"hasMore":false,"nextCursor":"","items":[${item("a", "Radio", true)},${item("b", "Song (Ao Vivo)", false)}]}"""
     }
     private val repo = MediaRepository(bridge, RecentPages(keepMs = 0))
     private fun load(kind: ListSource.Kind, query: String = "x", cursor: String = "") =

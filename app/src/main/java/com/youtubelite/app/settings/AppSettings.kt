@@ -4,6 +4,8 @@ import android.content.SharedPreferences
 import android.net.Uri
 import com.youtubelite.app.update.UpdateChannel
 
+enum class SearchMode { ALL, YOUTUBE_MUSIC, YOUTUBE }
+
 /** What the installed native library can do. Change it here when the library gains the feature. */
 object NativeFeatures {
     /** Feeds `music_search` and `music_browse`. */
@@ -34,6 +36,10 @@ class AppSettings(private val prefs: SharedPreferences) {
         get() = enum("update_channel", UpdateChannel.DEFAULT)
         set(value) = prefs.edit().putString("update_channel", value.name).apply()
 
+    var searchMode: SearchMode
+        get() = enum(KEY_SEARCH_MODE, SearchMode.YOUTUBE_MUSIC)
+        set(value) = prefs.edit().putString(KEY_SEARCH_MODE, value.name).apply()
+
     var skippedVersion: String
         get() = prefs.getString("skipped_version", "").orEmpty()
         set(value) = prefs.edit().putString("skipped_version", value).apply()
@@ -58,5 +64,6 @@ class AppSettings(private val prefs: SharedPreferences) {
 
     companion object {
         const val KEY_SPEAKER_SOUND = "speaker_sound"
+        const val KEY_SEARCH_MODE = "search_mode"
     }
 }

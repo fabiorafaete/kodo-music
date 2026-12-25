@@ -4,6 +4,8 @@ import com.youtubelite.app.data.BridgePort
 import com.youtubelite.app.data.FeedParser
 import com.youtubelite.app.data.MediaRepository
 import com.youtubelite.app.download.AudioFiles
+import com.youtubelite.app.settings.SearchMode
+import com.youtubelite.app.ui.SearchFilter
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -177,5 +179,53 @@ class MediaRepositoryTest {
     fun videoIdHasElevenCharacters() {
         assertEquals("dQw4w9WgXcQ", FeedParser.extractVideoId("https://www.youtube.com/watch?list=PLv=1&v=dQw4w9WgXcQ&t=3"))
         assertEquals("", FeedParser.extractVideoId("https://www.youtube.com/watch?v=curto"))
+    }
+
+    @Test
+    fun searchPageReadsArtistAndThumbnailWhenPresent() {
+        val raw = """
+            {
+              "ok": true,
+              "hasMore": false,
+              "nextCursor": "",
+              "items": [
+                {
+                  "title": "Instant Crush",
+                  "url": "https://music.youtube.com/watch?v=a5uQMwRMHcs",
+                  "duration": "5:37",
+                  "artist": "Daft Punk",
+                  "thumbnail": "https://lh3.googleusercontent.com/cover.jpg"
+                }
+              ]
+            }
+        """.trimIndent()
+        val item = FeedParser.parseSearchPage(raw).items.single()
+        assertEquals("Daft Punk", item.channel)
+        assertEquals("https://lh3.googleusercontent.com/cover.jpg", item.thumbnail)
+    }
+
+    @Test
+    fun searchModeMapsToExpectedFilter() {
+        assertEquals(SearchFilter.ALL, SearchFilter.fromMode(SearchMode.ALL))
+        assertEquals(SearchFilter.YOUTUBE_MUSIC, SearchFilter.fromMode(SearchMode.YOUTUBE_MUSIC))
+        assertEquals(SearchFilter.MUSIC, SearchFilter.fromMode(SearchMode.YOUTUBE))
+    }
+
+    @Test
+    fun searchYouTubeMusicUsesNativeYoutubeMusicPlatform() {
+        var askedPlatform = ""
+        val repo = MediaRepository(object : FakeBridge() {
+            override fun searchVideos(platform: String, query: String, limit: Int, cursor: String): String {
+                askedPlatform = platform
+                return """{"ok":true,"hasMore":false,"nextCursor":"","items":[
+                    {"title":"Instant Crush","url":"https://music.youtube.com/watch?v=a5uQMwRMHcs","duration":"5:37","artist":"Daft Punk","thumbnail":"https://lh3.googleusercontent.com/cover.jpg","isOfficial":true}
+                ]}"""
+            }
+        })
+        val page = repo.searchYouTubeMusic("instant crush")
+        assertEquals("youtube_music", askedPlatform)
+        assertEquals("Daft Punk", page.items.single().channel)
+        repo.searchByPlatform("ytm_albums", "discovery")
+        assertEquals("ytm_albums", askedPlatform)
     }
 }

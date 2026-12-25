@@ -4,9 +4,11 @@
 
 - Assistente Kodo: ligue em Configurações e diga "Kodo" com o pedido. Se preferir não dizer o nome, use o botão "Falar com o Kodo" na tela principal, mesmo com o assistente desligado: toque, espere o som e fale. Exemplos: "Kodo, toque Evidências de Chitãozinho e Xororó", "toque a playlist forró", "próxima", "próxima playlist", "pula para a música 5", "pausa", "volume 5", "que música é essa". Se disser só "Kodo", espere o som e fale. Funciona também com a tela apagada.
 - Peça do seu jeito: "toque", "procure", "encontre", "quero ouvir" ou "tem uma playlist de forró" funcionam igual. Se nenhuma playlist tiver esse nome, toca a primeira que a busca encontrar, e o assistente diz qual é.
+- Em Configurações, "Busca" escolhe onde procurar primeiro: YouTube Music, tudo ou apenas YouTube.
 
 ### Mudou
 
+- A busca começa pelas músicas oficiais do YouTube Music, porque muitas cópias enviadas ao YouTube por outras pessoas têm som ruim. Os outros filtros continuam na tela.
 - O botão "Parar" saiu do player, porque fazia quase o mesmo que pausar. Para encerrar a música e a notificação por voz, diga "Kodo, encerra".
 - Com a busca vazia e a conta conectada, a guia Músicas mostra as músicas recomendadas para você.
 

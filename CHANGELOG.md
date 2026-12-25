@@ -15,9 +15,12 @@ The notes that the app shows, in Portuguese, are in [release-notes/pt-BR](releas
   artists and playlists by name, next and previous song or playlist, a song by its number, pause, volume, shuffle and
   more. It also works with the screen off, and after the name alone it waits for the order. See
   [docs/assistant.md](docs/assistant.md).
+- "Busca", in the settings, chooses where the search looks first: YouTube Music, everything or only YouTube.
 
 ### Changed
 
+- The search starts with the official songs of YouTube Music, and not with everything on YouTube, where many copies sent by
+  other people have poor sound. The other filters are still there.
 - The player no longer has the "Parar" button, which did almost the same as pausing. By voice, "encerra" still ends the
   playback and its notification.
 - With the search box empty, "Músicas" shows the songs recommended to the connected account instead of an empty list.

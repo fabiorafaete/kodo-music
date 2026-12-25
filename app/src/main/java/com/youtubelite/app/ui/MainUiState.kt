@@ -5,6 +5,7 @@ import com.youtubelite.app.data.PlaylistSummary
 import com.youtubelite.app.data.TrackItem
 import com.youtubelite.app.download.DownloadProgress
 import com.youtubelite.app.player.NowPlaying
+import com.youtubelite.app.settings.SearchMode
 import com.youtubelite.app.text.InterfaceText
 
 enum class AppTab { HOME, MUSIC, LIKED, PLAYLISTS, DOWNLOADED, LIVE }
@@ -13,7 +14,15 @@ enum class SearchFilter(val kind: ListSource.Kind) {
     ALL(ListSource.Kind.SEARCH_ALL),
     MUSIC(ListSource.Kind.SEARCH),
     PLAYLISTS(ListSource.Kind.PLAYLISTS),
-    YOUTUBE_MUSIC(ListSource.Kind.MUSIC_SEARCH)
+    YOUTUBE_MUSIC(ListSource.Kind.MUSIC_SEARCH);
+
+    companion object {
+        fun fromMode(mode: SearchMode): SearchFilter = when (mode) {
+            SearchMode.ALL -> ALL
+            SearchMode.YOUTUBE_MUSIC -> YOUTUBE_MUSIC
+            SearchMode.YOUTUBE -> MUSIC
+        }
+    }
 }
 
 data class MainUiState(

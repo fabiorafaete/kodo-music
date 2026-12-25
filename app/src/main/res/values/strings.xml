@@ -157,6 +157,12 @@
     <string name="assistant_setup_phrase_6">Volume 5</string>
     <string name="assistant_setup_say">Diga: \"%1$s\"</string>
     <string name="assistant_setup_done">Assistente Kodo configurado</string>
+    <!-- Default search -->
+    <string name="settings_search">Busca</string>
+    <string name="search_mode">Fonte padrão da busca</string>
+    <string name="search_mode_all">Tudo (músicas e playlists)</string>
+    <string name="search_mode_ytm">YouTube Music (músicas oficiais)</string>
+    <string name="search_mode_yt">Apenas YouTube (todos os vídeos)</string>
     <!-- App update -->
     <string name="settings_updates">Atualizações</string>
     <string name="app_version">Versão instalada: %1$s</string>

@@ -125,6 +125,32 @@
 
             <TextView
                 style="@style/SettingsHeading"
+                android:text="@string/settings_search" />
+
+            <RadioGroup
+                android:id="@+id/groupSearchMode"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:contentDescription="@string/search_mode">
+
+                <RadioButton
+                    android:id="@+id/rbSearchAll"
+                    style="@style/SettingsOption"
+                    android:text="@string/search_mode_all" />
+
+                <RadioButton
+                    android:id="@+id/rbSearchYouTubeMusic"
+                    style="@style/SettingsOption"
+                    android:text="@string/search_mode_ytm" />
+
+                <RadioButton
+                    android:id="@+id/rbSearchYouTube"
+                    style="@style/SettingsOption"
+                    android:text="@string/search_mode_yt" />
+            </RadioGroup>
+
+            <TextView
+                style="@style/SettingsHeading"
                 android:text="@string/settings_updates" />
 
             <TextView

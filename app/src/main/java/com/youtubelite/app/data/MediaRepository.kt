@@ -32,10 +32,16 @@ class MediaRepository(
     }
 
     /** Only songs of the YouTube Music catalog, with artist and album. */
-    fun searchYouTubeMusic(query: String, cursor: String = ""): SearchPage {
-        val page = FeedParser.parseFeedPage(bridge.ytFeedQuery("music_search", query, cursor))
-        return page.copy(items = page.items.map(FeedParser::splitDuration))
+    fun searchYouTubeMusic(query: String, cursor: String = "", limit: Int = 25): SearchPage {
+        val page = FeedParser.parseSearchPage(bridge.searchVideos("youtube_music", query, limit, cursor))
+        if (page.ok) return page
+        val feed = FeedParser.parseFeedPage(bridge.ytFeedQuery("music_search", query, cursor))
+        return if (feed.ok) feed.copy(items = feed.items.map(FeedParser::splitDuration)) else page
     }
+
+    /** Search using an explicit DLL platform/method (e.g. "youtube_music", "ytm_albums", "ytm_artists", "youtube"). */
+    fun searchByPlatform(platform: String, query: String, cursor: String = "", limit: Int = 25): SearchPage =
+        FeedParser.parseSearchPage(bridge.searchVideos(platform, query, limit, cursor))
 
     /**
      * Songs and playlists together. The playlists come after the first songs, so that they are read early;

@@ -29,6 +29,7 @@ import com.youtubelite.app.player.StreamResolver
 import com.youtubelite.app.player.TrackMediaItems
 import com.youtubelite.app.update.AppUpdater
 import com.youtubelite.app.update.Release
+import com.youtubelite.app.settings.SearchMode
 import com.youtubelite.app.update.UpdateChannel
 import com.youtubelite.app.update.UpdateState
 import org.robolectric.shadows.ShadowDialog
@@ -197,6 +198,9 @@ class ScreenTest : ScreenTestBase() {
         a.findViewById<View>(R.id.swSpeakerSound).performClick()
         a.findViewById<View>(R.id.rbChannelStable).performClick()
         assertEquals(false to UpdateChannel.STABLE, s.speakerSound to s.updateChannel)
+        assertEquals("official songs, unless the person changes it", SearchMode.YOUTUBE_MUSIC, s.searchMode)
+        a.findViewById<View>(R.id.rbSearchYouTube).performClick()
+        assertEquals(SearchMode.YOUTUBE, s.searchMode)
         checkTargets(a.findViewById(R.id.settingsRoot))
         val scroll = a.findViewById<View>(R.id.btnCheckUpdate).let { generateSequence(it) { v -> v.parent as? View }
             .first { v -> v is androidx.core.widget.NestedScrollView } }
