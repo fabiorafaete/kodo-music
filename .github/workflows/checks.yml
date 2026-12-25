@@ -24,6 +24,9 @@ jobs:
 
       - uses: ./.github/actions/setup
 
+      - name: Tests of the voice engine
+        run: cargo test --locked --manifest-path voice/Cargo.toml
+
       - name: Tests and lint
         run: ./gradlew testDebugUnitTest lintDebug assembleDebug --console=plain
 

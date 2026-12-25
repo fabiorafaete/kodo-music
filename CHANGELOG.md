@@ -7,8 +7,19 @@ The notes that the app shows, in Portuguese, are in [release-notes/pt-BR](releas
 
 ## [Unreleased]
 
+### Added
+
+- Assistant "Kodo", turned on in the settings. The button "Falar com o Kodo" of the main screen listens to one order
+  without the name, also with the assistant off. "Toque", "procure", "encontre" and many other ways to ask work the same,
+  and the first playlist of the search plays when none has that name. It understands orders in Brazilian Portuguese: songs,
+  artists and playlists by name, next and previous song or playlist, a song by its number, pause, volume, shuffle and
+  more. It also works with the screen off, and after the name alone it waits for the order. See
+  [docs/assistant.md](docs/assistant.md).
+
 ### Changed
 
+- The player no longer has the "Parar" button, which did almost the same as pausing. By voice, "encerra" still ends the
+  playback and its notification.
 - With the search box empty, "Músicas" shows the songs recommended to the connected account instead of an empty list.
 
 ### Fixed
@@ -19,6 +30,8 @@ The notes that the app shows, in Portuguese, are in [release-notes/pt-BR](releas
   gives up on it after 2.5 seconds for each address and asks again at once, with the usual patience for slow networks.
 - When an audio server stopped answering, a song could stay silent for minutes, or be skipped. The player now goes on from
   the second server that the address itself names, and the library no longer takes silence for a refusal.
+- On a weak network a song could cut many times in a row. The player now keeps at least a minute ready, and after running
+  out it waits for 4 seconds of sound instead of 1.5.
 - "Previous" went back two songs on Bluetooth speakers that send the button twice, such as the Echo.
 
 ## [1.2.0] - 2026-12-24

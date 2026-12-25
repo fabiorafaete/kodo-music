@@ -9,6 +9,8 @@ import com.youtubelite.app.data.SearchPage
 import com.youtubelite.app.data.TrackItem
 import com.youtubelite.app.download.DownloadTask
 import com.youtubelite.app.library.DownloadLibrary
+import com.youtubelite.app.player.PlayerConnection
+import com.youtubelite.app.player.Timeline
 import com.youtubelite.app.text.InterfaceText
 import com.youtubelite.app.settings.NativeFeatures
 import kotlinx.coroutines.Dispatchers
@@ -296,8 +298,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun playFirst() = playAt(_state.value.items.indexOfFirst { it.isPlayable })
-
-    fun stop() = player.stop()
 
     fun seekTo(ms: Long) = player.seekTo(ms)
 

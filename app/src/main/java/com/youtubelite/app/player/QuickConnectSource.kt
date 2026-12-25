@@ -49,9 +49,9 @@ class QuickConnectSource(private val quick: DataSource, private val patient: Dat
 
     companion object {
         /** For each address of the server. Android repeats a lost request after 1 s, so one loss still fits. */
-        private const val QUICK_MS = 2_500
-        private const val PATIENT_MS = 8_000
-        private const val READ_MS = 12_000
+        internal const val QUICK_MS = 2_500
+        internal const val PATIENT_MS = 8_000
+        internal const val READ_MS = 12_000
 
         fun factory(quickMs: Int = QUICK_MS): DataSource.Factory {
             val quick = http(quickMs)

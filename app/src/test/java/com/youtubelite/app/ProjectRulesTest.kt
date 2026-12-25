@@ -25,7 +25,7 @@ class ProjectRulesTest {
     @Test
     fun lowerLayersDoNotKnowTheScreens() {
         // Services and receivers open the main screen from a notification; nothing else may.
-        val allowed = setOf("DownloadService.kt", "PlaybackService.kt", "UpdatedReceiver.kt")
+        val allowed = setOf("DownloadService.kt", "PlaybackService.kt", "AssistantService.kt", "UpdatedReceiver.kt")
         assertEquals(emptyList<String>(), offenders { f, line ->
             f.parentFile.name != "ui" && f.name !in allowed && line.startsWith("import com.youtubelite.app.ui.")
         })
@@ -35,6 +35,13 @@ class ProjectRulesTest {
     fun onlyTheGatewayCallsTheNativeLibrary() {
         assertEquals(emptyList<String>(), offenders { f, line ->
             f.name != "NativeGateway.kt" && line.startsWith("import com.youtubelite.app.nativebridge.")
+        })
+    }
+
+    @Test
+    fun onlyTheVoiceEngineCallsItsLibrary() {
+        assertEquals(emptyList<String>(), offenders { f, line ->
+            f.name !in setOf("VoiceEngine.kt", "VoiceBridge.kt") && "VoiceBridge." in line
         })
     }
 

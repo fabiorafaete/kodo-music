@@ -7,8 +7,8 @@ The app is in Portuguese. Code, comments, documentation and commits are in Engli
 
 ## Structure
 
-Kotlin, Media3 (ExoPlayer) and a native library in Rust, [videourl](https://github.com/fabiorafaete/videourl).
-Everything is in `app/src/main/java/com/youtubelite/app`:
+Kotlin, Media3 (ExoPlayer) and two native libraries in Rust: [videourl](https://github.com/fabiorafaete/videourl), and
+the engine of the assistant, in the folder `voice`. The rest is in `app/src/main/java/com/youtubelite/app`:
 
 | Package | What it does |
 |---|---|
@@ -16,9 +16,10 @@ Everything is in `app/src/main/java/com/youtubelite/app`:
 | `data` | Search, lists, account session and error codes. `NativeGateway` gives every native call a time limit. |
 | `library` | What is on the phone: downloaded playlists and the file of each song. |
 | `download` | Queue, resume by `Range`, retries, foreground service and destination folder. |
-| `player` | Playback service, queue, stream addresses and the sound for speakers and TVs. |
+| `player` | Playback service, connection to it, queue, stream addresses and the sound for speakers and TVs. |
 | `session` | Silent renewal of the account session. |
 | `settings` | Preferences and what the installed native library supports. |
+| `voice` | The assistant "Kodo". See [docs/assistant.md](docs/assistant.md). |
 | `update` | Self-update from GitHub Releases. |
 | `text` | Portuguese sentences built by code. The others are in `res/values/strings.xml`. |
 | `ui` | Screens, dialogs, gestures and their view model. |
@@ -31,7 +32,8 @@ is the identity of the installed app.
 Needs JDK 17, the Android SDK with NDK 27.2, Rust and `cargo-ndk`.
 
 ```
-python tools/build_native.py --local     # libvideourl.so from ../videourl_rust (or without --local, from native.lock)
+python tools/build_native.py --local     # with ../videourl_rust (or without --local, from native.lock)
+cargo test --manifest-path voice/Cargo.toml
 ./gradlew testDebugUnitTest lintDebug
 ./gradlew assembleRelease                # signed when keystore.properties exists
 ```
@@ -44,6 +46,7 @@ The screen tests leave pictures in `app/build/screens`.
 - [CONTRIBUTING.md](CONTRIBUTING.md): how to take part.
 - [CHANGELOG.md](CHANGELOG.md): what changed in each version.
 - [SECURITY.md](SECURITY.md): how to report a security problem.
+- [docs/assistant.md](docs/assistant.md): how "Kodo" works, its model and its limits.
 - [docs/updates.md](docs/updates.md): versions, signing key, GitHub secrets and self-update.
 
 ## License

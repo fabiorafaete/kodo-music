@@ -13,6 +13,8 @@ import androidx.core.view.isVisible
 import coil.load
 import com.youtubelite.app.R
 import com.youtubelite.app.databinding.ActivityMainBinding
+import com.youtubelite.app.player.NowPlaying
+import com.youtubelite.app.player.Timeline
 import com.youtubelite.app.text.SpokenTime
 import kotlin.math.abs
 
@@ -43,7 +45,6 @@ class PlayerPanel(
         b.btnPrevTrack.setOnClickListener { vm.playPrevious() }
         b.btnNextTrack.setOnClickListener { vm.playNext() }
         b.btnPlayPause.setOnClickListener { vm.togglePlay() }
-        b.btnStop.setOnClickListener { vm.stop() }
         b.btnLikeTrack.setOnClickListener {
             vm.likeCurrentTrack { _, msg -> say(msg) }
         }
@@ -165,7 +166,6 @@ class PlayerPanel(
         }
 
         b.rowSeek.isVisible = track != null && !live // a broadcast has no position to choose
-        b.btnStop.isEnabled = track != null
         b.btnLikeTrack.isEnabled = track != null
         b.btnPlayPause.setIconResource(if (now.playing) R.drawable.ic_pause else R.drawable.ic_play)
         val label = context.getString(if (now.playing) R.string.pause_btn else R.string.play_btn)

@@ -61,6 +61,36 @@
 
             <TextView
                 style="@style/SettingsHeading"
+                android:text="@string/settings_assistant" />
+
+            <com.google.android.material.materialswitch.MaterialSwitch
+                android:id="@+id/swAssistant"
+                style="@style/SettingsOption"
+                android:text="@string/assistant" />
+
+            <TextView
+                style="@style/SettingsHelp"
+                android:text="@string/assistant_help" />
+
+            <TextView
+                style="@style/SettingsHelp"
+                android:layout_marginTop="8dp"
+                android:text="@string/assistant_examples" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnAssistantBattery"
+                style="@style/Button.Tonal"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="@string/assistant_battery" />
+
+            <TextView
+                style="@style/SettingsHelp"
+                android:text="@string/assistant_battery_help" />
+
+            <TextView
+                style="@style/SettingsHeading"
                 android:text="@string/settings_downloads" />
 
             <com.google.android.material.materialswitch.MaterialSwitch

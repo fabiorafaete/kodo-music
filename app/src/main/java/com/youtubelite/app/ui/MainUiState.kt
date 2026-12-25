@@ -4,6 +4,7 @@ import com.youtubelite.app.data.ListSource
 import com.youtubelite.app.data.PlaylistSummary
 import com.youtubelite.app.data.TrackItem
 import com.youtubelite.app.download.DownloadProgress
+import com.youtubelite.app.player.NowPlaying
 import com.youtubelite.app.text.InterfaceText
 
 enum class AppTab { HOME, MUSIC, LIKED, PLAYLISTS, DOWNLOADED, LIVE }
