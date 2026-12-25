@@ -143,8 +143,8 @@ class OrderListener(private val context: Context) {
         private const val MAX_READINGS = 5
         private const val LIMIT_MS = 10_000L
         private const val DOUBT_MS = 4_000L
-        private const val SILENCE_COMPLETE_MS = 1_100L
-        private const val SILENCE_POSSIBLE_MS = 900L
+        private const val SILENCE_COMPLETE_MS = 1_800L
+        private const val SILENCE_POSSIBLE_MS = 1_500L
         private val LANGUAGE_MISSING = setOf(12, 13) // ERROR_LANGUAGE_NOT_SUPPORTED and ERROR_LANGUAGE_UNAVAILABLE
     }
 }

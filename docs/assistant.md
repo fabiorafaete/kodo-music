@@ -17,7 +17,8 @@ phone: `NOT_MUSIC` says so for what is clearly something else. Android only turn
    seconds, the call never happened. This is only done with the recognizer inside the phone: a doubt never leaves it.
 3. **The order.** The music goes down to 15 % (`Ducking`). The last 1.5 seconds, with the name, and what comes next go to
    the speech recognizer of Android. "Kodo, próxima" is done at once. After "Kodo" alone, a short sound opens a
-   window to speak.
+   window to speak. When what was heard stops before the name ("toca a música", "toca as melhores da"), it listens once
+   more, for at most 4 seconds if nothing is said, and joins the two parts (`OrderTiming.mayGoOn`).
 4. **The answer.** The library turns the text into a command, `VoiceActions` does it, and the music gets its volume back,
    whatever happened. When the music itself is the answer, the assistant says nothing.
 

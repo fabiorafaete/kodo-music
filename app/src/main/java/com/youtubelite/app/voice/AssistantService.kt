@@ -162,10 +162,16 @@ class AssistantService : Service() {
             }
         }
 
-        private fun earlyEndMs(readings: List<String>) = OrderTiming.settleMs(NativeVoiceLanguage.parse(readings).action)
+        private fun earlyEndMs(readings: List<String>): Long? {
+            val action = NativeVoiceLanguage.parse(readings).action
+            return if (OrderTiming.mayGoOn(readings, action)) null else OrderTiming.settleMs(action)
+        }
 
-        private fun endOfSpeechWaitMs(readings: List<String>) =
-            OrderTiming.lastReadingMs(NativeVoiceLanguage.parse(readings).action)
+        private fun endOfSpeechWaitMs(readings: List<String>): Long {
+            val action = NativeVoiceLanguage.parse(readings).action
+            // The next part is heard by a new recognizer: the sooner it starts, the less is lost.
+            return if (OrderTiming.mayGoOn(readings, action)) OrderTiming.REST_MS else OrderTiming.lastReadingMs(action)
+        }
 
         override suspend fun signalReady() = parts.voice.signalReady()
         override suspend fun signalEnd() = parts.voice.signalEnd()

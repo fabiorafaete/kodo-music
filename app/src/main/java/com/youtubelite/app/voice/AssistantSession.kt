@@ -63,15 +63,25 @@ class AssistantSession(
 
     /** What was said with the name. Null if nobody called. */
     private suspend fun together(call: Call): VoiceCommand? {
-        if (call == Call.NAME) return parse(around.listen(afterName = true))
+        if (call == Call.NAME) return whole(around.listen(afterName = true))
         val readings = around.listen(afterName = true, ::isNamed)
-        return if (isNamed(readings) || low) parse(readings) else null
+        return if (isNamed(readings) || low) whole(readings) else null
     }
 
     private fun isNamed(readings: List<String>) = parse(readings).named.also { if (it) lowerMusic() }
 
+    /** Who stops to think after "toca a playlist" is still speaking: listens once more and joins the two parts. */
+    private suspend fun whole(readings: List<String>): VoiceCommand {
+        val command = parse(readings)
+        if (!OrderTiming.mayGoOn(readings, command.action)) return command
+        val rest = around.listen(afterName = false) { it.isNotEmpty() }
+        if (rest.isEmpty()) return command
+        // The person may also have started again: "toca... toca Djavan".
+        return parse(rest).takeIf { it.action != VoiceAction.NONE } ?: parse(rest.map { "${readings.first()} $it" })
+    }
+
     private suspend fun window(): VoiceCommand? {
         around.signalReady()
-        return parse(around.listen(afterName = false)).takeIf { it.action != VoiceAction.NONE }
+        return whole(around.listen(afterName = false)).takeIf { it.action != VoiceAction.NONE }
     }
 }

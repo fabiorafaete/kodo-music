@@ -33,6 +33,8 @@ The notes that the app shows, in Portuguese, are in [release-notes/pt-BR](releas
 
 ### Fixed
 
+- By voice, a pause after "toca a música" went on with the music, and one after "toca a playlist" skipped to the next
+  playlist. The assistant now waits for the rest of the order, and longer for who speaks slowly.
 - The assistant ignored a whole order when the recognizer wrote "touca" or "procuro" instead of "toca" or "procura". It now
   takes them as what was asked, and also looks for the verb in the other readings of the recognizer.
 - After clearing the search box, "Playlists" and "Músicas" still showed the last search. They now show what is of the

@@ -110,6 +110,27 @@ class AssistantTest {
         VoiceCommand(if (order.isEmpty()) VoiceAction.NONE else VoiceAction.PLAY, query = order, named = said.startsWith("Kodo"))
     }, { around.log += "do ${it.query}"; "" })
 
+    /** As the native library: a verb alone goes on with the music, and a name without a verb is nothing. */
+    private fun slow(around: Around) = AssistantSession(around, { r ->
+        val said = r.firstOrNull().orEmpty()
+        when {
+            said == "toca" -> VoiceCommand(VoiceAction.RESUME)
+            said.startsWith("toca ") -> VoiceCommand(VoiceAction.PLAY, query = said.removePrefix("toca "))
+            else -> VoiceCommand(VoiceAction.NONE)
+        }
+    }, { around.log += "${it.action} ${it.query}".trim(); "" })
+
+    @Test
+    fun whoStopsAfterTheVerbIsStillHeard() = runTest {
+        for ((rest, done) in listOf("Djavan" to "PLAY Djavan", "toca Djavan" to "PLAY Djavan", "" to "RESUME")) {
+            for (call in listOf(Call.NAME, Call.BUTTON)) {
+                val around = Around(listOf("toca"), listOf(rest).filter { it.isNotEmpty() })
+                slow(around).run(call)
+                assertEquals("$call $rest", listOf("window", done, "normal"), around.log.takeLast(3))
+            }
+        }
+    }
+
     @Test
     fun aDoubtWithoutTheNameChangesNothing() = runTest {
         for (heard in listOf(emptyList(), listOf("toca meu coração"))) {
