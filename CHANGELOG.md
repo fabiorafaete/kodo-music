@@ -52,6 +52,8 @@ The notes that the app shows, in Portuguese, are in [release-notes/pt-BR](releas
 
 ### Fixed
 
+- When YouTube asks for a login and the account opens the video, it comes in one file with picture and sound. The TV now
+  plays it too, in 360p, instead of "Este vídeo não pode ir para a TV" for every video.
 - A long video, as a film of one hour, now opens in the TV, and in seconds. The app made about a thousand small requests
   before sending it and YouTube refused them; now it makes about fifty.
 - The list of TVs opens in about one and a half seconds, instead of three and a half, and always in the same order.

@@ -25,7 +25,9 @@ object VideoManifest {
 
     /** The exact duration is in the address; the one of the answer is rounded. */
     fun seconds(streams: List<VideoStream>, rounded: Long): Double =
-        streams.firstNotNullOfOrNull { DURATION.find(it.url)?.groupValues?.get(1)?.toDoubleOrNull() } ?: rounded.toDouble()
+        streams.firstNotNullOfOrNull { seconds(it.url) } ?: rounded.toDouble()
+
+    fun seconds(url: String): Double? = DURATION.find(url)?.groupValues?.get(1)?.toDoubleOrNull()
 
     private fun set(type: String, streams: List<VideoStream>, address: (Int) -> String) = buildString {
         append("<AdaptationSet contentType=\"$type\" mimeType=\"${xml(streams[0].mime)}\" subsegmentAlignment=\"true\">")

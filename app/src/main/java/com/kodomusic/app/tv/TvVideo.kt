@@ -22,6 +22,22 @@ interface TvSource {
 /** One of the files, as the library describes it. */
 class TvTrack(val itag: Int, val headerSize: Int, val indexFrom: Long, val indexTo: Long)
 
+/** A video that already comes with picture and sound in one file: it goes to the TV as it is. */
+class WholeVideo(private val itag: Int, override val size: Long, private val source: TvSource) : TvFile {
+    override fun write(from: Long, to: Long, out: OutputStream) = TvVideo.Reader(itag, source).use { reader ->
+        var at = from
+        while (at < to) {
+            val count = minOf(to - at, AT_A_TIME).toInt()
+            reader.copy(at, count, out)
+            at += count
+        }
+    }
+
+    private companion object {
+        const val AT_A_TIME = 1024 * 1024L
+    }
+}
+
 /** The [JoinedMp4] of a video, with its content brought from the internet as the TV asks for it. */
 class TvVideo private constructor(
     private val plan: JoinedMp4, private val tracks: List<TvTrack>, private val source: TvSource
@@ -42,7 +58,7 @@ class TvVideo private constructor(
     }
 
     /** Reads ahead in blocks: the TV asks for one second of each file at a time, and a connection for each would be slow. */
-    private class Reader(private val itag: Int, private val source: TvSource) : Closeable {
+    internal class Reader(private val itag: Int, private val source: TvSource) : Closeable {
         private var input: InputStream? = null
         private var at = 0L
         private var left = 0L
@@ -93,7 +109,7 @@ class TvVideo private constructor(
         }
     }
 
-    companion object {
+    internal companion object {
         private const val BLOCK = 2L * 1024 * 1024
         private const val SHORT_JUMP = 64 * 1024L
         private const val FIRST_BYTES = 6 * 1024

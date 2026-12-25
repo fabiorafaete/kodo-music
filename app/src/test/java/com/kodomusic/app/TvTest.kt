@@ -17,6 +17,7 @@ import com.kodomusic.app.tv.TvStatus
 import com.kodomusic.app.tv.TvTime
 import com.kodomusic.app.tv.TvTrack
 import com.kodomusic.app.tv.TvVideo
+import com.kodomusic.app.tv.WholeVideo
 import com.kodomusic.app.tv.Xml
 import java.io.BufferedInputStream
 import java.io.ByteArrayInputStream
@@ -259,6 +260,15 @@ class TvTest {
         val all = ByteArrayOutputStream().also { video.write(0, video.size, it) }.toByteArray()
         failures = 2
         assertArrayEquals(all, ByteArrayOutputStream().also { video.write(0, video.size, it) }.toByteArray())
+    }
+
+    @Test
+    fun fileWithPictureAndSoundGoesAsItIs() {
+        val all = files.getValue(134)
+        val video = WholeVideo(134, all.size.toLong(), internet)
+        failures = 1
+        assertArrayEquals(all, ByteArrayOutputStream().also { video.write(0, video.size, it) }.toByteArray())
+        assertArrayEquals(all.copyOfRange(700, 1_900), ByteArrayOutputStream().also { video.write(700, 1_900, it) }.toByteArray())
     }
 
     @Test

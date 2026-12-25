@@ -2,11 +2,14 @@ package com.kodomusic.app
 
 import androidx.media3.common.DeviceInfo
 import androidx.media3.common.Player
+import androidx.media3.datasource.DataSpec
 import androidx.media3.exoplayer.ExoPlayer
+import com.kodomusic.app.data.ExtractResult
 import com.kodomusic.app.data.NativeError
 import com.kodomusic.app.data.TrackItem
 import com.kodomusic.app.data.VideoStream
 import com.kodomusic.app.player.NoPictureException
+import com.kodomusic.app.player.StreamResolver
 import com.kodomusic.app.player.StreamUnavailableException
 import com.kodomusic.app.player.TrackMediaItems
 import com.kodomusic.app.player.TvFiles
@@ -72,6 +75,28 @@ class TvPlayerTest {
         cast.start(link, "Sala")
         cast.load("a", 5_000, playing = true)
         pass(200)
+    }
+
+    private fun answer(video: String, audio: String = "", muxed: Boolean = true) =
+        ExtractResult(true, video, audio, muxed, mapOf("User-Agent" to "Test/1"), "", 0, "", durationSec = 60)
+
+    @Test
+    fun oneFileWithPictureAndSoundServes() {
+        val url = "https://r1/videoplayback?itag=18&dur=61.5"
+        assertEquals(url, TvFiles.whole(answer(url)))
+        assertEquals(61_500, TvFiles.durationMs(answer(url)))
+        assertEquals(60_000, TvFiles.durationMs(answer("https://r1/v")))
+        assertNull("a broadcast", TvFiles.whole(answer("https://r1/a.m3u8")))
+        assertNull("no sound in it", TvFiles.whole(answer(url, "https://r1/sound", muxed = false)))
+        assertNull(TvFiles.whole(answer("")))
+        // The same address that the TV asks for, piece by piece.
+        val resolver = StreamResolver({ null }, { answer(url) })
+        val asked = DataSpec(TrackMediaItems.fileUri("https://youtu.be/aaaaaaaaaaa", TvFiles.WHOLE), 10, 20)
+            .withAdditionalHeaders(mapOf("Range" to "bytes=1-2,5-6"))
+        val sent = resolver.resolveDataSpec(asked)
+        assertEquals(url, sent.uri.toString())
+        assertEquals(10L to 20L, sent.position to sent.length)
+        assertEquals(mapOf("Range" to "bytes=1-2,5-6", "User-Agent" to "Test/1"), sent.httpRequestHeaders)
     }
 
     @Test

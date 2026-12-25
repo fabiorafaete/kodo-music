@@ -10,7 +10,6 @@ import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy
 import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy
 import com.kodomusic.app.data.ExtractResult
 import com.kodomusic.app.data.NativeError
-import com.kodomusic.app.data.VideoStream
 import com.kodomusic.app.text.InterfaceText
 import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
@@ -48,10 +47,10 @@ class StreamResolver(
         val fresh = stale.contains(trackUrl)
         val res = open(trackUrl)
         if (itag != null) {
-            val file = res.streams.find { it.itag == itag }
+            val file = (if (itag == TvFiles.WHOLE) TvFiles.whole(res) else res.streams.find { it.itag == itag }?.url)
                 ?: throw StreamUnavailableException(NativeError.NO_MEDIA, InterfaceText.SONG_UNAVAILABLE)
             // What was already there asks for many parts at once. See [TvOutput].
-            return dataSpec.withUri(Uri.parse(file.url)).withAdditionalHeaders(headersOf(res))
+            return dataSpec.withUri(Uri.parse(file)).withAdditionalHeaders(headersOf(res))
         }
         val high = SoundChoice.useHigh(
             before = clearer[trackUrl], available = res.urlAudioHigh.isNotBlank(),
@@ -86,9 +85,8 @@ class StreamResolver(
         ) { TrackMediaItems.fileUri(trackUrl, it).toString() } ?: throw NoPictureException()
     }
 
-    /** Every file of a video, and how many seconds it has. */
-    fun files(trackUrl: String): Pair<List<VideoStream>, Double> =
-        open(trackUrl).let { it.streams to VideoManifest.seconds(it.streams, it.durationSec) }
+    /** Every file of a video. */
+    fun files(trackUrl: String): ExtractResult = open(trackUrl)
 
     private fun open(trackUrl: String): ExtractResult {
         val fresh = stale.contains(trackUrl)
