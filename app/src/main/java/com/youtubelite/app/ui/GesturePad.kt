@@ -23,6 +23,17 @@ class GesturePad @JvmOverloads constructor(context: Context, attrs: AttributeSet
     var onPrevious: () -> Unit = {}
 
     private val swipe = SwipeTracker(minDistancePx = 40 * resources.displayMetrics.density)
+    private var hint = R.string.gesture_pad_hint
+    private var nextLabel = R.string.a11y_next_song
+    private var previousLabel = R.string.a11y_previous_song
+
+    /** Over a video: up brings the next one, as in every app of short videos. */
+    fun useAsVideo() {
+        swipe.upIsNext = true
+        hint = R.string.video_area_hint
+        nextLabel = R.string.next_video
+        previousLabel = R.string.previous_video
+    }
 
     @SuppressLint("ClickableViewAccessibility") // not a button; the screen reader uses the actions below
     override fun onTouchEvent(event: MotionEvent): Boolean {
@@ -40,6 +51,7 @@ class GesturePad @JvmOverloads constructor(context: Context, attrs: AttributeSet
                 SwipeTracker.Swipe.PREVIOUS -> onPrevious()
                 null -> Unit
             }
+            MotionEvent.ACTION_UP -> if (hasOnClickListeners() && swipe.isTap(x, y)) performClick()
         }
         return true
     }
@@ -51,15 +63,15 @@ class GesturePad @JvmOverloads constructor(context: Context, attrs: AttributeSet
             AccessibilityNodeInfo.RangeInfo.RANGE_TYPE_INT, 0f, 2f, 1f
         )
         // Without this the screen reader would say "50 percent".
-        info.stateDescription = context.getString(R.string.gesture_pad_hint)
+        info.stateDescription = context.getString(hint)
         info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_FORWARD)
         info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_BACKWARD)
         info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_PROGRESS)
         info.addAction(
-            AccessibilityNodeInfo.AccessibilityAction(R.id.btnNextTrack, context.getString(R.string.a11y_next_song))
+            AccessibilityNodeInfo.AccessibilityAction(R.id.btnNextTrack, context.getString(nextLabel))
         )
         info.addAction(
-            AccessibilityNodeInfo.AccessibilityAction(R.id.btnPrevTrack, context.getString(R.string.a11y_previous_song))
+            AccessibilityNodeInfo.AccessibilityAction(R.id.btnPrevTrack, context.getString(previousLabel))
         )
     }
 
@@ -88,9 +100,11 @@ object GestureSupport {
         screenReader || manufacturer.trim().lowercase() in BRANDS
 }
 
-/** Recognizes a drag: down or left goes forward; up or right goes back. */
+/** Recognizes a drag: down or left goes forward; up or right goes back. With [upIsNext], up goes forward and down back. */
 class SwipeTracker(private val minDistancePx: Float) {
     enum class Swipe { NEXT, PREVIOUS }
+
+    var upIsNext = false
 
     private var startX = 0f
     private var startY = 0f
@@ -103,6 +117,10 @@ class SwipeTracker(private val minDistancePx: Float) {
         done = false
         restart = false
     }
+
+    /** The finger left without choosing a direction. */
+    fun isTap(x: Float, y: Float): Boolean = !done && !restart &&
+        maxOf(kotlin.math.abs(x - startX), kotlin.math.abs(y - startY)) < minDistancePx / 2
 
     fun skipNextDistance() {
         restart = true
@@ -121,7 +139,7 @@ class SwipeTracker(private val minDistancePx: Float) {
         val dy = y - startY
         if (maxOf(kotlin.math.abs(dx), kotlin.math.abs(dy)) < minDistancePx) return null
         done = true
-        val forward = if (kotlin.math.abs(dx) > kotlin.math.abs(dy)) dx < 0 else dy > 0
+        val forward = if (kotlin.math.abs(dx) > kotlin.math.abs(dy)) dx < 0 else (dy > 0) != upIsNext
         return if (forward) Swipe.NEXT else Swipe.PREVIOUS
     }
 }

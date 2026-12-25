@@ -51,6 +51,7 @@ fun createMusicPlayer(
         .setAudioAttributes(audioAttrs, true)
         .setLoadControl(MediaReserve())
         .setHandleAudioBecomingNoisy(true)
+        .setDeviceVolumeControlEnabled(true) // the volume bar of the video screen
         .setWakeMode(C.WAKE_MODE_NETWORK)
         // "Previous" always goes back one track instead of restarting the current one.
         .setMaxSeekToPreviousPositionMs(Long.MAX_VALUE)

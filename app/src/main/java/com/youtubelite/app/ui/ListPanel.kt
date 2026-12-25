@@ -16,11 +16,12 @@ class ListPanel(
     private val dialogs: PlaylistDialogs,
     /** Short screen: the search leaves while a playlist is open. */
     private val compact: Boolean,
+    private val openVideo: () -> Unit,
     private val openTab: (AppTab) -> Unit
 ) {
     private val context = b.root.context
     private val adapter = TrackAdapter(
-        onItemClick = { pos, _ -> vm.playAt(pos) },
+        onItemClick = { pos, _ -> if (vm.playAt(pos)) openVideo() },
         onItemLongClick = { track -> vm.enterSelectionWith(track) },
         onToggleSelect = { track -> vm.toggleSelectItem(track) },
         onDownloadClick = { track -> vm.downloadTrackOrPlaylist(track) },

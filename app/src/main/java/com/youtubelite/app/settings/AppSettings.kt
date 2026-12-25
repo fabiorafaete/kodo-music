@@ -42,6 +42,11 @@ class AppSettings(private val prefs: SharedPreferences) {
         get() = prefs.getString("last_query", "").orEmpty()
         set(value) = prefs.edit().putString("last_query", value).apply()
 
+    /** The app was left with the video screen open. */
+    var videoOpen: Boolean
+        get() = prefs.getBoolean("video_open", false)
+        set(value) = prefs.edit().putBoolean("video_open", value).apply()
+
     /** Songs are only heard, never watched. Does not change the videos of YouTube. */
     var songsWithoutVideo: Boolean
         get() = prefs.getBoolean(KEY_SONGS_WITHOUT_VIDEO, false)

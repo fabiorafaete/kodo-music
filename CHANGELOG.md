@@ -12,6 +12,9 @@ The notes that the app shows, in Portuguese, are in [release-notes/pt-BR](releas
 - YouTube beside YouTube Music, and the first choice. The button with the screen icon, at the top, goes from one to the
   other. In YouTube the tabs are home, videos, Shorts, liked, playlists and live. "Baixadas" is only in YouTube Music,
   because only songs are kept on the phone.
+- Video screen, for videos and for songs ("Ver vídeo"): play, 10 seconds back or forward, position, volume, full screen and
+  resolution, automatic or chosen from the ones of each video. One finger up brings the next video and down the previous
+  one, also with TalkBack. Leaving the screen or the app keeps the sound and only turns the picture off.
 - "Desativar vídeo nas músicas", in the settings: songs are only heard. The videos of YouTube keep their picture.
 - The app opens in the tab and in the search that were open.
 - Assistant "Kodo", turned on in the settings. The button "Falar com o Kodo" of the main screen listens to one order

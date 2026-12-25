@@ -3,6 +3,7 @@ package com.youtubelite.app.player
 import android.content.ComponentName
 import android.content.Context
 import android.os.Bundle
+import android.view.SurfaceView
 import androidx.core.content.ContextCompat
 import androidx.media3.common.C
 import androidx.media3.common.PlaybackException
@@ -30,6 +31,18 @@ data class Timeline(
     val seekable: Boolean = false
 )
 
+/** What there is to see. [available] is only false when the song was opened and has no picture. */
+data class PictureState(
+    val available: Boolean = true,
+    /** The first image already appeared. */
+    val visible: Boolean = false,
+    val width: Int = 0,
+    val height: Int = 0,
+    val pixelRatio: Float = 1f,
+    /** See [VideoQuality.nameOf]. */
+    val qualities: List<Int> = emptyList()
+)
+
 /** Connection between the screen and the music service. Closing the screen only ends it; the music goes on. */
 class PlayerConnection(private val context: Context, private val onChange: (NowPlaying) -> Unit) {
 
@@ -38,6 +51,7 @@ class PlayerConnection(private val context: Context, private val onChange: (NowP
     ).buildAsync()
     private var controller: MediaController? = null
     private var released = false
+    private var frameOf: String? = null
     private val waiting = mutableListOf<(MediaController) -> Unit>()
 
     /** In milliseconds, as the player reports. */
@@ -57,6 +71,10 @@ class PlayerConnection(private val context: Context, private val onChange: (NowP
             val c = runCatching { future.get() }.getOrNull() ?: return@addListener
             controller = c
             c.addListener(object : Player.Listener {
+                override fun onRenderedFirstFrame() {
+                    frameOf = c.currentMediaItem?.mediaId
+                }
+
                 override fun onEvents(player: Player, events: Player.Events) = publish(c)
             })
             waiting.forEach { it(c) }
@@ -65,7 +83,8 @@ class PlayerConnection(private val context: Context, private val onChange: (NowP
         }, ContextCompat.getMainExecutor(context))
     }
 
-    fun play(tracks: List<TrackItem>, index: Int, source: ListSource?, nextCursor: String) = run { c ->
+    fun play(tracks: List<TrackItem>, index: Int, source: ListSource?, nextCursor: String, asVideo: Boolean = false) = run { c ->
+        if (asVideo) showVideo(true) // opened as video at once, instead of changing when the screen appears
         c.setMediaItems(tracks.map(TrackMediaItems::toMediaItem), index, if (tracks[index].live) C.TIME_UNSET else 0L)
         c.shuffleModeEnabled = false // a new list starts in its order
         sendSource(c, source, nextCursor)
@@ -119,6 +138,46 @@ class PlayerConnection(private val context: Context, private val onChange: (NowP
     }
 
     fun seekTo(ms: Long) = run { it.seekTo(ms) }
+
+    fun seekBy(ms: Long) = run { c ->
+        val end = c.duration.takeIf { it > 0 } ?: Long.MAX_VALUE
+        c.seekTo((c.currentPosition + ms).coerceIn(0L, end))
+    }
+
+    // --- Picture ---
+
+    /** Only the screen that shows the picture asks for it, and only while it is in front. */
+    fun showVideo(on: Boolean) = run {
+        if (!on) frameOf = null
+        it.sendCustomCommand(
+            PlaybackService.COMMAND_VIDEO, Bundle().apply { putBoolean(PlaybackService.ARG_ENABLED, on) }
+        )
+    }
+
+    fun attach(view: SurfaceView) = run { it.setVideoSurfaceView(view) }
+
+    fun detach(view: SurfaceView) = run { it.clearVideoSurfaceView(view) }
+
+    val picture: PictureState
+        get() {
+            val c = controller ?: return PictureState()
+            val groups = c.currentTracks.groups
+            val video = groups.firstOrNull { it.type == C.TRACK_TYPE_VIDEO }
+            val size = c.videoSize
+            return PictureState(
+                available = groups.isEmpty() || video != null,
+                visible = video != null && frameOf == c.currentMediaItem?.mediaId,
+                width = size.width, height = size.height, pixelRatio = size.pixelWidthHeightRatio,
+                qualities = video?.let { v ->
+                    (0 until v.length).map { i -> v.getTrackFormat(i).let { VideoQuality.nameOf(it.id, it.width, it.height) } }
+                }.orEmpty().filter { it > 0 }.distinct()
+            )
+        }
+
+    /** The volume of who is playing, and its maximum. */
+    val volume: Pair<Int, Int> get() = controller?.let { it.deviceVolume to it.deviceInfo.maxVolume } ?: (0 to 0)
+
+    fun setVolume(volume: Int) = run { it.setDeviceVolume(volume, 0) }
 
     fun setShuffle(on: Boolean) = run { it.shuffleModeEnabled = on }
 

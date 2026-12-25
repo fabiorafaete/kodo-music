@@ -1,0 +1,194 @@
+package com.youtubelite.app
+
+import android.content.pm.ActivityInfo
+import android.os.SystemClock
+import android.view.MotionEvent
+import android.view.View
+import android.view.accessibility.AccessibilityManager
+import android.view.accessibility.AccessibilityNodeInfo
+import android.widget.TextView
+import com.youtubelite.app.data.QueueSnapshot
+import com.youtubelite.app.player.NowPlaying
+import com.youtubelite.app.settings.Catalog
+import com.youtubelite.app.ui.GesturePad
+import com.youtubelite.app.ui.SwipeTracker
+import com.youtubelite.app.ui.VideoActivity
+import com.youtubelite.app.ui.VideoFit
+import java.time.Duration
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.android.controller.ActivityController
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35], qualifiers = "w360dp-h760dp-xxhdpi")
+class VideoScreenTest : ScreenTestBase() {
+    private val settings get() = YoutubeLiteApp.instance.settings
+
+    private fun video(): ActivityController<VideoActivity> =
+        Robolectric.buildActivity(VideoActivity::class.java).setup().also { idle() }
+
+    private fun checkScreen(name: String) {
+        val a = video().get()
+        // The quality only shows with a video open: here it is forced, for the row to have everything.
+        a.findViewById<View>(R.id.btnQuality).visibility = View.VISIBLE
+        idle()
+        shot(a, name)
+        checkTargets(a.findViewById(R.id.videoRoot))
+        val root = a.findViewById<View>(R.id.videoRoot)
+        listOf(R.id.btnVideoPrevious, R.id.btnVideoNext, R.id.btnQuality, R.id.btnFullScreen, R.id.sbVolume).forEach {
+            val at = IntArray(2).also(a.findViewById<View>(it)::getLocationInWindow)
+            val view = a.findViewById<View>(it)
+            val label = a.resources.getResourceEntryName(it)
+            assertTrue(label, at[0] >= 0 && at[0] + view.width <= root.width && at[1] + view.height <= root.height)
+        }
+        assertTrue(a.findViewById<View>(R.id.sbVolume).width > 100)
+    }
+
+    @Test fun commonPhone() = checkScreen("video")
+    @Test @Config(qualifiers = "w320dp-h568dp-xhdpi") fun smallPhone() = checkScreen("video-small")
+    @Test @Config(qualifiers = "w360dp-h760dp-xxhdpi", fontScale = 1.5f) fun largeFont() = checkScreen("video-large-font")
+    @Test @Config(qualifiers = "w760dp-h360dp-land-xxhdpi") fun lyingDown() = checkScreen("video-land")
+
+    @Test
+    fun fullScreenHidesTheControlsAndATouchBringsThemBack() {
+        val a = video().get()
+        val panel = a.findViewById<View>(R.id.videoPanel)
+        val button = a.findViewById<View>(R.id.btnFullScreen)
+        assertEquals("Tela cheia", button.contentDescription)
+        button.performClick()
+        assertEquals("Sair da tela cheia", button.contentDescription)
+        assertEquals(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE, a.requestedOrientation)
+        idle()
+        assertEquals(a.findViewById<View>(R.id.videoRoot).height, a.findViewById<View>(R.id.videoBox).height)
+        shadowOf(a.mainLooper).idleFor(Duration.ofSeconds(5))
+        assertFalse(panel.isShown)
+        a.findViewById<View>(R.id.videoGestures).performClick()
+        assertTrue(panel.isShown)
+        a.onBackPressedDispatcher.onBackPressed()
+        assertFalse("back only leaves the full screen", a.isFinishing)
+        assertEquals(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT, a.requestedOrientation)
+        shadowOf(a.mainLooper).idleFor(Duration.ofSeconds(5))
+        assertTrue("outside the full screen they stay", panel.isShown)
+    }
+
+    @Test
+    fun controlsNeverLeaveWithAScreenReader() {
+        shadowOf(YoutubeLiteApp.instance.getSystemService(AccessibilityManager::class.java)).setTouchExplorationEnabled(true)
+        val a = video().get()
+        a.findViewById<View>(R.id.btnFullScreen).performClick()
+        shadowOf(a.mainLooper).idleFor(Duration.ofSeconds(30))
+        assertTrue(a.findViewById<View>(R.id.videoPanel).isShown)
+    }
+
+    @Test
+    fun oneFingerChangesTheVideoAsInShortVideoApps() {
+        val a = video().get()
+        val pad = a.findViewById<GesturePad>(R.id.videoGestures)
+        val done = mutableListOf<String>()
+        pad.onNext = { done += "next" }
+        pad.onPrevious = { done += "previous" }
+        pad.setOnClickListener { done += "tap" }
+        fun touch(vararg y: Float) = y.forEachIndexed { i, at ->
+            val action = when (i) { 0 -> MotionEvent.ACTION_DOWN; y.lastIndex -> MotionEvent.ACTION_UP; else -> MotionEvent.ACTION_MOVE }
+            val now = SystemClock.uptimeMillis()
+            MotionEvent.obtain(now, now, action, 200f, at, 0).let { pad.onTouchEvent(it); it.recycle() }
+        }
+        touch(900f, 500f, 100f)
+        touch(100f, 500f, 900f)
+        touch(500f, 501f, 501f)
+        assertEquals("one change for each drag", listOf("next", "previous", "tap"), done)
+
+        done.clear()
+        val info = AccessibilityNodeInfo.obtain().also(pad::onInitializeAccessibilityNodeInfo)
+        assertEquals("Arraste para cima para o próximo vídeo, para baixo para o anterior", info.stateDescription)
+        assertTrue(info.actionList.map { it.label }.containsAll(listOf("Próximo vídeo", "Vídeo anterior")))
+        pad.performAccessibilityAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD, null)
+        pad.performAccessibilityAction(R.id.btnPrevTrack, null)
+        assertEquals(listOf("next", "previous"), done)
+    }
+
+    @Test
+    fun theAreaOfTheSongsKeepsItsDirections() {
+        fun drag(upIsNext: Boolean, dx: Float, dy: Float) =
+            SwipeTracker(40f).also { it.upIsNext = upIsNext; it.start(0f, 0f) }.move(dx, dy)
+        assertEquals(SwipeTracker.Swipe.NEXT, drag(false, 0f, 50f))
+        assertEquals(SwipeTracker.Swipe.PREVIOUS, drag(false, 0f, -50f))
+        assertEquals(SwipeTracker.Swipe.NEXT, drag(true, 0f, -50f))
+        assertEquals("to the left is next in both", drag(false, -50f, 0f), drag(true, -50f, 0f))
+        assertNull(drag(true, 0f, -30f))
+    }
+
+    @Test
+    fun pictureFitsWithoutStretching() {
+        assertEquals(1600 to 900, VideoFit.inside(1600, 2000, 16f / 9))
+        assertEquals("a standing video in a lying screen", 562 to 1000, VideoFit.inside(2000, 1000, 9f / 16))
+        assertEquals(0 to 0, VideoFit.inside(0, 0, 1.5f))
+    }
+
+    // --- Opening it ---
+
+    private val opened get() = shadowOf(YoutubeLiteApp.instance).nextStartedActivity?.component?.className
+
+    @Test
+    fun videoOpensTheScreenAndSongDoesNot() {
+        catalog = Catalog.YOUTUBE
+        val clip = songs[0].copy(title = "Um vídeo", video = true)
+        val a = open { it.copy(items = listOf(clip, songs[1])) }
+        opened // the screens opened until here
+        rowOf(a, songs[1].title).findViewById<View>(R.id.llTrackBody).performClick()
+        assertNull(opened)
+        rowOf(a, "Um vídeo").findViewById<View>(R.id.llTrackBody).performClick()
+        assertEquals(VideoActivity::class.java.name, opened)
+    }
+
+    @Test
+    fun buttonOfThePlayerFollowsTheChoiceOfThePerson() {
+        val a = open { it }
+        val button = a.findViewById<View>(R.id.btnVideo)
+        assertFalse("nothing is playing", button.isShown)
+        set(a, ::playing)
+        assertTrue(button.isShown)
+        assertEquals("Ver vídeo", button.contentDescription)
+        settings.songsWithoutVideo = true
+        set(a) { it.copy(nowPlaying = NowPlaying(songs[1])) }
+        assertFalse(button.isShown)
+        set(a) { it.copy(catalog = Catalog.YOUTUBE) }
+        assertTrue("videos are not songs", button.isShown)
+    }
+
+    @Test
+    fun appLeftInAVideoComesBackToItOnce() {
+        val screen = video()
+        screen.pause().stop()
+        assertTrue("left for another app", settings.videoOpen)
+        YoutubeLiteApp.instance.queueStore.save(QueueSnapshot(songs, 0, 5_000))
+        opened
+        open { it }
+        assertEquals(VideoActivity::class.java.name, opened)
+        assertFalse(settings.videoOpen)
+        open { it }
+        assertNull(opened)
+
+        val closed = video()
+        closed.get().findViewById<View>(R.id.btnCloseVideo).performClick()
+        closed.pause().stop()
+        assertFalse("closed by the person", settings.videoOpen)
+    }
+
+    @Test
+    fun titleChangesInSilence() {
+        val a = video().get()
+        assertEquals(View.ACCESSIBILITY_LIVE_REGION_NONE, a.findViewById<TextView>(R.id.tvVideoTitle).accessibilityLiveRegion)
+        assertEquals(View.ACCESSIBILITY_LIVE_REGION_POLITE, a.findViewById<TextView>(R.id.tvVideoStatus).accessibilityLiveRegion)
+    }
+}

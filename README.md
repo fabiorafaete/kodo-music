@@ -16,7 +16,7 @@ the engine of the assistant, in the folder `voice`. The rest is in `app/src/main
 | `data` | Search, lists, account session and error codes. `NativeGateway` gives every native call a time limit. |
 | `library` | What is on the phone: downloaded playlists and the file of each song. |
 | `download` | Queue, resume by `Range`, retries, foreground service and destination folder. |
-| `player` | Playback service, connection to it, queue, stream addresses and the sound for speakers and TVs. |
+| `player` | Playback service, connection to it, queue, stream addresses, picture and the sound for speakers and TVs. |
 | `session` | Silent renewal of the account session. |
 | `settings` | Preferences and what the installed native library supports. |
 | `voice` | The assistant "Kodo". See [docs/assistant.md](docs/assistant.md). |

@@ -301,16 +301,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     // --- Playback ---
 
-    fun playAt(index: Int) {
+    /** True when there is something to watch: the video screen opens. */
+    fun playAt(index: Int): Boolean {
         val list = _state.value.items
-        val item = list.getOrNull(index) ?: return
+        val item = list.getOrNull(index) ?: return false
         if (item.isPlaylist) {
             openPlaylist(item)
-            return
+            return false
         }
-        if (!item.isPlayable) return
+        if (!item.isPlayable) return false
         val tracks = list.filter { it.isPlayable && it.live == item.live }
-        player.play(tracks, tracks.indexOf(item), pager.source, pager.nextCursor)
+        player.play(tracks, tracks.indexOf(item), pager.source, pager.nextCursor, asVideo = item.video)
+        return item.video
     }
 
     /** With nothing in the queue, starts from the first song of the list. */
@@ -326,7 +328,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         if (_state.value.nowPlaying.track != null) player.previous() else playFirst()
     }
 
-    fun playFirst() = playAt(_state.value.items.indexOfFirst { it.isPlayable })
+    fun playFirst(): Boolean = playAt(_state.value.items.indexOfFirst { it.isPlayable })
+
+    /** Whether the current song may be seen, besides heard. */
+    val hasVideo: Boolean get() = _state.value.catalog == Catalog.YOUTUBE || !app.settings.songsWithoutVideo
 
     fun seekTo(ms: Long) = player.seekTo(ms)
 

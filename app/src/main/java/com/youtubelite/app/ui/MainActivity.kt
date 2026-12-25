@@ -107,9 +107,9 @@ class MainActivity : AppCompatActivity() {
             onTwoFingerUp = { vm.playPrevious() }
         )
 
-        playerPanel = PlayerPanel(binding, vm, ::toast)
+        playerPanel = PlayerPanel(binding, vm, ::toast, { vm.hasVideo }, ::openVideo)
         downloadPanel = DownloadPanel(binding, vm) { startActivity(Intent(this, OpenFolderActivity::class.java)) }
-        listPanel = ListPanel(binding, vm, PlaylistDialogs(this, vm, ::toast), compact) { tab ->
+        listPanel = ListPanel(binding, vm, PlaylistDialogs(this, vm, ::toast), compact, ::openVideo) { tab ->
             if (searchPanel.isOpen) closeSearch()
             vm.selectTab(tab, searchIsEmpty = binding.etSearch.text.isBlank())
         }
@@ -121,6 +121,17 @@ class MainActivity : AppCompatActivity() {
         setupListeners()
         setupSearch()
         observeState()
+        if (savedInstanceState == null) reopenVideo()
+    }
+
+    private fun openVideo() = startActivity(Intent(this, VideoActivity::class.java))
+
+    /** The app was closed while a video was open: comes back to it, paused where it stopped. */
+    private fun reopenVideo() {
+        val app = YoutubeLiteApp.from(this)
+        if (!app.settings.videoOpen) return
+        app.settings.videoOpen = false
+        if (app.queueStore.hasQueue) openVideo()
     }
 
     /** Short screen: what took whole rows goes to the row of actions, and the list gains the space. */

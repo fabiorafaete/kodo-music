@@ -65,6 +65,15 @@
             android:label="@string/settings"
             android:screenOrientation="portrait" />
 
+        <!-- Turning the phone does not recreate it: the picture goes on -->
+        <activity
+            android:name=".ui.VideoActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|keyboard|navigation"
+            android:exported="false"
+            android:label="@string/video_title"
+            android:launchMode="singleTop"
+            android:screenOrientation="portrait" />
+
         <activity
             android:name=".ui.OpenFolderActivity"
             android:excludeFromRecents="true"

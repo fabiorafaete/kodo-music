@@ -5,7 +5,6 @@ import android.os.Bundle
 import android.view.GestureDetector
 import android.view.MotionEvent
 import android.view.View
-import android.widget.SeekBar
 import androidx.core.view.AccessibilityDelegateCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
@@ -15,29 +14,29 @@ import com.youtubelite.app.R
 import com.youtubelite.app.databinding.ActivityMainBinding
 import com.youtubelite.app.player.NowPlaying
 import com.youtubelite.app.player.Timeline
-import com.youtubelite.app.text.SpokenTime
 import kotlin.math.abs
 
 /** The player at the bottom of the main screen: buttons, position bar, gestures and what is playing. */
 class PlayerPanel(
     private val b: ActivityMainBinding,
     private val vm: MainViewModel,
-    private val say: (String) -> Unit
+    private val say: (String) -> Unit,
+    /** Whether songs have picture now: the person can turn it off. */
+    private val hasVideo: () -> Boolean,
+    openVideo: () -> Unit
 ) {
     private val context = b.root.context
-    private var seeking = false
+    private val seekRow = SeekRow(b.sbPosition, b.tvPosition, b.tvDuration, { vm.timeline }, vm::seekTo)
 
     init {
         setupButtons()
-        setupSeekBar()
+        b.btnVideo.setOnClickListener { openVideo() }
         setupPlayerSwipeGesture()
         setupPlayerAccessibilityActions()
     }
 
     /** Called while the screen is visible, a few times per second. */
-    fun refreshPosition() {
-        if (!seeking) showPosition(vm.timeline)
-    }
+    fun refreshPosition() = seekRow.refresh()
 
     private fun setupButtons() {
         b.gesturePad.onNext = { vm.playNext() }
@@ -48,30 +47,6 @@ class PlayerPanel(
         b.btnLikeTrack.setOnClickListener {
             vm.likeCurrentTrack { _, msg -> say(msg) }
         }
-    }
-
-    private fun setupSeekBar() {
-        b.sbPosition.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-            override fun onProgressChanged(bar: SeekBar, progress: Int, fromUser: Boolean) {
-                if (!fromUser) return
-                // A screen reader has no "finger up": it takes effect at once.
-                if (seeking) {
-                    showPosition(vm.timeline.copy(positionMs = progress.toLong()))
-                } else {
-                    vm.seekTo(progress.toLong())
-                    describePosition(vm.timeline.copy(positionMs = progress.toLong()))
-                }
-            }
-
-            override fun onStartTrackingTouch(bar: SeekBar) {
-                seeking = true
-            }
-
-            override fun onStopTrackingTouch(bar: SeekBar) {
-                seeking = false
-                vm.seekTo(bar.progress.toLong())
-            }
-        })
     }
 
     @SuppressLint("ClickableViewAccessibility")
@@ -167,38 +142,12 @@ class PlayerPanel(
 
         b.rowSeek.isVisible = track != null && !live // a broadcast has no position to choose
         b.btnLikeTrack.isEnabled = track != null
+        // Invisible and not gone: keeps "play" in the middle.
+        b.btnVideo.visibility = if (track != null && hasVideo()) View.VISIBLE else View.INVISIBLE
         b.btnPlayPause.setIconResource(if (now.playing) R.drawable.ic_pause else R.drawable.ic_play)
         val label = context.getString(if (now.playing) R.string.pause_btn else R.string.play_btn)
         if (b.btnPlayPause.contentDescription != label) b.btnPlayPause.contentDescription = label
     }
 
-    /** The bar works in milliseconds, with the duration measured by the player. */
-    internal fun showPosition(t: Timeline) {
-        val bar = b.sbPosition
-        val total = t.durationMs.coerceIn(1, Int.MAX_VALUE.toLong()).toInt()
-        bar.isEnabled = t.seekable
-        if (bar.max != total) {
-            bar.max = total
-            bar.keyProgressIncrement = (total / 20).coerceAtLeast(1)
-        }
-        if (!seeking) bar.progress = t.positionMs.toInt()
-        bar.secondaryProgress = t.bufferedMs.toInt()
-        b.tvPosition.setTextIfChanged(SpokenTime.clock(t.positionMs))
-        b.tvDuration.setTextIfChanged(if (t.durationMs > 0) SpokenTime.clock(t.durationMs) else "--:--")
-        // The change every second must not interrupt the screen reader while it is on the bar.
-        if (!bar.isAccessibilityFocused) describePosition(t)
-    }
-
-    private fun describePosition(t: Timeline) = ViewCompat.setStateDescription(
-        b.sbPosition,
-        if (t.durationMs > 0) context.getString(R.string.seek_state, spoken(t.positionMs), spoken(t.durationMs))
-        else spoken(t.positionMs)
-    )
-
-    private fun spoken(ms: Long): String {
-        val t = SpokenTime.of(ms)
-        return listOf(R.plurals.hours to t.hours, R.plurals.minutes to t.minutes, R.plurals.seconds to t.seconds)
-            .filter { (unit, n) -> n > 0 || unit == R.plurals.seconds }
-            .joinToString(" ") { (unit, n) -> context.resources.getQuantityString(unit, n, n) }
-    }
+    internal fun showPosition(t: Timeline) = seekRow.show(t)
 }

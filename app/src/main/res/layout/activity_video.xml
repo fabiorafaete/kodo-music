@@ -1,0 +1,242 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/videoRoot"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@android:color/black">
+
+    <com.youtubelite.app.ui.VideoFrame
+        android:id="@+id/videoBox"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        app:layout_constraintBottom_toTopOf="@id/videoPanel"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/videoTop">
+
+        <SurfaceView
+            android:id="@+id/svVideo"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:layout_gravity="center"
+            android:importantForAccessibility="no" />
+
+        <ImageView
+            android:id="@+id/ivVideoCover"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@android:color/black"
+            android:importantForAccessibility="no"
+            android:scaleType="fitCenter" />
+
+        <com.youtubelite.app.ui.GesturePad
+            android:id="@+id/videoGestures"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:contentDescription="@string/video_area"
+            android:focusable="true" />
+
+        <ProgressBar
+            android:id="@+id/pbVideo"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_gravity="center"
+            android:importantForAccessibility="no"
+            android:indeterminateTint="@color/accent_cyan"
+            android:visibility="gone" />
+    </com.youtubelite.app.ui.VideoFrame>
+
+    <LinearLayout
+        android:id="@+id/videoTop"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:background="@color/video_scrim"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="4dp"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnCloseVideo"
+            style="@style/Button.Icon"
+            android:contentDescription="@string/back"
+            app:icon="@drawable/ic_back" />
+
+        <!-- No liveRegion: changing the video must not make the screen reader say the title. -->
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="8dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tvVideoTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:accessibilityHeading="true"
+                android:ellipsize="end"
+                android:maxLines="2"
+                android:text="@string/nothing_playing"
+                android:textAppearance="@style/Text.Heading" />
+
+            <TextView
+                android:id="@+id/tvVideoChannel"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="@color/text_secondary"
+                android:textSize="14sp"
+                android:visibility="gone" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/videoPanel"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:background="@color/video_scrim"
+        android:orientation="vertical"
+        android:paddingHorizontal="12dp"
+        android:paddingBottom="4dp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent">
+
+        <TextView
+            android:id="@+id/tvVideoStatus"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:accessibilityLiveRegion="polite"
+            android:gravity="center"
+            android:paddingVertical="4dp"
+            android:textColor="@color/text_primary"
+            android:textSize="14sp"
+            android:visibility="gone" />
+
+        <LinearLayout
+            android:id="@+id/rowVideoSeek"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/tvVideoPosition"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:importantForAccessibility="no"
+                android:textColor="@color/text_secondary"
+                android:textSize="12sp" />
+
+            <SeekBar
+                android:id="@+id/sbVideoPosition"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_weight="1"
+                android:contentDescription="@string/seek_label_video"
+                android:progressBackgroundTint="@color/text_secondary"
+                android:progressTint="@color/accent_cyan"
+                android:thumbTint="@color/accent_cyan" />
+
+            <TextView
+                android:id="@+id/tvVideoDuration"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:importantForAccessibility="no"
+                android:textColor="@color/text_secondary"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:orientation="horizontal">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnVideoPrevious"
+                style="@style/Button.Icon"
+                android:contentDescription="@string/previous_video"
+                app:icon="@drawable/ic_previous"
+                app:iconSize="32dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnVideoBack"
+                style="@style/Button.Icon"
+                android:layout_marginStart="8dp"
+                android:contentDescription="@string/back_10"
+                app:icon="@drawable/ic_back_10" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnVideoPlay"
+                style="@style/Button.Icon"
+                android:layout_width="60dp"
+                android:layout_height="60dp"
+                android:layout_marginHorizontal="12dp"
+                android:contentDescription="@string/play_btn"
+                app:backgroundTint="@color/accent_cyan"
+                app:cornerRadius="30dp"
+                app:icon="@drawable/ic_play"
+                app:iconSize="36dp"
+                app:iconTint="@color/bg_navy" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnVideoForward"
+                style="@style/Button.Icon"
+                android:layout_marginEnd="8dp"
+                android:contentDescription="@string/forward_10"
+                app:icon="@drawable/ic_forward_10" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnVideoNext"
+                style="@style/Button.Icon"
+                android:contentDescription="@string/next_video"
+                app:icon="@drawable/ic_next"
+                app:iconSize="32dp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageView
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_volume"
+                app:tint="@color/text_secondary" />
+
+            <SeekBar
+                android:id="@+id/sbVolume"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_weight="1"
+                android:contentDescription="@string/volume_label"
+                android:progressBackgroundTint="@color/text_secondary"
+                android:progressTint="@color/accent_cyan"
+                android:thumbTint="@color/accent_cyan" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnQuality"
+                style="@style/Button.Tonal"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:maxLines="1"
+                android:text="@string/quality_auto"
+                android:visibility="gone" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnFullScreen"
+                style="@style/Button.Icon"
+                android:contentDescription="@string/fullscreen_enter"
+                app:icon="@drawable/ic_fullscreen" />
+        </LinearLayout>
+    </LinearLayout>
+</androidx.constraintlayout.widget.ConstraintLayout>

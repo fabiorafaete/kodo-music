@@ -119,6 +119,25 @@
     <string name="rename">Renomear</string>
     <string name="paused_item">parada</string>
     <!-- Settings -->
+    <string name="watch_video">Ver vídeo</string>
+    <string name="video_title">Vídeo</string>
+    <string name="video_area">Área do vídeo</string>
+    <string name="video_area_hint">Arraste para cima para o próximo vídeo, para baixo para o anterior</string>
+    <string name="next_video">Próximo vídeo</string>
+    <string name="previous_video">Vídeo anterior</string>
+    <string name="back_10">Voltar 10 segundos</string>
+    <string name="forward_10">Avançar 10 segundos</string>
+    <string name="seek_label_video">Posição do vídeo</string>
+    <string name="volume_label">Volume</string>
+    <string name="volume_state">%1$d por cento</string>
+    <string name="fullscreen_enter">Tela cheia</string>
+    <string name="fullscreen_exit">Sair da tela cheia</string>
+    <string name="quality_title">Qualidade do vídeo</string>
+    <string name="quality_auto">Automática</string>
+    <string name="quality_lines">%1$dp</string>
+    <string name="quality_label">Qualidade do vídeo: %1$s</string>
+    <string name="video_sound_only">Aqui só há o som, sem vídeo</string>
+
     <string name="settings">Configurações</string>
     <string name="settings_downloads">Downloads</string>
     <string name="wifi_only">Baixar playlists só no Wi-Fi</string>
