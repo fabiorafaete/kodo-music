@@ -23,8 +23,11 @@ import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.OutputStream
+import java.net.DatagramPacket
+import java.net.DatagramSocket
 import java.net.HttpURLConnection
 import java.net.InetAddress
+import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.URL
 import java.util.Collections
@@ -98,6 +101,37 @@ class TvTest {
         }
         assertNull("a lamp, not a TV", DlnaTv.read("http://192.168.0.9/x", "<device><friendlyName>L</friendlyName></device>"))
         FakeTv { _, _ -> 404 to "" }.use { assertNull(DlnaTv.open(it.url)) }
+    }
+
+    @Test
+    fun listOfTvsDoesNotWaitForWhoIsSlow() {
+        val sala = FakeTv { _, _ -> 200 to description.replace("TV da sala", "Sala") }
+        val quarto = FakeTv { _, _ -> 200 to description.replace("TV da sala", "Quarto") }
+        val stuck = FakeTv { _, _ -> Thread.sleep(5_000); 200 to description }
+        fun search(vararg tvs: FakeTv): Pair<List<String>, Long> = DatagramSocket(0, HOME).use { network ->
+            thread(isDaemon = true) {
+                val question = DatagramPacket(ByteArray(1_024), 1_024)
+                runCatching {
+                    while (true) {
+                        network.receive(question)
+                        for (tv in tvs) {
+                            val answer = "HTTP/1.1 200 OK\r\nLOCATION: ${tv.url}/dmr\r\n\r\n".toByteArray()
+                            network.send(DatagramPacket(answer, answer.size, question.socketAddress))
+                        }
+                    }
+                }
+            }
+            val start = System.nanoTime()
+            val names = TvFinder.find(InetSocketAddress(HOME, network.localPort)).map { it.name }
+            names to (System.nanoTime() - start) / 1_000_000
+        }
+        val (names, ms) = search(stuck, sala, quarto)
+        assertEquals("once each, in the order of the names", listOf("Quarto & cozinha", "Sala & cozinha"), names)
+        assertTrue("$ms ms", ms < 3_000)
+        val (none, longer) = search()
+        assertEquals(emptyList<String>(), none)
+        assertTrue("one still waking up has more time: $longer ms", longer >= 3_400)
+        listOf(sala, quarto, stuck).forEach { it.close() }
     }
 
     @Test
