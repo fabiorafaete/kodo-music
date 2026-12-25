@@ -222,14 +222,14 @@ class VideoScreenTest : ScreenTestBase() {
     fun tvsAreAListToChooseFrom() {
         val a = video().get()
         assertEquals("Assistir na TV", a.findViewById<View>(R.id.btnTv).contentDescription)
-        a.chooseTv(listOf(TvDevice("Sala", "http://192.168.0.5/a"), TvDevice("Quarto", "http://192.168.0.6/a")))
+        a.tvChooser.choose(listOf(TvDevice("Sala", "http://192.168.0.5/a"), TvDevice("Quarto", "http://192.168.0.6/a")))
         idle()
         fun options() = (ShadowDialog.getLatestDialog() as AlertDialog).listView.adapter.let { l -> (0 until l.count).map(l::getItem) }
         assertEquals(listOf<Any>("Sala", "Quarto", "Espelhar a tela do celular"), options())
         opened
         (ShadowDialog.getLatestDialog() as AlertDialog).listView.performItemClick(null, 2, 2)
         assertEquals(Settings.ACTION_CAST_SETTINGS, shadowOf(a).nextStartedActivity.action)
-        a.chooseTv(emptyList())
+        a.tvChooser.choose(emptyList())
         idle()
         assertEquals("mirroring is there without any TV", listOf<Any>("Espelhar a tela do celular"), options())
     }

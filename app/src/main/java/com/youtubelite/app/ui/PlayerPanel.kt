@@ -9,7 +9,6 @@ import androidx.core.view.AccessibilityDelegateCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import androidx.core.view.isVisible
-import coil.load
 import com.youtubelite.app.R
 import com.youtubelite.app.databinding.ActivityMainBinding
 import com.youtubelite.app.player.NowPlaying
@@ -157,19 +156,13 @@ class PlayerPanel(
         b.tvPlayerError.isVisible = now.error.isNotBlank()
         b.tvPlayerError.setTextIfChanged(now.error)
 
-        val art = track?.thumbnail.orEmpty()
-        if (b.ivNowPlaying.tag != art) {
-            b.ivNowPlaying.tag = art
-            b.ivNowPlaying.load(art.ifBlank { null })
-        }
+        b.ivNowPlaying.showCover(track?.thumbnail.orEmpty())
 
         b.rowSeek.isVisible = track != null && !live // a broadcast has no position to choose
         b.btnLikeTrack.isEnabled = track != null
         // Invisible and not gone: keeps "play" in the middle.
         b.btnVideo.visibility = if (track != null && hasVideo()) View.VISIBLE else View.INVISIBLE
-        b.btnPlayPause.setIconResource(if (now.playing) R.drawable.ic_pause else R.drawable.ic_play)
-        val label = context.getString(if (now.playing) R.string.pause_btn else R.string.play_btn)
-        if (b.btnPlayPause.contentDescription != label) b.btnPlayPause.contentDescription = label
+        b.btnPlayPause.showPlaying(now.playing)
     }
 
     internal fun showPosition(t: Timeline) = seekRow.show(t)

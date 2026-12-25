@@ -3,7 +3,6 @@ package com.youtubelite.app.ui
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.ImageView
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.core.view.AccessibilityDelegateCompat
@@ -12,7 +11,6 @@ import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
-import coil.load
 import com.youtubelite.app.R
 import com.youtubelite.app.data.ItemKind
 import com.youtubelite.app.data.TrackItem
@@ -80,7 +78,7 @@ class TrackAdapter(
             val ctx = b.root.context
             b.tvTrackTitle.text = item.title
             b.tvTrackMeta.text = item.channel
-            b.ivThumb.showCover(item.thumbnail)
+            b.ivThumb.showCover(item.thumbnail, fade = true)
             b.llTrackBody.contentDescription =
                 listOf(item.title, ctx.getString(kindLabel(item)), item.channel).joinToString(", ")
             b.llTrackBody.setOnClickListener { clicked(item) }
@@ -115,7 +113,7 @@ class TrackAdapter(
             b.tvTrackTitle.setTextColor(
                 ContextCompat.getColor(ctx, if (playing) R.color.accent_cyan else R.color.text_primary)
             )
-            b.ivThumb.showCover(item.thumbnail)
+            b.ivThumb.showCover(item.thumbnail, fade = true)
             val kind = ctx.getString(kindLabel(item))
             b.tvTrackKind.text = kind
             b.tvTrackKind.showKindIcon(item)
@@ -211,12 +209,6 @@ class TrackAdapter(
                 setTint(color)
             }, null, null, null
         )
-    }
-
-    private fun ImageView.showCover(address: String) {
-        if (tag == address) return
-        tag = address
-        load(address.ifBlank { null }) { crossfade(true) }
     }
 
     private fun canDownload(item: TrackItem) = !selectionMode && !onPhone &&
