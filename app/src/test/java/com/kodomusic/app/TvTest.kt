@@ -1,5 +1,6 @@
 package com.kodomusic.app
 
+import com.kodomusic.app.tv.ByteRanges
 import com.kodomusic.app.tv.DlnaTv
 import com.kodomusic.app.tv.LanHttp
 import com.kodomusic.app.tv.Mp4Boxes
@@ -154,11 +155,29 @@ class TvTest {
     private fun file(name: String) = checkNotNull(javaClass.getResourceAsStream("/tv/$name")).readBytes()
     private val files = mapOf(134 to file("video.mp4"), 140 to file("audio.mp4"))
     private var failures = 0
-    private val internet = TvSource { itag, from, size ->
-        if (failures-- > 0) throw IOException("connection dropped")
-        val all = files.getValue(itag)
-        ByteArrayInputStream(all, from.toInt(), minOf(size, all.size - from).toInt())
+    private val together = Collections.synchronizedSet(mutableSetOf<Pair<Int, Long>>())
+    private val internet = object : TvSource {
+        override fun open(itag: Int, from: Long, size: Long): ByteArrayInputStream {
+            if (failures-- > 0) throw IOException("connection dropped")
+            val all = files.getValue(itag)
+            return ByteArrayInputStream(all, from.toInt(), minOf(size, all.size - from).toInt())
+        }
+
+        override fun openParts(itag: Int, parts: List<ByteRanges.Part>): ByteArrayInputStream {
+            if (failures-- > 0) throw IOException("connection dropped")
+            together += parts.map { itag to it.from }
+            return ByteArrayInputStream(inParts(files.getValue(itag), parts))
+        }
     }
+
+    /** As the servers of YouTube write it. */
+    private fun inParts(all: ByteArray, parts: List<ByteRanges.Part>) = ByteArrayOutputStream().apply {
+        for (p in parts) {
+            write("\r\n--Goog\r\nContent-Type: video/mp4\r\nContent-Range: bytes ${p.from}-${p.from + p.size - 1}/${all.size}\r\n\r\n".toByteArray())
+            write(all, p.from.toInt(), p.size)
+        }
+        write("\r\n--Goog--\r\n".toByteArray())
+    }.toByteArray()
 
     private fun track(itag: Int) = Mp4Boxes.inside(files.getValue(itag)).first { it.type == "sidx" }
         .let { TvTrack(itag, it.start, it.start.toLong(), it.end - 1L) }
@@ -206,20 +225,56 @@ class TvTest {
         val all = ByteArrayOutputStream().also { video.write(0, video.size, it) }.toByteArray()
         failures = 2
         assertArrayEquals(all, ByteArrayOutputStream().also { video.write(0, video.size, it) }.toByteArray())
-        failures = 1
+    }
+
+    @Test
+    fun oneLostAnswerDoesNotLoseTheVideo() {
+        failures = 2
+        assertEquals(video().size, video().size)
+        failures = 1_000
         assertThrows(IOException::class.java) { video() }
+    }
+
+    @Test
+    fun listsAreAskedTogether() {
+        video()
+        val lists = files.flatMap { (itag, file) ->
+            Mp4Boxes.inside(file).filter { it.type == "moof" }.map { itag to it.start.toLong() }
+        }
+        assertTrue(lists.size > 4)
+        assertEquals(lists.toSet(), together.toSet())
+    }
+
+    @Test
+    fun partsOfAnAnswer() {
+        val all = ByteArray(100) { it.toByte() }
+        val wanted = listOf(ByteRanges.Part(5, 3), ByteRanges.Part(90, 10))
+        assertEquals("bytes=5-7,90-99", ByteRanges.ask(wanted))
+        val found = ByteRanges.read(ByteArrayInputStream(inParts(all, wanted)))
+        assertEquals(setOf(5L, 90L), found.keys)
+        assertArrayEquals(all.copyOfRange(90, 100), found[90])
+        fun fails(answer: ByteArray) = assertThrows(IOException::class.java) { ByteRanges.read(ByteArrayInputStream(answer)) }
+        fails(all) // the whole file
+        fails(ByteArray(0))
+        fails(inParts(all, wanted).copyOf(80)) // cut
+        fails("--x\r\nContent-Range: bytes 9-2/100\r\n\r\n".toByteArray())
+        fails("--x\r\nContent-Range: bytes 0-9999999999/100\r\n\r\n".toByteArray())
     }
 
     @Test
     fun connectionWithoutAnswerDoesNotHoldTheVideo() {
         val asked = AtomicInteger()
         val closed = AtomicInteger()
-        fun source(vararg answers: Pair<Long, String?>) = QuickestSource({ _, _, _ ->
-            val (delay, text) = answers[asked.getAndIncrement()]
-            Thread.sleep(delay)
-            object : ByteArrayInputStream((text ?: throw IOException("refused")).toByteArray()) {
-                override fun close() { closed.incrementAndGet() }
+        fun source(vararg answers: Pair<Long, String?>) = QuickestSource(object : TvSource {
+            override fun open(itag: Int, from: Long, size: Long): ByteArrayInputStream {
+                val (delay, text) = answers[asked.getAndIncrement()]
+                Thread.sleep(delay)
+                return object : ByteArrayInputStream((text ?: throw IOException("refused")).toByteArray()) {
+                    override fun close() { closed.incrementAndGet() }
+                }
             }
+
+            override fun openParts(itag: Int, parts: List<ByteRanges.Part>) = open(itag, 0, 0)
         }, askAgainMs = 60)
         fun open(vararg answers: Pair<Long, String?>): String {
             asked.set(0)

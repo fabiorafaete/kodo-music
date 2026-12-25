@@ -18,11 +18,16 @@ class QuickestSource(
     private val threads: ExecutorService = Executors.newCachedThreadPool { Thread(it, "tv-open").apply { isDaemon = true } }
 ) : TvSource {
 
-    override fun open(itag: Int, from: Long, size: Long): InputStream {
+    override fun open(itag: Int, from: Long, size: Long): InputStream = quickest { source.open(itag, from, size) }
+
+    override fun openParts(itag: Int, parts: List<ByteRanges.Part>): InputStream =
+        quickest { source.openParts(itag, parts) }
+
+    private fun quickest(open: () -> InputStream): InputStream {
         val answers = LinkedBlockingQueue<Result<InputStream>>()
         val taken = AtomicBoolean()
         fun ask() = threads.execute {
-            val answer = runCatching { source.open(itag, from, size) }
+            val answer = runCatching(open)
             if (answer.isFailure || taken.compareAndSet(false, true)) answers += answer
             else runCatching { answer.getOrNull()?.close() } // another one was faster
         }

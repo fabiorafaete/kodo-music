@@ -50,7 +50,8 @@ class StreamResolver(
         if (itag != null) {
             val file = res.streams.find { it.itag == itag }
                 ?: throw StreamUnavailableException(NativeError.NO_MEDIA, InterfaceText.SONG_UNAVAILABLE)
-            return dataSpec.buildUpon().setUri(file.url).setHttpRequestHeaders(headersOf(res)).build()
+            // What was already there asks for many parts at once. See [TvOutput].
+            return dataSpec.withUri(Uri.parse(file.url)).withAdditionalHeaders(headersOf(res))
         }
         val high = SoundChoice.useHigh(
             before = clearer[trackUrl], available = res.urlAudioHigh.isNotBlank(),

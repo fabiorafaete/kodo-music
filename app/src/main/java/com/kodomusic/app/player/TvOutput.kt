@@ -12,6 +12,7 @@ import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.HttpDataSource
 import com.kodomusic.app.data.VideoStream
 import com.kodomusic.app.text.InterfaceText
+import com.kodomusic.app.tv.ByteRanges
 import com.kodomusic.app.tv.DlnaTv
 import com.kodomusic.app.tv.LanHttp
 import com.kodomusic.app.tv.QuickestSource
@@ -164,8 +165,14 @@ class TvOutput(
 
     /** The addresses expire in the middle of a long video: a refusal asks for new ones, as in the phone. */
     private inner class Pieces(private val trackUrl: String) : TvSource {
-        override fun open(itag: Int, from: Long, size: Long): DataSourceInputStream {
-            val spec = DataSpec(TrackMediaItems.fileUri(trackUrl, itag), from, size)
+        override fun open(itag: Int, from: Long, size: Long) = open(DataSpec(TrackMediaItems.fileUri(trackUrl, itag), from, size))
+
+        /** Without a place in the [DataSpec], the player does not write its own "Range". */
+        override fun openParts(itag: Int, parts: List<ByteRanges.Part>) = open(
+            DataSpec(TrackMediaItems.fileUri(trackUrl, itag)).withAdditionalHeaders(mapOf("Range" to ByteRanges.ask(parts)))
+        )
+
+        private fun open(spec: DataSpec): DataSourceInputStream {
             val input = DataSourceInputStream(sources.createDataSource(), spec)
             try {
                 input.open()

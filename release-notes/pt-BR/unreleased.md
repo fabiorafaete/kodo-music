@@ -27,6 +27,7 @@
 
 ### Corrigido
 
+- Vídeos longos, de uma hora por exemplo, agora abrem na TV, e em poucos segundos. Antes o app dizia que o vídeo não podia ir para a TV.
 - Com um vídeo aberto, o player da tela principal fala "Posição do vídeo", "Próximo vídeo" e "Vídeo anterior", e não mais "música". Os avisos de erro, de curtir e de adicionar à playlist também dizem "vídeo".
 - Se o celular fechasse o app no meio de uma música ou de um vídeo, ele voltava do começo. Agora volta de onde estava.
 - Às vezes a música ou o vídeo podia ficar muito tempo carregando, quando o YouTube não respondia. Agora o app pede de novo depois de 8 segundos.
