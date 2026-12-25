@@ -184,57 +184,6 @@
             app:icon="@drawable/ic_live" />
     </androidx.constraintlayout.widget.ConstraintLayout>
 
-    <HorizontalScrollView
-        android:id="@+id/scrollFilters"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/rowTabs"
-        android:importantForAccessibility="no"
-        android:scrollbars="none"
-        android:visibility="gone">
-
-        <com.google.android.material.chip.ChipGroup
-            android:id="@+id/groupFilters"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:contentDescription="@string/search_filter"
-            app:checkedChip="@id/chipAll"
-            app:selectionRequired="true"
-            app:singleLine="true"
-            app:singleSelection="true">
-
-            <com.google.android.material.chip.Chip
-                android:id="@+id/chipAll"
-                style="@style/Chip.Filter"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/filter_all" />
-
-            <com.google.android.material.chip.Chip
-                android:id="@+id/chipMusic"
-                style="@style/Chip.Filter"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/filter_music" />
-
-            <com.google.android.material.chip.Chip
-                android:id="@+id/chipPlaylists"
-                style="@style/Chip.Filter"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/filter_playlists" />
-
-            <com.google.android.material.chip.Chip
-                android:id="@+id/chipYouTubeMusic"
-                style="@style/Chip.Filter"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/filter_youtube_music" />
-        </com.google.android.material.chip.ChipGroup>
-    </HorizontalScrollView>
-
     <LinearLayout
         android:id="@+id/rowCollection"
         android:layout_width="0dp"
@@ -244,7 +193,7 @@
         android:visibility="gone"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/scrollFilters">
+        app:layout_constraintTop_toBottomOf="@id/rowTabs">
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnBack"

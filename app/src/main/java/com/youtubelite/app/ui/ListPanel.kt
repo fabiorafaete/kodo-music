@@ -8,7 +8,7 @@ import com.youtubelite.app.R
 import com.youtubelite.app.databinding.ActivityMainBinding
 import com.youtubelite.app.library.DownloadLibrary
 
-/** The list of the main screen: tabs, filters, rows, actions over them and pages. */
+/** The list of the main screen: tabs, rows, actions over them and pages. */
 class ListPanel(
     private val b: ActivityMainBinding,
     private val vm: MainViewModel,
@@ -57,9 +57,6 @@ class ListPanel(
         b.btnPlayAll.setOnClickListener { vm.playFirst() }
         b.btnCollectionOptions.setOnClickListener { vm.state.value.collection?.let(dialogs::options) }
         b.btnBack.setOnClickListener { vm.closePlaylist() }
-        b.groupFilters.setOnCheckedStateChangeListener { _, ids ->
-            FILTER_CHIPS[ids.firstOrNull()]?.let(vm::setFilter)
-        }
         b.btnCreatePlaylist.setOnClickListener { dialogs.create() }
 
         b.btnPrevPage.setOnClickListener { vm.prevPage() }
@@ -125,16 +122,10 @@ class ListPanel(
     private fun renderPlace(s: MainUiState) {
         b.rowCollection.isVisible = s.collection != null
         b.tvCollectionTitle.setTextIfChanged(s.collection?.title.orEmpty())
-        b.scrollFilters.isVisible = s.showFilters && !compact
-        b.groupFilters.isVisible = s.showFilters
         if (compact) {
             b.boxSearch.isVisible = s.collection == null
         }
         b.rowTabs.isVisible = s.collection == null || !(compact || largeText)
-        b.chipYouTubeMusic.isVisible = s.showYouTubeMusic
-        FILTER_CHIPS.entries.first { it.value == s.filter }.key.let {
-            if (b.groupFilters.checkedChipId != it) b.groupFilters.check(it)
-        }
 
         b.rowPagination.isVisible = s.canPrevPage || s.canNextPage
         b.btnPrevPage.isEnabled = s.canPrevPage
@@ -143,12 +134,5 @@ class ListPanel(
 
     private companion object {
         const val CARD_WIDTH_DP = 180
-
-        val FILTER_CHIPS = mapOf(
-            R.id.chipAll to SearchFilter.ALL,
-            R.id.chipMusic to SearchFilter.MUSIC,
-            R.id.chipPlaylists to SearchFilter.PLAYLISTS,
-            R.id.chipYouTubeMusic to SearchFilter.YOUTUBE_MUSIC
-        )
     }
 }

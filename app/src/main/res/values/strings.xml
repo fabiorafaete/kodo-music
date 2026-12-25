@@ -73,11 +73,6 @@
     <string name="kind_album">Álbum</string>
     <string name="kind_artist">Artista</string>
     <string name="kind_live">Ao vivo</string>
-    <string name="search_filter">Filtro da busca</string>
-    <string name="filter_all">Tudo</string>
-    <string name="filter_music">Só músicas</string>
-    <string name="filter_playlists">Só playlists</string>
-    <string name="filter_youtube_music">YouTube Music</string>
     <string name="selected_state">Selecionada</string>
     <string name="not_selected_state">Não selecionada</string>
     <!-- Playlist screen -->
@@ -160,11 +155,6 @@
     <string name="assistant_setup_say">Diga: \"%1$s\"</string>
     <string name="assistant_setup_done">Assistente Kodo configurado</string>
     <!-- Default search -->
-    <string name="settings_search">Busca</string>
-    <string name="search_mode">Fonte padrão da busca</string>
-    <string name="search_mode_all">Tudo (músicas e playlists)</string>
-    <string name="search_mode_ytm">YouTube Music (músicas oficiais)</string>
-    <string name="search_mode_yt">Apenas YouTube (todos os vídeos)</string>
     <!-- App update -->
     <string name="settings_updates">Atualizações</string>
     <string name="app_version">Versão instalada: %1$s</string>

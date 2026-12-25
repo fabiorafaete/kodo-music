@@ -1,29 +1,12 @@
 package com.youtubelite.app.ui
 
-import com.youtubelite.app.data.ListSource
 import com.youtubelite.app.data.PlaylistSummary
 import com.youtubelite.app.data.TrackItem
 import com.youtubelite.app.download.DownloadProgress
 import com.youtubelite.app.player.NowPlaying
-import com.youtubelite.app.settings.SearchMode
 import com.youtubelite.app.text.InterfaceText
 
 enum class AppTab { HOME, MUSIC, LIKED, PLAYLISTS, DOWNLOADED, LIVE }
-
-enum class SearchFilter(val kind: ListSource.Kind) {
-    ALL(ListSource.Kind.SEARCH_ALL),
-    MUSIC(ListSource.Kind.SEARCH),
-    PLAYLISTS(ListSource.Kind.PLAYLISTS),
-    YOUTUBE_MUSIC(ListSource.Kind.MUSIC_SEARCH);
-
-    companion object {
-        fun fromMode(mode: SearchMode): SearchFilter = when (mode) {
-            SearchMode.ALL -> ALL
-            SearchMode.YOUTUBE_MUSIC -> YOUTUBE_MUSIC
-            SearchMode.YOUTUBE -> MUSIC
-        }
-    }
-}
 
 data class MainUiState(
     val connected: Boolean = false,
@@ -46,12 +29,8 @@ data class MainUiState(
     val selected: Map<String, TrackItem> = emptyMap(),
     /** The open playlist, album or artist; null on ordinary lists. */
     val collection: TrackItem? = null,
-    val filter: SearchFilter = SearchFilter.ALL,
-    val showYouTubeMusic: Boolean = false,
     val downloadProgress: DownloadProgress = DownloadProgress()
 ) {
-    val showFilters: Boolean get() = tab == AppTab.MUSIC && query.isNotBlank() && collection == null
-
     /** Leaves the selection and the open playlist: used whenever the list changes its subject. */
     fun withoutSelection() = copy(selectionMode = false, selected = emptyMap(), collection = null)
 

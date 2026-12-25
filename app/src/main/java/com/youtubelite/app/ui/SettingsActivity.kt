@@ -16,7 +16,6 @@ import com.youtubelite.app.BuildConfig
 import com.youtubelite.app.R
 import com.youtubelite.app.YoutubeLiteApp
 import com.youtubelite.app.databinding.ActivitySettingsBinding
-import com.youtubelite.app.settings.SearchMode
 import com.youtubelite.app.update.UpdateChannel
 
 /** Every choice takes effect at once; there is no save button. */
@@ -70,14 +69,6 @@ class SettingsActivity : AppCompatActivity() {
             showFolder()
         }
         showFolder()
-        b.groupSearchMode.bind(
-            mapOf(
-                R.id.rbSearchAll to SearchMode.ALL,
-                R.id.rbSearchYouTubeMusic to SearchMode.YOUTUBE_MUSIC,
-                R.id.rbSearchYouTube to SearchMode.YOUTUBE
-            ),
-            settings.searchMode
-        ) { settings.searchMode = it }
         setupUpdates()
     }
 

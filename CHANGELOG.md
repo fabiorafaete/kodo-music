@@ -17,14 +17,14 @@ The notes that the app shows, in Portuguese, are in [release-notes/pt-BR](releas
   [docs/assistant.md](docs/assistant.md).
 - "Igualar o volume das músicas", in the settings and on from the start: turns down the songs recorded too loud, by what
   YouTube says of each one, as its own players do. No song is turned up. Songs already downloaded play as before.
-- "Busca", in the settings, chooses where the search looks first: YouTube Music, everything or only YouTube.
 
 ### Changed
 
 - Songs play in Opus, as in YouTube Music, whenever YouTube offers it: the treble no longer sounds watery or with holes as in
   the AAC used until now. Downloads are still AAC, which every player opens.
 - The search starts with the official songs of YouTube Music, and not with everything on YouTube, where many copies sent by
-  other people have poor sound. The other filters are still there.
+  other people have poor sound. Those come only after the last official song.
+- The second row of filters of the search is gone: the tabs "Músicas" and "Playlists" already say what to look for.
 - With the button "Falar com o Kodo", the name of a song or artist is enough: "Djavan" plays without a verb.
 - The assistant plays the official songs of YouTube Music before the playlists made by other people, which often hold copies
   with poor sound. "As melhores da..." and "as mais tocadas do..." ask for the songs of that artist.

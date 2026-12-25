@@ -59,27 +59,47 @@ class NativeGatewayTest {
         assertTrue(repo.searchMusic("a").ok)
     }
 
+    /** Two pages of official songs and then YouTube, each answer with the title of what was asked. */
+    private class Catalog(private val officialPages: Int, private val error: Int = 0) : FakeBridge() {
+        val asked = mutableListOf<String>()
+        override fun searchVideos(platform: String, query: String, limit: Int, cursor: String): String {
+            asked += "$platform $cursor".trim()
+            if (platform == "youtube") return page("copy", more = true, next = "Y2")
+            if (error != 0) return """{"ok":false,"errorCode":$error}"""
+            val number = if (cursor.isEmpty()) 1 else cursor.drop(1).toInt()
+            return if (number > officialPages) """{"ok":true,"items":[]}"""
+            else page("official $number", more = number < officialPages, next = "M${number + 1}")
+        }
+        override fun ytFeedQuery(feed: String, query: String, cursor: String) = """{"ok":false,"errorCode":$error}"""
+        private fun page(title: String, more: Boolean, next: String) = """{"ok":true,"hasMore":$more,"nextCursor":"$next",
+            "items":[{"title":"$title","url":"https://music.youtube.com/watch?v=dQw4w9WgXcQ"}]}"""
+    }
+
+    private fun MediaRepository.all(cursor: String = "") = loadPage(ListSource(ListSource.Kind.SEARCH_ALL, "rock"), cursor)
+
     @Test
-    fun searchShowsSongsAndPlaylistsTogether() {
-        val page = MediaRepository(FakeBridge()).loadPage(ListSource(ListSource.Kind.SEARCH_ALL, "rock"), "")
-        assertEquals(listOf(ItemKind.MUSIC, ItemKind.MUSIC, ItemKind.PLAYLIST), page.items.map { it.kind })
-        assertEquals("NEXT_CUR_2", page.nextCursor)
+    fun officialSongsComeFirstAndTheOthersLast() {
+        val bridge = Catalog(officialPages = 2)
+        val repo = MediaRepository(bridge)
+        val titles = mutableListOf<String>()
+        var cursor = ""
+        repeat(4) {
+            val page = repo.all(cursor)
+            titles += page.items.single().title
+            assertTrue(page.ok && page.hasMore)
+            cursor = page.nextCursor
+        }
+        assertEquals(listOf("official 1", "official 2", "copy", "copy"), titles)
+        assertEquals(listOf("youtube_music", "youtube_music M2", "youtube", "youtube Y2"), bridge.asked)
     }
 
     @Test
-    fun brokenSearchFallsBackToYouTubeMusic() {
-        val bridge = object : FakeBridge() {
-            override fun searchVideos(platform: String, query: String, limit: Int, cursor: String) =
-                """{"ok":false,"errorCode":15,"errorDetail":"x"}"""
-            override fun ytFeedQuery(feed: String, query: String, cursor: String) =
-                if (feed != "music_search") """{"ok":false,"errorCode":2}"""
-                else """{"ok":true,"data":{"hasMore":true,"nextCursor":"M","items":[{"type":"music","id":"M4uG1MmZVl0",
-                    "title":"Tempo Perdido","channel":"Legião Urbana • Dois • 5:03","url":"https://music.youtube.com/watch?v=M4uG1MmZVl0"}]}}"""
-        }
-        val page = MediaRepository(bridge).searchAll("legiao")
-        val song = page.items.single()
-        assertTrue(page.ok && !page.hasMore) // the cursor belongs to another service
-        assertEquals("Legião Urbana • Dois" to "5:03", song.channel to song.duration)
+    fun whatIsNotInTheCatalogComesFromYouTubeAtOnce() {
+        assertEquals("copy", MediaRepository(Catalog(officialPages = 0)).all().items.single().title)
+        assertEquals("the catalog broke", "copy", MediaRepository(Catalog(1, error = 15)).all().items.single().title)
+        val offline = Catalog(1, error = NativeError.NETWORK_TIMEOUT)
+        assertFalse(MediaRepository(offline).all().ok)
+        assertEquals("without network nobody else is asked", listOf("youtube_music"), offline.asked)
     }
 
     @Test

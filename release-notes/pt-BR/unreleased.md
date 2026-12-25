@@ -5,12 +5,12 @@
 - Assistente Kodo: ligue em Configurações e diga "Kodo" com o pedido. Se preferir não dizer o nome, use o botão "Falar com o Kodo" na tela principal, mesmo com o assistente desligado: toque, espere o som e fale. Exemplos: "Kodo, toque Evidências de Chitãozinho e Xororó", "toque a playlist forró", "próxima", "próxima playlist", "pula para a música 5", "pausa", "volume 5", "que música é essa". Se disser só "Kodo", espere o som e fale. Funciona também com a tela apagada.
 - Peça do seu jeito: "toque", "procure", "encontre", "quero ouvir" ou "tem uma playlist de forró" funcionam igual. Se nenhuma playlist tiver esse nome, toca a primeira que a busca encontrar, e o assistente diz qual é.
 - Músicas gravadas alto demais agora tocam um pouco mais baixas, para não distorcer nem dar susto na troca de música. Se preferir como antes, desligue "Igualar o volume das músicas" em Configurações. As músicas que você já baixou continuam como estavam.
-- Em Configurações, "Busca" escolhe onde procurar primeiro: YouTube Music, tudo ou apenas YouTube.
 
 ### Mudou
 
 - As músicas tocam com som mais limpo, principalmente nos agudos. Os downloads continuam no formato que qualquer player abre.
-- A busca começa pelas músicas oficiais do YouTube Music, porque muitas cópias enviadas ao YouTube por outras pessoas têm som ruim. Os outros filtros continuam na tela.
+- A busca começa pelas músicas oficiais do YouTube Music, porque muitas cópias enviadas ao YouTube por outras pessoas têm som ruim. As outras aparecem só no fim da lista.
+- A busca ficou mais simples: saiu a segunda linha de filtros. Use as guias Músicas e Playlists para escolher o que procurar.
 - No botão "Falar com o Kodo", basta dizer o nome da música ou do artista, sem "toca" antes.
 - O assistente toca primeiro as músicas oficiais do YouTube Music. Playlists feitas por outras pessoas ficam por último, a não ser que você peça uma playlist ou um álbum. Você também pode pedir "as melhores da Ana Castela" ou "as mais tocadas do Djavan".
 - O botão "Parar" saiu do player, porque fazia quase o mesmo que pausar. Para encerrar a música e a notificação por voz, diga "Kodo, encerra".

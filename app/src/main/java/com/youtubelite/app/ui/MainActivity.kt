@@ -125,7 +125,6 @@ class MainActivity : AppCompatActivity() {
 
     /** Short screen: what took whole rows goes to the row of actions, and the list gains the space. */
     private fun useCompactLayout() {
-        moveToActions(binding.groupFilters, 0)
         listOf(binding.btnAssistant, binding.btnConnect, binding.btnSettings).forEach { moveToActions(it) }
         binding.tvAppTitle.isVisible = false
         binding.boxSearch.updateLayoutParams<ConstraintLayout.LayoutParams> {
@@ -134,13 +133,13 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun moveToActions(view: View, position: Int = -1) {
+    private fun moveToActions(view: View) {
         (view.parent as ViewGroup).removeView(view)
         view.layoutParams = LinearLayout.LayoutParams(
             view.layoutParams.width.takeIf { it > 0 } ?: LinearLayout.LayoutParams.WRAP_CONTENT,
             view.layoutParams.height
         ).apply { marginEnd = (8 * resources.displayMetrics.density).toInt() }
-        binding.listActions.addView(view, position)
+        binding.listActions.addView(view)
     }
 
     override fun onStart() {

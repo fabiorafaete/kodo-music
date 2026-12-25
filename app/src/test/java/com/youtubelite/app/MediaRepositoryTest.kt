@@ -5,8 +5,6 @@ import com.youtubelite.app.data.FeedParser
 import com.youtubelite.app.data.MediaRepository
 import com.youtubelite.app.data.NativeError
 import com.youtubelite.app.download.AudioFiles
-import com.youtubelite.app.settings.SearchMode
-import com.youtubelite.app.ui.SearchFilter
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -214,13 +212,6 @@ class MediaRepositoryTest {
         assertEquals("older library", 0.0, answer(""), 0.0)
         assertEquals(0.0, answer(""","loudnessDb":null"""), 0.0)
         assertEquals("", MediaRepository(FakeBridge()).extractDirectUrl("x").urlAudioHigh)
-    }
-
-    @Test
-    fun searchModeMapsToExpectedFilter() {
-        assertEquals(SearchFilter.ALL, SearchFilter.fromMode(SearchMode.ALL))
-        assertEquals(SearchFilter.YOUTUBE_MUSIC, SearchFilter.fromMode(SearchMode.YOUTUBE_MUSIC))
-        assertEquals(SearchFilter.MUSIC, SearchFilter.fromMode(SearchMode.YOUTUBE))
     }
 
     @Test

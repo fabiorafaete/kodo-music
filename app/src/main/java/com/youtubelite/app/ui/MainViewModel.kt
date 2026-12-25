@@ -1,7 +1,6 @@
 package com.youtubelite.app.ui
 
 import android.app.Application
-import android.content.SharedPreferences
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.youtubelite.app.YoutubeLiteApp
@@ -12,8 +11,6 @@ import com.youtubelite.app.download.DownloadTask
 import com.youtubelite.app.library.DownloadLibrary
 import com.youtubelite.app.player.PlayerConnection
 import com.youtubelite.app.player.Timeline
-import com.youtubelite.app.settings.AppSettings
-import com.youtubelite.app.settings.NativeFeatures
 import com.youtubelite.app.text.InterfaceText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -31,24 +28,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val session = app.session
     private val downloads = app.downloads
 
-    private val _state = MutableStateFlow(
-        MainUiState(
-            autoNext = app.queueStore.autoNext,
-            filter = SearchFilter.fromMode(app.settings.searchMode),
-            showYouTubeMusic = NativeFeatures.YOUTUBE_MUSIC_SEARCH
-        )
-    )
+    private val _state = MutableStateFlow(MainUiState(autoNext = app.queueStore.autoNext))
     val state: StateFlow<MainUiState> = _state.asStateFlow()
-
-    private val settingsListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-        if (key == AppSettings.KEY_SEARCH_MODE) {
-            setFilter(SearchFilter.fromMode(app.settings.searchMode))
-        }
-    }
-
-    init {
-        app.settings.addListener(settingsListener)
-    }
 
     private val account = AccountActions(repo, viewModelScope, _state)
     val downloaded = DownloadedActions(app.library, downloads, viewModelScope, _state, ::showDownloadedAgain)
@@ -87,7 +68,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     override fun onCleared() {
-        app.settings.removeListener(settingsListener)
         player.release()
     }
 
@@ -151,12 +131,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         loadTab(tab)
     }
 
-    fun setFilter(filter: SearchFilter) {
-        if (_state.value.filter == filter) return
-        _state.update { it.copy(filter = filter).withoutSelection() }
-        if (_state.value.showFilters) loadTab(AppTab.MUSIC)
-    }
-
     fun nextPage() {
         pager.next()?.let(::load)
     }
@@ -170,7 +144,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         when (tab) {
             AppTab.HOME -> load(Pager(ListSource(ListSource.Kind.HOME)))
             AppTab.MUSIC ->
-                if (query.isNotBlank()) load(Pager(ListSource(_state.value.filter.kind, query)))
+                if (query.isNotBlank()) load(Pager(ListSource(ListSource.Kind.SEARCH_ALL, query)))
                 else if (_state.value.connected) load(Pager(ListSource(ListSource.Kind.HOME))) // recommended songs
                 else showEmpty(InterfaceText.TYPE_A_SONG)
             AppTab.LIKED ->

@@ -83,7 +83,7 @@ abstract class ScreenTestBase {
 
     protected fun playing(s: MainUiState, song: TrackItem = songs[0]) = s.copy(
         tab = AppTab.MUSIC, query = "rock", items = songs.take(2) + playlist + songs.drop(2),
-        nowPlaying = NowPlaying(song, playing = true), showYouTubeMusic = true, statusText = "9 itens"
+        nowPlaying = NowPlaying(song, playing = true), statusText = "9 itens"
     )
 
     protected fun shot(a: android.app.Activity, name: String) {

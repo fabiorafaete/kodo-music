@@ -1,8 +1,6 @@
 package com.youtubelite.app.data
 
 import com.youtubelite.app.text.InterfaceText
-import java.util.concurrent.CompletableFuture
-import java.util.concurrent.TimeUnit
 import org.json.JSONObject
 
 interface BridgePort {
@@ -45,24 +43,19 @@ class MediaRepository(
         FeedParser.parseSearchPage(bridge.searchVideos(platform, query, limit, cursor))
 
     /**
-     * Songs and playlists together. The playlists come after the first songs, so that they are read early;
-     * if their search fails or takes too long, the songs do not wait.
+     * The official songs of YouTube Music and, only after the last of them, what anyone sent to YouTube. The cursor says
+     * which of the two goes on: without a mark it belongs to YouTube.
      */
     fun searchAll(query: String, cursor: String = ""): SearchPage {
-        if (cursor.isNotBlank()) return searchMusic(query, cursor)
-        val lists = CompletableFuture.supplyAsync { searchPlaylists(query) }
-        val songs = searchMusic(query).let { first ->
-            // Another service answers when the common search changes its format or is refused.
-            if (first.ok || NativeError.isTransient(first.errorCode)) first
-            else searchYouTubeMusic(query).takeIf { it.ok }?.copy(hasMore = false, nextCursor = "") ?: first
+        if (cursor == YOUTUBE_START) return searchMusic(query)
+        if (cursor.isNotEmpty() && !cursor.startsWith(OFFICIAL)) return searchMusic(query, cursor)
+        val page = searchYouTubeMusic(query, cursor.removePrefix(OFFICIAL))
+        return when {
+            !page.ok -> if (cursor.isNotEmpty() || NativeError.isTransient(page.errorCode)) page else searchMusic(query)
+            page.items.isEmpty() -> searchMusic(query)
+            page.hasMore && page.nextCursor.isNotEmpty() -> page.copy(nextCursor = OFFICIAL + page.nextCursor)
+            else -> page.copy(hasMore = true, nextCursor = YOUTUBE_START)
         }
-        val found = runCatching { lists.get(EXTRA_WAIT_MS, TimeUnit.MILLISECONDS) }.getOrNull()
-            ?.takeIf { it.ok }?.items.orEmpty().take(MAX_MIXED_PLAYLISTS)
-        if (!songs.ok && found.isEmpty()) return songs
-        return songs.copy(
-            ok = true,
-            items = songs.items.take(SONGS_BEFORE_PLAYLISTS) + found + songs.items.drop(SONGS_BEFORE_PLAYLISTS)
-        )
     }
 
     fun searchPlaylists(query: String, cursor: String = ""): SearchPage {
@@ -215,8 +208,7 @@ class MediaRepository(
     }
 
     private companion object {
-        const val SONGS_BEFORE_PLAYLISTS = 5
-        const val MAX_MIXED_PLAYLISTS = 5
-        const val EXTRA_WAIT_MS = 6_000L
+        const val OFFICIAL = "official:"
+        const val YOUTUBE_START = "youtube:"
     }
 }
