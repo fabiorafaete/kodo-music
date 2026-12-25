@@ -3,6 +3,7 @@ package com.youtubelite.app
 import com.youtubelite.app.data.BridgePort
 import com.youtubelite.app.data.FeedParser
 import com.youtubelite.app.data.MediaRepository
+import com.youtubelite.app.data.NativeError
 import com.youtubelite.app.download.AudioFiles
 import com.youtubelite.app.settings.SearchMode
 import com.youtubelite.app.ui.SearchFilter
@@ -219,6 +220,21 @@ class MediaRepositoryTest {
         assertEquals(SearchFilter.ALL, SearchFilter.fromMode(SearchMode.ALL))
         assertEquals(SearchFilter.YOUTUBE_MUSIC, SearchFilter.fromMode(SearchMode.YOUTUBE_MUSIC))
         assertEquals(SearchFilter.MUSIC, SearchFilter.fromMode(SearchMode.YOUTUBE))
+    }
+
+    @Test
+    fun searchWithoutNetworkIsAskedOnlyOnce() {
+        var feeds = 0
+        fun search(code: Int) = MediaRepository(object : FakeBridge() {
+            override fun searchVideos(platform: String, query: String, limit: Int, cursor: String) =
+                """{"ok":false,"errorCode":$code}"""
+            override fun ytFeedQuery(feed: String, query: String, cursor: String) =
+                """{"ok":false,"errorCode":$code}""".also { feeds++ }
+        }).searchYouTubeMusic("x")
+        assertEquals(NativeError.NO_INTERNET, search(NativeError.NO_INTERNET).errorCode)
+        assertEquals(0, feeds)
+        search(NativeError.PARSE_FAILED)
+        assertEquals("another way is tried only when it can help", 1, feeds)
     }
 
     @Test

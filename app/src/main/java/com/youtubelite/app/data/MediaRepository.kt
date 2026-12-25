@@ -34,7 +34,8 @@ class MediaRepository(
     /** Only songs of the YouTube Music catalog, with artist and album. */
     fun searchYouTubeMusic(query: String, cursor: String = "", limit: Int = 25): SearchPage {
         val page = FeedParser.parseSearchPage(bridge.searchVideos("youtube_music", query, limit, cursor))
-        if (page.ok) return page
+        // Without network, or with too many requests, the same question again would only double the wait.
+        if (page.ok || NativeError.isTransient(page.errorCode)) return page
         val feed = FeedParser.parseFeedPage(bridge.ytFeedQuery("music_search", query, cursor))
         return if (feed.ok) feed.copy(items = feed.items.map(FeedParser::splitDuration)) else page
     }
