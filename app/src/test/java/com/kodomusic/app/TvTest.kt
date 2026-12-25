@@ -358,7 +358,7 @@ class TvTest {
         var broken = false
         override fun load(address: String, title: String, type: String, size: Long, durationMs: Long) { orders += "load $address" }
         override fun play() { orders += "play"; now = now.copy(state = TvStatus.State.PLAYING) }
-        override fun pause() { orders += "pause"; now = now.copy(state = TvStatus.State.PAUSED) }
+        override fun pause() { if (orders.any { "live" in it }) throw IOException("a broadcast does not pause"); orders += "pause"; now = now.copy(state = TvStatus.State.PAUSED) }
         override fun stop() { orders += "stop"; now = now.copy(state = TvStatus.State.STOPPED) }
         override fun seek(positionMs: Long) { orders += "seek $positionMs"; now = now.copy(positionMs = positionMs) }
         override fun status(): TvStatus = if (broken) throw IOException("off") else now
@@ -416,6 +416,27 @@ class TvTest {
         assertEquals(listOf("stop", "load http://h/live.ts", "play"), tv.orders.takeLast(3))
         assertTrue(cast.state!!.run { playing && !loading })
         assertTrue(heard.list.isEmpty())
+    }
+
+    @Test
+    fun broadcastPausedWhileOpeningWaitsForThePerson() = runTest {
+        val cast = cast()
+        cast.load("live", 0, playing = true)
+        assertTrue(cast.state!!.loading)
+        cast.setPlaying(false)
+        wait(3_000)
+        assertTrue(heard.list.toString(), heard.list.isEmpty())
+        assertEquals("stop", tv.orders.last())
+        assertFalse(cast.state!!.run { playing || loading })
+        cast.setPlaying(true)
+        wait(3_000)
+        assertEquals("play", tv.orders.last())
+        assertTrue(cast.state!!.run { playing && !loading })
+        for (on in listOf(false, true, false)) cast.setPlaying(on)
+        wait(3_000)
+        assertTrue(heard.list.isEmpty())
+        assertFalse(cast.state!!.playing)
+        assertEquals("stop", tv.orders.last())
     }
 
     @Test

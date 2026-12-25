@@ -118,8 +118,7 @@ class TvCast(
                 return@launch
             }
             try {
-                show(link, ready, fromMs)
-                follow(link)
+                if (show(link, ready, fromMs)) follow(link)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -128,7 +127,8 @@ class TvCast(
         }
     }
 
-    private suspend fun show(link: TvLink, ready: Prepared, fromMs: Long) {
+    /** False when there is nothing to follow, because the person paused a broadcast before it appeared. */
+    private suspend fun show(link: TvLink, ready: Prepared, fromMs: Long): Boolean {
         durationMs = ready.durationMs
         live = ready.size == TvFile.ENDLESS
         withContext(io) {
@@ -144,12 +144,25 @@ class TvCast(
             delay(OPENING_MS)
             waited += OPENING_MS
         }
+        if (live && state?.playing == false) { // TVs do not pause a broadcast
+            withContext(io) { link.stop() }
+            val stopped = state ?: return false
+            if (!stopped.playing) {
+                video = null
+                said(stopped.copy(loading = false, positionMs = 0))
+                return false
+            }
+            // Asked to play again meanwhile.
+            scope.launch { load(id, 0, playing = true) }
+            return false
+        }
         // Only a TV already playing accepts to go to another moment, which the person may have changed meanwhile.
         val wanted = if (live) 0 else state?.positionMs ?: fromMs
         if (wanted > MIN_SEEK_MS) runCatching { withContext(io) { link.seek(wanted) } }
         if (state?.playing == false) withContext(io) { link.pause() }
         orderedAt = now()
-        said(state?.copy(loading = false, positionMs = wanted) ?: return)
+        said(state?.copy(loading = false, positionMs = wanted) ?: return false)
+        return true
     }
 
     private suspend fun follow(link: TvLink) {
