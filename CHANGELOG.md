@@ -19,8 +19,8 @@ The notes that the app shows, in Portuguese, are in [release-notes/pt-BR](releas
   one, also with TalkBack. Leaving the screen or the app keeps the sound and only turns the picture off.
 - "Assistir na TV", in the video screen: shows the video in a TV of the same Wi-Fi (DLNA), from the same moment and with the
   queue. The button says when it is connecting and connected, and then disconnects or changes the TV without searching
-  again. The player of the main screen also says which TV it is. The control of the TV and the phone both pause, seek and change the volume. For the other TVs there is a shortcut
-  to the screen mirroring of Android.
+  again. The player of the main screen also says which TV it is. The control of the TV and the phone both pause,
+  seek and change the volume. For the other TVs there is a shortcut to the screen mirroring of Android.
 - "Desativar vídeo nas músicas", in the settings: songs are only heard. The videos of YouTube keep their picture.
 - The app opens in the tab and in the search that were open.
 - Assistant "Kodo", turned on in the settings. The button "Falar com o Kodo" of the main screen listens to one order
@@ -53,7 +53,7 @@ The notes that the app shows, in Portuguese, are in [release-notes/pt-BR](releas
 ### Fixed
 
 - A video is no longer called a song: the position bar, the next and previous buttons, the gesture area, the errors and the
-  messages of liking and adding to a playlist say "vídeo" for videos. In YouTube the tab of the liked ones is "Curtidos".
+  messages of liking and adding to a playlist say "vídeo" for videos.
 - When the system ended the app while it played, it came back to the start of the song instead of the same moment.
 - A song or video could wait up to a minute when the answer of YouTube never came. After 8 seconds it is asked once more.
 - Foreign names that the recognizer writes as they sound, such as "lediga ga" or "giule bi", were refused although YouTube
