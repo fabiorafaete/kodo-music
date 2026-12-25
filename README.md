@@ -8,7 +8,7 @@ The app is in Portuguese. Code, comments, documentation and commits are in Engli
 ## Structure
 
 Kotlin, Media3 (ExoPlayer) and two native libraries in Rust: [videourl](https://github.com/fabiorafaete/videourl), and
-the engine of the assistant, in the folder `voice`. The rest is in `app/src/main/java/com/youtubelite/app`:
+the engine of the assistant, in the folder `voice`. The rest is in `app/src/main/java/com/kodomusic/app`:
 
 | Package | What it does |
 |---|---|
@@ -16,7 +16,8 @@ the engine of the assistant, in the folder `voice`. The rest is in `app/src/main
 | `data` | Search, lists, account session and error codes. `NativeGateway` gives every native call a time limit. |
 | `library` | What is on the phone: downloaded playlists and the file of each song. |
 | `download` | Queue, resume by `Range`, retries, foreground service and destination folder. |
-| `player` | Playback service, connection to it, queue, stream addresses and the sound for speakers and TVs. |
+| `player` | Playback service, connection to it, queue, stream addresses, picture and the sound for speakers and TVs. |
+| `tv` | Finds TVs in the home network, joins picture and sound into one file for them and follows what they do. |
 | `session` | Silent renewal of the account session. |
 | `settings` | Preferences and what the installed native library supports. |
 | `voice` | The assistant "Kodo". See [docs/assistant.md](docs/assistant.md). |
@@ -24,8 +25,8 @@ the engine of the assistant, in the folder `voice`. The rest is in `app/src/main
 | `text` | Portuguese sentences built by code. The others are in `res/values/strings.xml`. |
 | `ui` | Screens, dialogs, gestures and their view model. |
 
-`YoutubeLiteApp` creates the objects that outlive the screens. The package name `com.youtubelite.app` never changes: it
-is the identity of the installed app.
+`KodoMusicApp` creates the objects that outlive the screens. The `applicationId` in
+`app/build.gradle.kts` never changes: it is the identity of the installed app.
 
 ## Build
 

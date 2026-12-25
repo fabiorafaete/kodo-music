@@ -51,6 +51,15 @@
                 android:text="@string/settings_sound" />
 
             <com.google.android.material.materialswitch.MaterialSwitch
+                android:id="@+id/swSteadyVolume"
+                style="@style/SettingsOption"
+                android:text="@string/steady_volume" />
+
+            <TextView
+                style="@style/SettingsHelp"
+                android:text="@string/steady_volume_help" />
+
+            <com.google.android.material.materialswitch.MaterialSwitch
                 android:id="@+id/swSpeakerSound"
                 style="@style/SettingsOption"
                 android:text="@string/speaker_sound" />
@@ -58,6 +67,19 @@
             <TextView
                 style="@style/SettingsHelp"
                 android:text="@string/speaker_sound_help" />
+
+            <TextView
+                style="@style/SettingsHeading"
+                android:text="@string/settings_video" />
+
+            <com.google.android.material.materialswitch.MaterialSwitch
+                android:id="@+id/swSongsWithoutVideo"
+                style="@style/SettingsOption"
+                android:text="@string/songs_without_video" />
+
+            <TextView
+                style="@style/SettingsHelp"
+                android:text="@string/songs_without_video_help" />
 
             <TextView
                 style="@style/SettingsHeading"

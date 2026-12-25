@@ -12,7 +12,13 @@
     <string name="search_btn">Buscar</string>
     <string name="tab_home">Início</string>
     <string name="tab_music">Músicas</string>
+    <string name="tab_videos">Vídeos</string>
+    <string name="tab_shorts">Shorts</string>
+    <string name="search_hint_videos">Buscar vídeo ou playlist</string>
+    <string name="catalog_youtube">Modo YouTube. Mudar para YouTube Music</string>
+    <string name="catalog_youtube_music">Modo YouTube Music. Mudar para YouTube</string>
     <string name="tab_liked">Curtidas</string>
+    <string name="tab_liked_videos">Curtidos</string>
     <string name="tab_playlists">Playlists</string>
     <string name="tab_downloaded">Baixadas</string>
     <string name="tab_live">Ao vivo</string>
@@ -29,16 +35,20 @@
     <string name="pause_btn">Pausar</string>
     <string name="prev_track">Faixa anterior</string>
     <string name="next_track">Próxima faixa</string>
+    <string name="close_player">Fechar player</string>
+    <string name="player_closed">Player fechado</string>
     <string name="like_btn">Curtir</string>
     <string name="auto_next_label">Auto-avançar</string>
     <string name="add_to_playlist">Adicionar à playlist</string>
     <string name="nothing_playing">Nenhuma música tocando</string>
-    <string name="status_ready">Pronto para ouvir músicas</string>
+    <string name="no_video_playing">Nenhum vídeo tocando</string>
+    <string name="status_ready">Pronto</string>
     <string name="close_webview">Fechar</string>
     <string name="seek_label">Posição da música</string>
     <string name="seek_state">%1$s de %2$s</string>
     <string name="voice_search">Pesquisar por voz</string>
     <string name="voice_prompt">Fale o nome da música ou do artista</string>
+    <string name="voice_prompt_videos">Fale o nome do vídeo ou do canal</string>
     <string name="voice_unavailable">A pesquisa por voz não está disponível neste celular</string>
     <string name="clear_search">Limpar texto da busca</string>
     <string name="recent_searches">Últimas pesquisas</string>
@@ -62,6 +72,7 @@
     <string name="create_and_add">Criar e adicionar</string>
     <string name="playlist_name_hint">Nome da playlist</string>
     <string name="create_and_add_title">Criar playlist e adicionar música</string>
+    <string name="create_and_add_video_title">Criar playlist e adicionar vídeo</string>
     <string name="choose_playlist">Adicionar em qual playlist?</string>
     <string name="connected_ok">Conta conectada</string>
     <string name="connect_loading">Carregando a página de login</string>
@@ -69,15 +80,11 @@
     <string name="retry">Tentar de novo</string>
     <!-- Kinds of result -->
     <string name="kind_music">Música</string>
+    <string name="kind_video">Vídeo</string>
     <string name="kind_playlist">Playlist</string>
     <string name="kind_album">Álbum</string>
     <string name="kind_artist">Artista</string>
     <string name="kind_live">Ao vivo</string>
-    <string name="search_filter">Filtro da busca</string>
-    <string name="filter_all">Tudo</string>
-    <string name="filter_music">Só músicas</string>
-    <string name="filter_playlists">Só playlists</string>
-    <string name="filter_youtube_music">YouTube Music</string>
     <string name="selected_state">Selecionada</string>
     <string name="not_selected_state">Não selecionada</string>
     <!-- Playlist screen -->
@@ -89,7 +96,7 @@
     <string name="a11y_next_song">Próxima música</string>
     <string name="a11y_previous_song">Música anterior</string>
     <string name="gesture_pad">Área de gestos</string>
-    <string name="gesture_pad_hint">Arraste para baixo para a próxima música, para cima para a anterior</string>
+    <string name="gesture_pad_hint">Arraste para cima para a próxima música, para baixo para a anterior</string>
     <!-- Downloads -->
     <string name="downloads">Downloads</string>
     <string name="downloading_title">Baixando músicas</string>
@@ -118,6 +125,39 @@
     <string name="rename">Renomear</string>
     <string name="paused_item">parada</string>
     <!-- Settings -->
+    <string name="watch_video">Ver vídeo</string>
+    <string name="video_title">Vídeo</string>
+    <string name="video_area">Área do vídeo</string>
+    <string name="video_area_hint">Arraste para cima para o próximo vídeo, para baixo para o anterior</string>
+    <string name="next_video">Próximo vídeo</string>
+    <string name="previous_video">Vídeo anterior</string>
+    <string name="back_10">Voltar 10 segundos</string>
+    <string name="forward_10">Avançar 10 segundos</string>
+    <string name="seek_label_video">Posição do vídeo</string>
+    <string name="volume_label">Volume</string>
+    <string name="volume_state">%1$d por cento</string>
+    <string name="fullscreen_enter">Tela cheia</string>
+    <string name="fullscreen_exit">Sair da tela cheia</string>
+    <string name="quality_title">Qualidade do vídeo</string>
+    <string name="quality_auto">Automática</string>
+    <string name="quality_lines">%1$dp</string>
+    <string name="quality_label">Qualidade do vídeo: %1$s</string>
+    <string name="watch_on_tv">Assistir na TV</string>
+    <string name="watching_on_tv">Conectado à TV %1$s. Desconectar ou trocar</string>
+    <string name="tv_searching">Procurando TVs na sua rede Wi-Fi</string>
+    <string name="tv_none">Nenhuma TV encontrada nesta rede Wi-Fi</string>
+    <string name="tv_showing">Na TV %1$s</string>
+    <string name="tv_search_again">Procurar de novo</string>
+    <string name="tv_connecting">Conectando à TV %1$s</string>
+    <string name="tv_give_up">Cancelar a conexão</string>
+    <string name="tv_connected">Conectado à TV %1$s</string>
+    <string name="tv_disconnect">Desconectar e continuar no celular</string>
+    <string name="tv_change">Trocar de TV</string>
+    <string name="tv_disconnected">Desconectado da TV</string>
+    <string name="tv_mirror">Espelhar a tela do celular</string>
+    <string name="tv_no_mirror">Este celular não tem espelhamento de tela</string>
+    <string name="video_sound_only">Aqui só há o som, sem vídeo</string>
+
     <string name="settings">Configurações</string>
     <string name="settings_downloads">Downloads</string>
     <string name="wifi_only">Baixar playlists só no Wi-Fi</string>
@@ -127,6 +167,8 @@
     <string name="folder_reset">Usar a pasta padrão</string>
     <string name="folder_unavailable">Este celular não tem um seletor de pastas</string>
     <string name="settings_sound">Som</string>
+    <string name="steady_volume">Igualar o volume das músicas</string>
+    <string name="steady_volume_help">Baixa um pouco as músicas gravadas alto demais, que podem distorcer. Nenhuma música fica mais alta do que foi gravada.</string>
     <string name="speaker_sound">Ajustar o som para caixas e TV</string>
     <string name="speaker_sound_help">Em caixa Bluetooth, TV ou cabo, reforça um pouco os graves e os agudos e evita distorção no volume alto. No alto-falante do celular nada muda.</string>
     <!-- Assistant -->
@@ -137,6 +179,9 @@
     <string name="assistant_turn_off">Desativar assistente</string>
     <string name="assistant_microphone_needed">Para usar o Assistente Kodo, permita o microfone</string>
     <string name="assistant_unavailable">Este celular não tem reconhecimento de voz</string>
+    <string name="settings_video">Vídeo</string>
+    <string name="songs_without_video">Desativar vídeo nas músicas</string>
+    <string name="songs_without_video_help">As músicas tocam só com o som, o que gasta menos internet e bateria. Os vídeos do YouTube continuam com imagem.</string>
     <string name="settings_assistant">Assistente Kodo</string>
     <string name="assistant_help">Com o Assistente Kodo ligado, o microfone fica aberto, até com a tela apagada, só para esperar você dizer \"Kodo\". Nada do que é dito antes disso é gravado ou sai do celular. Depois do nome, o reconhecimento de voz do Android entende o pedido. Ligado ou desligado, o botão \"Falar com o Kodo\", na tela principal, ouve um pedido sem precisar dizer o nome: toque, espere o som e fale.</string>
     <string name="assistant_examples">Exemplos: \"Kodo, toque Evidências de Chitãozinho e Xororó\", \"toque a playlist forró\", \"próxima\", \"anterior\", \"próxima playlist\", \"pula para a música 5\", \"pausa\", \"continua\", \"volume 5\", \"modo aleatório\", \"que música é essa\", \"ajuda\".</string>
@@ -157,6 +202,7 @@
     <string name="assistant_setup_phrase_6">Volume 5</string>
     <string name="assistant_setup_say">Diga: \"%1$s\"</string>
     <string name="assistant_setup_done">Assistente Kodo configurado</string>
+    <!-- Default search -->
     <!-- App update -->
     <string name="settings_updates">Atualizações</string>
     <string name="app_version">Versão instalada: %1$s</string>

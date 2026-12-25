@@ -17,7 +17,9 @@ phone: `NOT_MUSIC` says so for what is clearly something else. Android only turn
    seconds, the call never happened. This is only done with the recognizer inside the phone: a doubt never leaves it.
 3. **The order.** The music goes down to 15 % (`Ducking`). The last 1.5 seconds, with the name, and what comes next go to
    the speech recognizer of Android. "Kodo, próxima" is done at once. After "Kodo" alone, a short sound opens a
-   window to speak.
+   window to speak. The recognizer also gets a list of foreign artists to expect (`InterfaceText.FOREIGN_NAMES`, Android
+   13+); it may ignore it. When what was heard stops before the name ("toca a música", "toca as melhores da"), it listens once
+   more, for at most 4 seconds if nothing is said, and joins the two parts (`OrderTiming.mayGoOn`).
 4. **The answer.** The library turns the text into a command, `VoiceActions` does it, and the music gets its volume back,
    whatever happened. When the music itself is the answer, the assistant says nothing.
 
@@ -47,9 +49,13 @@ phone: `NOT_MUSIC` says so for what is clearly something else. Android only turn
 
 ## The search
 
-What is on the phone answers first. If nothing reaches 0.8, the playlists of the account, YouTube Music songs and
-playlists are asked together, for at most 8 seconds each, and the best one from 0.48 on plays. A song found alone is followed
-by others of its artist. When no playlist has a name like the one that was said, the first
+What is on the phone answers first. If nothing reaches 0.8, the playlists of the account, the official
+songs of YouTube Music and the playlists of other people are asked together, for at most 8 seconds each. The best one from
+0.48 on plays, but the playlists of other people, which often hold copies with poor sound, only count when nothing else
+reaches it, or when the person asks for a playlist or an album. When the names
+are not alike but four of the first five songs share a title or an artist, the search corrected what was heard ("lediga ga")
+and that is played. A song asked as a song never becomes a playlist. A song found
+alone is followed by others of its artist; the name of an artist brings the songs of the search. When no playlist has a name like the one that was said, the first
 one of the search plays, and the assistant says its name. A playlist that is not found gives way to the next one, and the assistant says so.
 
 ## The model

@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "YoutubeLite"
+rootProject.name = "KodoMusic"
 include(":app")

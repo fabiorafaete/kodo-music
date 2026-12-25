@@ -14,6 +14,7 @@ The person using this app may be blind. Every screen must work with TalkBack alo
 - Live regions are only for what the person is waiting for: status, errors and update progress. Progress is spoken
   every 10 percent, never on every change. Do not set the same text again (`setTextIfChanged`).
 - Update rows in place. Recreating a row makes the screen reader lose its focus.
+- Up is next and down is previous, in songs and videos, with one finger or two.
 - Gestures always have another way: the buttons, and the actions "Próxima música" and "Música anterior". On Realme and
   Oppo the two-finger gesture does not arrive whole; `GesturePad` exists for that. The app decides when to show it
   (`GestureSupport`): there is no setting for gestures.
@@ -27,17 +28,20 @@ The person using this app may be blind. Every screen must work with TalkBack alo
   code without a `Context` builds the sentence.
 - `release-notes/pt-BR` is shown inside the app: Portuguese, saying what the person can do now. `CHANGELOG.md` has the
   same changes in English.
-- Never rename what is saved or seen from outside: `com.youtubelite.app`, keys of preferences, fields of the JSON files,
+- The code is in `com.kodomusic.app`. The identity of the installed app is another one, the `applicationId` of
+  `app/build.gradle.kts`, and never changes. An older name may only be there and in `CookieStorage`.
+- Never rename what is saved or seen from outside: the `applicationId`, keys of preferences, fields of the JSON files,
   names of `ListSource.Kind`, session commands, JNI functions, `Music/Kodo Music`, `KodoMusic.apk`. It breaks installed
   copies. The app was called Music Lite: `MediaPublisher.OLD_FOLDER` still finds its songs.
 
 ## 3. Architecture
 
 - One responsibility per class. The table in `README.md` says what each package does.
-- `data`, `library`, `download`, `player`, `voice`, `settings`, `update` and `text` never import from `ui`. A service or receiver may only
+- `data`, `library`, `download`, `player`, `voice`, `settings`, `update`, `tv` and `text` never import from `ui`. A service or receiver may only
   open `MainActivity` from its notification.
 - Only `NativeGateway` calls `libvideourl.so`, and only `VoiceEngine.kt` calls `libkodovoice.so`. Every call of the first has a time limit and returns an error code; none may block
   the main thread.
+- Only `tv/LanHttp` speaks plain HTTP, and only with addresses of the home network. The app keeps cleartext forbidden.
 - What the native library cannot do yet is a flag in `NativeFeatures`, shown as unavailable instead of failing.
 - `PlaybackService` owns the queue and does not depend on the screen. The screen only sends commands.
 - Put decisions in classes without Android, with tests (`RetryRules`, `SwipeTracker`, `SpeakerProfile`, `SemVer`).

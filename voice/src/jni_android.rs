@@ -45,7 +45,7 @@ fn samples<'a>(env: &JNIEnv, buffer: &'a JByteBuffer, count: usize) -> Option<&'
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_youtubelite_app_voice_VoiceBridge_create(
+pub extern "system" fn Java_com_kodomusic_app_voice_VoiceBridge_create(
     env: JNIEnv,
     _: JClass,
     model: JByteBuffer,
@@ -68,7 +68,7 @@ pub extern "system" fn Java_com_youtubelite_app_voice_VoiceBridge_create(
 
 /// 1 when the name was called, 2 when perhaps, 0 when not, -1 on failure.
 #[no_mangle]
-pub extern "system" fn Java_com_youtubelite_app_voice_VoiceBridge_push(
+pub extern "system" fn Java_com_kodomusic_app_voice_VoiceBridge_push(
     env: JNIEnv,
     _: JClass,
     handle: jlong,
@@ -88,7 +88,7 @@ pub extern "system" fn Java_com_youtubelite_app_voice_VoiceBridge_push(
 
 /// Copies the last `count` samples to `out`. Returns how many.
 #[no_mangle]
-pub extern "system" fn Java_com_youtubelite_app_voice_VoiceBridge_recent(
+pub extern "system" fn Java_com_kodomusic_app_voice_VoiceBridge_recent(
     env: JNIEnv,
     _: JClass,
     handle: jlong,
@@ -104,7 +104,7 @@ pub extern "system" fn Java_com_youtubelite_app_voice_VoiceBridge_recent(
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_youtubelite_app_voice_VoiceBridge_reset(
+pub extern "system" fn Java_com_kodomusic_app_voice_VoiceBridge_reset(
     _: JNIEnv,
     _: JClass,
     handle: jlong,
@@ -117,7 +117,7 @@ pub extern "system" fn Java_com_youtubelite_app_voice_VoiceBridge_reset(
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_youtubelite_app_voice_VoiceBridge_destroy(
+pub extern "system" fn Java_com_kodomusic_app_voice_VoiceBridge_destroy(
     _: JNIEnv,
     _: JClass,
     handle: jlong,
@@ -137,7 +137,7 @@ fn answer(mut env: JNIEnv, input: JString, reply: impl FnOnce(&str) -> Option<St
 
 /// A JSON list with the readings of the recognizer; answers a command. Empty text on failure.
 #[no_mangle]
-pub extern "system" fn Java_com_youtubelite_app_voice_VoiceBridge_parse(
+pub extern "system" fn Java_com_kodomusic_app_voice_VoiceBridge_parse(
     env: JNIEnv,
     _: JClass,
     readings: JString,
@@ -150,7 +150,7 @@ pub extern "system" fn Java_com_youtubelite_app_voice_VoiceBridge_parse(
 
 /// A JSON [`Request`]; answers the candidates in order, with their scores.
 #[no_mangle]
-pub extern "system" fn Java_com_youtubelite_app_voice_VoiceBridge_rank(
+pub extern "system" fn Java_com_kodomusic_app_voice_VoiceBridge_rank(
     env: JNIEnv,
     _: JClass,
     request: JString,

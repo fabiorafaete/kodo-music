@@ -19,7 +19,7 @@ import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 LIBS = ROOT / "app/src/main/jniLibs"
-JAVA = ROOT / "app/src/main/java/com/youtubelite/app"
+JAVA = ROOT / "app/src/main/java/com/kodomusic/app"
 VIDEO = ("videourl", JAVA / "nativebridge/NativeBridge.kt")
 VOICE = ("kodovoice", JAVA / "voice/VoiceBridge.kt")
 ABIS = ("arm64-v8a", "armeabi-v7a", "x86_64")
@@ -47,7 +47,7 @@ def missing_functions(library: pathlib.Path, bridge: pathlib.Path) -> list[str]:
     """Functions the app declares and the library does not have: they would only fail on the phone."""
     data = library.read_bytes()
     names = re.findall(r"external fun (\w+)", bridge.read_text(encoding="utf-8"))
-    owner = f"Java_com_youtubelite_app_{bridge.parent.name}_{bridge.stem}"
+    owner = f"Java_com_kodomusic_app_{bridge.parent.name}_{bridge.stem}"
     return [n for n in names if f"{owner}_{n}\0".encode() not in data]
 
 

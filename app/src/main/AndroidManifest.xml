@@ -32,13 +32,13 @@
     </queries>
 
     <application
-        android:name=".YoutubeLiteApp"
+        android:name=".KodoMusicApp"
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher"
         android:supportsRtl="true"
-        android:theme="@style/Theme.YoutubeLite"
+        android:theme="@style/Theme.KodoMusic"
         android:usesCleartextTraffic="false">
 
         <activity
@@ -63,6 +63,15 @@
             android:name=".ui.SettingsActivity"
             android:exported="false"
             android:label="@string/settings"
+            android:screenOrientation="portrait" />
+
+        <!-- Turning the phone does not recreate it: the picture goes on -->
+        <activity
+            android:name=".ui.VideoActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|keyboard|navigation"
+            android:exported="false"
+            android:label="@string/video_title"
+            android:launchMode="singleTop"
             android:screenOrientation="portrait" />
 
         <activity

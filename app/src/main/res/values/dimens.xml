@@ -3,4 +3,6 @@
     <dimen name="screen_padding">12dp</dimen>
     <dimen name="player_art">48dp</dimen>
     <dimen name="gesture_pad">56dp</dimen>
+    <!-- Between the rows, where the list has room to spare -->
+    <dimen name="row_gap">0dp</dimen>
 </resources>

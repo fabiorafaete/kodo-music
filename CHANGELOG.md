@@ -9,21 +9,59 @@ The notes that the app shows, in Portuguese, are in [release-notes/pt-BR](releas
 
 ### Added
 
+- "Fechar player", in the player of the main screen: stops the song or video, also in the TV, and takes the player and the
+  notification away. Nothing comes back in the next launch. The player appears again with the next song.
+- YouTube beside YouTube Music, and the first choice. The button with the screen icon, at the top, goes from one to the
+  other. In YouTube the tabs are home, videos, Shorts, liked, playlists and live. "Baixadas" is only in YouTube Music,
+  because only songs are kept on the phone.
+- Video screen, for videos and for songs ("Ver vídeo"): play, 10 seconds back or forward, position, volume, full screen and
+  resolution, automatic or chosen from the ones of each video. One finger up brings the next video and down the previous
+  one, also with TalkBack. Leaving the screen or the app keeps the sound and only turns the picture off.
+- "Assistir na TV", in the video screen: shows the video in a TV of the same Wi-Fi (DLNA), from the same moment and with the
+  queue. The button says when it is connecting and connected, and then disconnects or changes the TV without searching
+  again. The player of the main screen also says which TV it is. The control of the TV and the phone both pause,
+  seek and change the volume. For the other TVs there is a shortcut to the screen mirroring of Android.
+- "Desativar vídeo nas músicas", in the settings: songs are only heard. The videos of YouTube keep their picture.
+- The app opens in the tab and in the search that were open.
 - Assistant "Kodo", turned on in the settings. The button "Falar com o Kodo" of the main screen listens to one order
   without the name, also with the assistant off. "Toque", "procure", "encontre" and many other ways to ask work the same,
   and the first playlist of the search plays when none has that name. It understands orders in Brazilian Portuguese: songs,
   artists and playlists by name, next and previous song or playlist, a song by its number, pause, volume, shuffle and
   more. It also works with the screen off, and after the name alone it waits for the order. See
   [docs/assistant.md](docs/assistant.md).
+- "Igualar o volume das músicas", in the settings and on from the start: turns down the songs recorded too loud, by what
+  YouTube says of each one, as its own players do. No song is turned up. Songs already downloaded play as before.
 
 ### Changed
 
+- The buttons of 10 seconds have the number in the icon, and the name of the app no longer breaks in two lines beside a long
+  account name.
+- Dragging up brings the next song and down the previous one, with one finger in the gesture area or two anywhere: the
+  same directions as in the videos. It was the opposite.
+- Songs play in Opus, as in YouTube Music, whenever YouTube offers it: the treble no longer sounds watery or with holes as in
+  the AAC used until now. Downloads are still AAC, which every player opens.
+- The search starts with the official songs of YouTube Music, and not with everything on YouTube, where many copies sent by
+  other people have poor sound. Those come only after the last official song.
+- The second row of filters of the search is gone: the tabs "Músicas" and "Playlists" already say what to look for.
+- With the button "Falar com o Kodo", the name of a song or artist is enough: "Djavan" plays without a verb.
+- The assistant plays the official songs of YouTube Music before the playlists made by other people, which often hold copies
+  with poor sound. "As melhores da..." and "as mais tocadas do..." ask for the songs of that artist.
 - The player no longer has the "Parar" button, which did almost the same as pausing. By voice, "encerra" still ends the
   playback and its notification.
 - With the search box empty, "Músicas" shows the songs recommended to the connected account instead of an empty list.
 
 ### Fixed
 
+- A video is no longer called a song: the position bar, the next and previous buttons, the gesture area, the errors and the
+  messages of liking and adding to a playlist say "vídeo" for videos.
+- When the system ended the app while it played, it came back to the start of the song instead of the same moment.
+- A song or video could wait up to a minute when the answer of YouTube never came. After 8 seconds it is asked once more.
+- Foreign names that the recognizer writes as they sound, such as "lediga ga" or "giule bi", were refused although YouTube
+  Music had found the artist. The assistant now accepts what the search corrected when its first songs agree.
+- By voice, a pause after "toca a música" went on with the music, and one after "toca a playlist" skipped to the next
+  playlist. The assistant now waits for the rest of the order, and longer for who speaks slowly.
+- The assistant ignored a whole order when the recognizer wrote "touca" or "procuro" instead of "toca" or "procura". It now
+  takes them as what was asked, and also looks for the verb in the other readings of the recognizer.
 - After clearing the search box, "Playlists" and "Músicas" still showed the last search. They now show what is of the
   account.
 - A song could take more than 10 seconds to start when a connection to the audio server was not answered. The player now
