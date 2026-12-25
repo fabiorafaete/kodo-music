@@ -200,6 +200,9 @@ class ScreenTest : ScreenTestBase() {
         assertEquals(false to UpdateChannel.STABLE, s.speakerSound to s.updateChannel)
         assertTrue("on until the person turns it off", s.steadyVolume)
         a.findViewById<View>(R.id.swSteadyVolume).performClick()
+        assertFalse("songs have video until the person turns it off", s.songsWithoutVideo)
+        a.findViewById<View>(R.id.swSongsWithoutVideo).performClick()
+        assertTrue(s.songsWithoutVideo)
         assertFalse(s.steadyVolume)
         checkTargets(a.findViewById(R.id.settingsRoot))
         val scroll = a.findViewById<View>(R.id.btnCheckUpdate).let { generateSequence(it) { v -> v.parent as? View }

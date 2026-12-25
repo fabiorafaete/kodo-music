@@ -140,6 +140,9 @@
     <string name="assistant_turn_off">Desativar assistente</string>
     <string name="assistant_microphone_needed">Para usar o Assistente Kodo, permita o microfone</string>
     <string name="assistant_unavailable">Este celular não tem reconhecimento de voz</string>
+    <string name="settings_video">Vídeo</string>
+    <string name="songs_without_video">Desativar vídeo nas músicas</string>
+    <string name="songs_without_video_help">As músicas tocam só com o som, o que gasta menos internet e bateria. Os vídeos do YouTube continuam com imagem.</string>
     <string name="settings_assistant">Assistente Kodo</string>
     <string name="assistant_help">Com o Assistente Kodo ligado, o microfone fica aberto, até com a tela apagada, só para esperar você dizer \"Kodo\". Nada do que é dito antes disso é gravado ou sai do celular. Depois do nome, o reconhecimento de voz do Android entende o pedido. Ligado ou desligado, o botão \"Falar com o Kodo\", na tela principal, ouve um pedido sem precisar dizer o nome: toque, espere o som e fale.</string>
     <string name="assistant_examples">Exemplos: \"Kodo, toque Evidências de Chitãozinho e Xororó\", \"toque a playlist forró\", \"próxima\", \"anterior\", \"próxima playlist\", \"pula para a música 5\", \"pausa\", \"continua\", \"volume 5\", \"modo aleatório\", \"que música é essa\", \"ajuda\".</string>

@@ -70,6 +70,19 @@
 
             <TextView
                 style="@style/SettingsHeading"
+                android:text="@string/settings_video" />
+
+            <com.google.android.material.materialswitch.MaterialSwitch
+                android:id="@+id/swSongsWithoutVideo"
+                style="@style/SettingsOption"
+                android:text="@string/songs_without_video" />
+
+            <TextView
+                style="@style/SettingsHelp"
+                android:text="@string/songs_without_video_help" />
+
+            <TextView
+                style="@style/SettingsHeading"
                 android:text="@string/settings_assistant" />
 
             <com.google.android.material.materialswitch.MaterialSwitch

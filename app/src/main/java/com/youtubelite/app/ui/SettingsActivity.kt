@@ -43,6 +43,9 @@ class SettingsActivity : AppCompatActivity() {
         b.swSpeakerSound.isChecked = settings.speakerSound
         b.swSpeakerSound.setOnCheckedChangeListener { _, on -> settings.speakerSound = on }
 
+        b.swSongsWithoutVideo.isChecked = settings.songsWithoutVideo
+        b.swSongsWithoutVideo.setOnCheckedChangeListener { _, on -> settings.songsWithoutVideo = on }
+
         assistantSwitch.attach(b.swAssistant)
         b.btnAssistantBattery.setOnClickListener {
             try {
