@@ -34,6 +34,8 @@ The notes that the app shows, in Portuguese, are in [release-notes/pt-BR](releas
 
 ### Changed
 
+- "Ao vivo", in YouTube, shows what is on now in the channels of the person and the broadcasts that YouTube recommends, of
+  any subject, and then the others. They open in the video screen. In YouTube Music the tab still has only music.
 - The buttons of 10 seconds have the number in the icon, and the name of the app no longer breaks in two lines beside a long
   account name.
 - Dragging up brings the next song and down the previous one, with one finger in the gesture area or two anywhere: the

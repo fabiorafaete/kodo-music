@@ -44,13 +44,13 @@ enum class ItemKind { MUSIC, PLAYLIST, ALBUM, ARTIST, LIVE, VIDEO }
 
 /** Where a paged list comes from; allows asking for the next page without the screen. */
 data class ListSource(val kind: Kind, val arg: String = "") {
-    enum class Kind { HOME, LIKED, SEARCH, PLAYLISTS, COLLECTION, SEARCH_ALL, MUSIC_SEARCH, DOWNLOADED, LIVE, VIDEO_HOME, VIDEO_LIKED, SHORTS }
+    enum class Kind { HOME, LIKED, SEARCH, PLAYLISTS, COLLECTION, SEARCH_ALL, MUSIC_SEARCH, DOWNLOADED, LIVE, VIDEO_HOME, VIDEO_LIKED, SHORTS, VIDEO_LIVE }
 
     /** Chosen among the videos of YouTube, and not among songs. */
     val isVideo: Boolean get() = kind in VIDEOS
 
     companion object {
-        private val VIDEOS = setOf(Kind.SEARCH, Kind.VIDEO_HOME, Kind.VIDEO_LIKED, Kind.SHORTS)
+        private val VIDEOS = setOf(Kind.SEARCH, Kind.VIDEO_HOME, Kind.VIDEO_LIKED, Kind.SHORTS, Kind.VIDEO_LIVE)
 
         fun of(kind: String, arg: String): ListSource? =
             Kind.entries.find { it.name == kind }?.let { ListSource(it, arg) }

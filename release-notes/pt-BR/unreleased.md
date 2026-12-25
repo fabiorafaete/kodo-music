@@ -15,6 +15,7 @@
 
 ### Mudou
 
+- No modo YouTube, a guia Ao vivo agora mostra as transmissões que o próprio YouTube recomenda: notícias, jogos, esportes e outros assuntos. Se a sua conta estiver conectada, as dos seus canais vêm primeiro. Toque em uma para assistir. No YouTube Music, a guia continua só com música.
 - Os botões de voltar e avançar 10 segundos agora mostram o número 10 no desenho, e o topo da tela principal ficou mais organizado.
 - Os gestos das músicas agora são iguais aos dos vídeos: arraste para cima para a próxima e para baixo para a anterior, com um dedo na "Área de gestos" ou com dois dedos em qualquer lugar da tela. Antes era o contrário.
 - As músicas tocam com som mais limpo, principalmente nos agudos. Os downloads continuam no formato que qualquer player abre.

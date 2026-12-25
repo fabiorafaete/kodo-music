@@ -60,6 +60,8 @@ object InterfaceText {
      * What each page of the "Ao vivo" tab looks for before the person searches: first in YouTube, then in YouTube Music.
      * The filter of YouTube finds nothing with long sentences, and the stations of artists need the word "estação".
      */
+    /** What finds more broadcasts of any subject, after the ones that YouTube recommends. */
+    const val ANY_LIVE = "ao vivo"
     val LIVE_SUBJECTS: List<Pair<String, String>> = listOf(
         "sertanejo 24h" to "estação sertanejo ao vivo",
         "rádio música ao vivo 24 horas" to "rádio música ao vivo 24 horas",
