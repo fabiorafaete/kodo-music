@@ -56,6 +56,8 @@ class PlaybackService : MediaSessionService() {
     private var mediaSession: MediaSession? = null
     private lateinit var live: LivePlayback
     private lateinit var speakerSound: SpeakerSound
+    private lateinit var picture: Picture
+    private val videoCache by lazy { VideoCache(this) }
     private val volume = SongVolume { player.volume = it }
     private val ducking by lazy { Ducking(scope) { volume.ducking = it } }
 
@@ -66,13 +68,21 @@ class PlaybackService : MediaSessionService() {
         when (key) {
             AppSettings.KEY_SPEAKER_SOUND -> speakerSound.refresh()
             AppSettings.KEY_STEADY_VOLUME -> adjustVolume()
+            AppSettings.KEY_SONGS_WITHOUT_VIDEO -> picture.refresh()
+            AppSettings.KEY_VIDEO_QUALITY -> picture.chooseQuality()
         }
     }
 
     override fun onCreate() {
         super.onCreate()
-        player = createMusicPlayer(this, resolver, app.queueStore.autoNext)
+        player = createMusicPlayer(this, resolver, videoCache, app.queueStore.autoNext)
         queue = PlayQueue(player, app.queueStore, scope, app::loadPage)
+        picture = Picture(
+            player,
+            allowed = { VideoRules.allowed(queue.source, app.settings.songsWithoutVideo) },
+            isOnPhone = { app.library.localUri(it) != null },
+            quality = { app.settings.videoQuality }
+        )
         player.addListener(PlayerEvents())
         live = LivePlayback(player, scope, resolver::onRefused)
         player.addListener(live)
@@ -107,11 +117,15 @@ class PlaybackService : MediaSessionService() {
             if (ResumeRules.mustRestart(reason, player.currentPosition, isLive)) player.seekTo(0L)
             adjustVolume()
             queue.onTrackChanged()
+            picture.refresh()
             if (player.isPlaying) onPlaying()
         }
 
         /** The song was opened, so its loudness is known, and nothing of it was heard yet. */
-        override fun onTracksChanged(tracks: Tracks) = adjustVolume()
+        override fun onTracksChanged(tracks: Tracks) {
+            adjustVolume()
+            picture.chooseQuality()
+        }
 
         override fun onPlayerError(error: PlaybackException) = recover(error)
     }
@@ -148,9 +162,10 @@ class PlaybackService : MediaSessionService() {
         }
         Log.w(TAG, FailureReport.of(error))
         if (live.recover(error)) return
-        failuresInARow++
         val offline = generateSequence<Throwable>(error) { it.cause }
             .filterIsInstance<StreamUnavailableException>().any { NativeError.isTransient(it.code) }
+        if (!offline && picture.giveUp()) return
+        failuresInARow++
         if (!offline && app.queueStore.autoNext && failuresInARow <= MAX_SKIPS && player.mediaItemCount > 1) {
             player.seekToNextMediaItem()
             player.prepare()
@@ -193,6 +208,7 @@ class PlaybackService : MediaSessionService() {
             val commands = MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS.buildUpon()
             if (controller.packageName == packageName || session.isMediaNotificationController(controller)) {
                 commands.add(COMMAND_STOP).add(COMMAND_AUTO_NEXT).add(COMMAND_SOURCE).add(COMMAND_LOWER_VOLUME)
+                    .add(COMMAND_VIDEO)
             }
             return MediaSession.ConnectionResult.AcceptedResultBuilder(session)
                 .setAvailableSessionCommands(commands.build())
@@ -220,9 +236,11 @@ class PlaybackService : MediaSessionService() {
                     player.pauseAtEndOfMediaItems = !enabled
                 }
                 COMMAND_LOWER_VOLUME -> ducking.lower(args.getBoolean(ARG_ENABLED))
+                COMMAND_VIDEO -> picture.wanted = args.getBoolean(ARG_ENABLED)
                 COMMAND_SOURCE -> {
                     val source = ListSource.of(args.getString(ARG_KIND).orEmpty(), args.getString(ARG_QUERY).orEmpty())
                     queue.setSource(source, args.getString(ARG_CURSOR).orEmpty())
+                    picture.refresh()
                 }
             }
             return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
@@ -246,6 +264,7 @@ class PlaybackService : MediaSessionService() {
         mediaSession?.release()
         mediaSession = null
         player.release()
+        videoCache.release()
         super.onDestroy()
     }
 
@@ -258,6 +277,7 @@ class PlaybackService : MediaSessionService() {
         val COMMAND_AUTO_NEXT = SessionCommand("com.youtubelite.app.AUTO_NEXT", Bundle.EMPTY)
         val COMMAND_SOURCE = SessionCommand("com.youtubelite.app.SOURCE", Bundle.EMPTY)
         val COMMAND_LOWER_VOLUME = SessionCommand("com.youtubelite.app.LOWER_VOLUME", Bundle.EMPTY)
+        val COMMAND_VIDEO = SessionCommand("com.youtubelite.app.VIDEO", Bundle.EMPTY)
         const val ARG_ENABLED = "enabled"
         const val ARG_KIND = "kind"
         const val ARG_QUERY = "query"

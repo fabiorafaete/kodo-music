@@ -9,7 +9,6 @@ import androidx.media3.common.TrackSelectionParameters
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.ResolvingDataSource
-import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.audio.AudioSink
@@ -33,37 +32,31 @@ object SoundReserve {
     const val TO_GO_ON_MS = 4_000
 }
 
-/** The player, set up for music: only audio, long buffers, the next song ready and pauses for calls. */
+/** The player, set up for music: only audio until [Picture] asks for more, long buffers, the next song ready and pauses for calls. */
 @OptIn(UnstableApi::class)
-fun createMusicPlayer(context: Context, resolver: StreamResolver, autoNext: Boolean): ExoPlayer {
+fun createMusicPlayer(
+    context: Context, resolver: StreamResolver, videoCache: VideoCache, autoNext: Boolean
+): ExoPlayer {
     val audioAttrs = AudioAttributes.Builder()
         .setUsage(C.USAGE_MEDIA)
         .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
         .build()
 
-    val loadControl = DefaultLoadControl.Builder()
-        .setBufferDurationsMs(
-            SoundReserve.MIN_MS, SoundReserve.MAX_MS, SoundReserve.TO_START_MS, SoundReserve.TO_GO_ON_MS
-        )
-        .setPrioritizeTimeOverSizeThresholds(true)
-        .build()
-
-    val sources = DefaultMediaSourceFactory(
-        ResolvingDataSource.Factory(DefaultDataSource.Factory(context, QuickConnectSource.factory()), resolver)
-    )
+    val songs = ResolvingDataSource.Factory(DefaultDataSource.Factory(context, QuickConnectSource.factory()), resolver)
+    val sources = DefaultMediaSourceFactory(MediaRoutes.factory(resolver, songs, videoCache))
         .setLoadErrorHandlingPolicy(StreamErrorPolicy(resolver::onRefused))
 
     return ExoPlayer.Builder(context, SteadyAudioRenderers(context))
         .setMediaSourceFactory(sources)
         .setAudioAttributes(audioAttrs, true)
-        .setLoadControl(loadControl)
+        .setLoadControl(MediaReserve())
         .setHandleAudioBecomingNoisy(true)
         .setWakeMode(C.WAKE_MODE_NETWORK)
         // "Previous" always goes back one track instead of restarting the current one.
         .setMaxSeekToPreviousPositionMs(Long.MAX_VALUE)
         .build()
         .apply {
-            // Force audio-only track selection so video frames are never decoded
+            // Audio only, so video frames are never decoded while the video screen is closed
             trackSelectionParameters = TrackSelectionParameters.Builder(context)
                 .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, true)
                 .build()

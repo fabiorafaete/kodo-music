@@ -72,6 +72,10 @@ class MediaRepository(
         return FeedParser.parseFeedPage(raw, onlyPlaylists = false)
     }
 
+    /** What YouTube recommends to the account, of any subject. */
+    fun loadVideoHome(cursor: String = ""): SearchPage =
+        FeedParser.parseFeedPage(bridge.ytFeed("home", cursor), onlyPlaylists = false)
+
     fun loadLikedFeed(cursor: String = ""): SearchPage {
         val raw = bridge.ytFeed("music_liked", cursor)
         return FeedParser.parseFeedPage(raw, onlyPlaylists = false)
@@ -95,6 +99,7 @@ class MediaRepository(
 
     private fun fetchPage(source: ListSource, cursor: String): SearchPage = when (source.kind) {
         ListSource.Kind.HOME -> loadHomeFeed(cursor)
+        ListSource.Kind.VIDEO_HOME -> loadVideoHome(cursor)
         ListSource.Kind.LIKED -> loadLikedFeed(cursor)
         ListSource.Kind.SEARCH -> searchMusic(source.arg, cursor)
         ListSource.Kind.SEARCH_ALL -> searchAll(source.arg, cursor)
@@ -152,7 +157,8 @@ class MediaRepository(
             durationSec = j.optLong("duration", 0L),
             retryAfterSec = j.optInt("retryAfterSec", 0),
             loudnessDb = j.optDouble("loudnessDb", 0.0),
-            urlAudioHigh = j.optString("urlAudioHigh", "")
+            urlAudioHigh = j.optString("urlAudioHigh", ""),
+            streams = VideoStream.listOf(j.optJSONArray("streams"))
         )
     }
 

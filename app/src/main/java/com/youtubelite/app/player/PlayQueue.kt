@@ -18,7 +18,8 @@ class PlayQueue(
     private val scope: CoroutineScope,
     private val loadPage: suspend (ListSource, String) -> SearchPage
 ) {
-    private var source: ListSource? = null
+    var source: ListSource? = null
+        private set
     private var nextCursor = ""
     private var extending: Job? = null
 

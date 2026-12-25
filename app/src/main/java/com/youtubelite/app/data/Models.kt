@@ -42,7 +42,7 @@ enum class ItemKind { MUSIC, PLAYLIST, ALBUM, ARTIST, LIVE }
 
 /** Where a paged list comes from; allows asking for the next page without the screen. */
 data class ListSource(val kind: Kind, val arg: String = "") {
-    enum class Kind { HOME, LIKED, SEARCH, PLAYLISTS, COLLECTION, SEARCH_ALL, MUSIC_SEARCH, DOWNLOADED, LIVE }
+    enum class Kind { HOME, LIKED, SEARCH, PLAYLISTS, COLLECTION, SEARCH_ALL, MUSIC_SEARCH, DOWNLOADED, LIVE, VIDEO_HOME }
 
     companion object {
         fun of(kind: String, arg: String): ListSource? =
@@ -75,7 +75,9 @@ data class ExtractResult(
     /** How many dB the sound is above the reference volume of YouTube. 0 = unknown. */
     val loudnessDb: Double = 0.0,
     /** The same sound in a clearer format, or empty. Unlike [urlAudio], nobody checked that it opens. */
-    val urlAudioHigh: String = ""
+    val urlAudioHigh: String = "",
+    /** Every resolution of the video and its sounds. Empty when there is none. */
+    val streams: List<VideoStream> = emptyList()
 )
 
 data class SessionStatus(

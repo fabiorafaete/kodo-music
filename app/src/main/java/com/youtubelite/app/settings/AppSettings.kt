@@ -8,6 +8,9 @@ import com.youtubelite.app.update.UpdateChannel
 object NativeFeatures {
     /** Feeds `music_search` and `music_browse`. */
     const val YOUTUBE_MUSIC_SEARCH = true
+
+    /** The field `streams`, with every resolution. */
+    const val VIDEO = true
 }
 
 class AppSettings(private val prefs: SharedPreferences) {
@@ -24,6 +27,16 @@ class AppSettings(private val prefs: SharedPreferences) {
     var steadyVolume: Boolean
         get() = prefs.getBoolean(KEY_STEADY_VOLUME, true)
         set(value) = prefs.edit().putBoolean(KEY_STEADY_VOLUME, value).apply()
+
+    /** Songs are only heard, never watched. Does not change the videos of YouTube. */
+    var songsWithoutVideo: Boolean
+        get() = prefs.getBoolean(KEY_SONGS_WITHOUT_VIDEO, false)
+        set(value) = prefs.edit().putBoolean(KEY_SONGS_WITHOUT_VIDEO, value).apply()
+
+    /** Lines of the picture, or 0 for the automatic choice. */
+    var videoQuality: Int
+        get() = prefs.getInt(KEY_VIDEO_QUALITY, 0)
+        set(value) = prefs.edit().putInt(KEY_VIDEO_QUALITY, value).apply()
 
     /** The assistant listens for its name. Off until the person turns it on. */
     var assistant: Boolean
@@ -64,5 +77,7 @@ class AppSettings(private val prefs: SharedPreferences) {
     companion object {
         const val KEY_SPEAKER_SOUND = "speaker_sound"
         const val KEY_STEADY_VOLUME = "steady_volume"
+        const val KEY_SONGS_WITHOUT_VIDEO = "songs_without_video"
+        const val KEY_VIDEO_QUALITY = "video_quality"
     }
 }

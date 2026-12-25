@@ -19,6 +19,7 @@ import com.youtubelite.app.player.LivePlayback
 import com.youtubelite.app.player.StreamResolver
 import com.youtubelite.app.player.StreamUnavailableException
 import com.youtubelite.app.player.TrackMediaItems
+import com.youtubelite.app.player.VideoCache
 import com.youtubelite.app.player.createMusicPlayer
 import com.youtubelite.app.text.InterfaceText
 import com.youtubelite.app.player.playbackReason
@@ -145,7 +146,8 @@ class LivePlaybackTest {
             }
         }
         val answer = ExtractResult(true, "", "http://127.0.0.1:${server.localPort}/a.m3u8", false, emptyMap(), "", 0, "")
-        val player = createMusicPlayer(YoutubeLiteApp.instance, StreamResolver({ null }, { answer }), autoNext = true)
+        val player = createMusicPlayer(YoutubeLiteApp.instance, StreamResolver({ null }, { answer }),
+            VideoCache(YoutubeLiteApp.instance), autoNext = true)
         try {
             player.setMediaItem(TrackMediaItems.toMediaItem(radio), if (live) C.TIME_UNSET else 0L)
             player.prepare()

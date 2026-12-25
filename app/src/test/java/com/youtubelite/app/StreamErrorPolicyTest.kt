@@ -6,6 +6,7 @@ import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.HttpDataSource
 import androidx.media3.exoplayer.source.LoadEventInfo
 import androidx.media3.exoplayer.source.MediaLoadData
+import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy
 import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy.LoadErrorInfo
 import com.youtubelite.app.data.NativeError
 import com.youtubelite.app.player.StreamErrorPolicy
@@ -14,6 +15,8 @@ import java.io.IOException
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -52,5 +55,21 @@ class StreamErrorPolicyTest {
     fun unavailableSongIsNotRepeated() {
         assertEquals(C.TIME_UNSET, delayAfter(StreamUnavailableException(NativeError.NO_MEDIA, ""), 1))
         assertEquals(1_000, delayAfter(StreamUnavailableException(NativeError.NETWORK_TIMEOUT, ""), 1))
+    }
+
+    /** The player would drop that resolution for a minute instead of asking for a new address. */
+    @Test
+    fun refusedPieceOfVideoIsRepeatedInTheSameResolution() {
+        val options = LoadErrorHandlingPolicy.FallbackOptions(1, 0, 6, 0)
+        fun fallback(status: Int, count: Int) = policy.getFallbackSelectionFor(
+            options,
+            LoadErrorInfo(
+                LoadEventInfo(1, song, 0), MediaLoadData(C.DATA_TYPE_MEDIA),
+                HttpDataSource.InvalidResponseCodeException(status, null, null, emptyMap(), song, ByteArray(0)), count
+            )
+        )
+        assertNull(fallback(403, 1))
+        assertNotNull("asking again did not help", fallback(403, 4))
+        assertNotNull(fallback(503, 1))
     }
 }

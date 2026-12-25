@@ -39,27 +39,30 @@ class StreamResolver(
     override fun resolveDataSpec(dataSpec: DataSpec): DataSpec {
         val trackUrl = TrackMediaItems.trackUrl(dataSpec.uri)
             ?: return dataSpec.buildUpon().setHttpRequestHeaders(hlsHeaders).build()
-        localUri(trackUrl)?.let {
+        val itag = TrackMediaItems.itag(dataSpec.uri)
+        if (itag == null) localUri(trackUrl)?.let {
             loudness[trackUrl] = localLoudness(trackUrl)
             return dataSpec.buildUpon().setUri(it).build()
         }
         val fresh = stale.contains(trackUrl)
-        val res = extract(if (fresh) RetryRules.retryUrl(trackUrl, refusals[trackUrl] ?: 1) else trackUrl)
-        if (!res.ok) {
-            throw StreamUnavailableException(
-                res.errorCode, NativeError.message(res.errorCode, res.errorDetail)
-            )
+        val res = open(trackUrl)
+        if (itag != null) {
+            val file = res.streams.find { it.itag == itag }
+                ?: throw StreamUnavailableException(NativeError.NO_MEDIA, InterfaceText.SONG_UNAVAILABLE)
+            return dataSpec.buildUpon().setUri(file.url).setHttpRequestHeaders(headersOf(res)).build()
         }
-        stale.remove(trackUrl)
-        loudness[trackUrl] = res.loudnessDb
         val high = SoundChoice.useHigh(
             before = clearer[trackUrl], available = res.urlAudioHigh.isNotBlank(),
             fromStart = dataSpec.position == 0L, refused = fresh
         )
         clearer[trackUrl] = high
-        val address = if (high) res.urlAudioHigh else res.urlAudio.ifBlank { res.urlVideo }
+        val address = when {
+            TrackMediaItems.hasVideo(dataSpec.uri) && RetryRules.isHls(res.urlVideo) -> res.urlVideo
+            high -> res.urlAudioHigh
+            else -> res.urlAudio.ifBlank { res.urlVideo }
+        }
         if (address.isBlank()) throw StreamUnavailableException(NativeError.NO_MEDIA, InterfaceText.SONG_UNAVAILABLE)
-        val headers = res.headers.filter { it.key.isNotBlank() && it.value.isNotBlank() }
+        val headers = headersOf(res)
         val expectsLive = TrackMediaItems.isLive(dataSpec.uri)
         if (RetryRules.isHls(address)) {
             hlsHeaders = headers
@@ -69,6 +72,32 @@ class StreamResolver(
         }
         return dataSpec.buildUpon().setUri(address).setHttpRequestHeaders(headers).build()
     }
+
+    /** The description of a video, with every resolution. See [VideoManifest]. */
+    fun describe(uri: Uri): String {
+        val trackUrl = TrackMediaItems.trackUrl(uri) ?: throw NoPictureException()
+        val res = open(trackUrl)
+        if (res.streams.isEmpty() && RetryRules.isHls(res.urlAudio.ifBlank { res.urlVideo })) throw HlsStreamException()
+        return VideoManifest.of(
+            res.streams, clearerSound = clearer[trackUrl] != false,
+            seconds = VideoManifest.seconds(res.streams, res.durationSec)
+        ) { TrackMediaItems.fileUri(trackUrl, it).toString() } ?: throw NoPictureException()
+    }
+
+    private fun open(trackUrl: String): ExtractResult {
+        val fresh = stale.contains(trackUrl)
+        val res = extract(if (fresh) RetryRules.retryUrl(trackUrl, refusals[trackUrl] ?: 1) else trackUrl)
+        if (!res.ok) {
+            throw StreamUnavailableException(
+                res.errorCode, NativeError.message(res.errorCode, res.errorDetail)
+            )
+        }
+        stale.remove(trackUrl)
+        loudness[trackUrl] = res.loudnessDb
+        return res
+    }
+
+    private fun headersOf(res: ExtractResult) = res.headers.filter { it.key.isNotBlank() && it.value.isNotBlank() }
 
     /** How loud a song that was already opened is; 0 when unknown. */
     fun loudnessOf(uri: Uri?): Double = uri?.let(TrackMediaItems::trackUrl)?.let(loudness::get) ?: 0.0
@@ -131,7 +160,7 @@ class StreamErrorPolicy(private val onRefused: (Uri) -> Unit) : DefaultLoadError
     override fun getRetryDelayMsFor(info: LoadErrorHandlingPolicy.LoadErrorInfo): Long {
         val error = info.exception
         val delay = when {
-            error is HlsStreamException -> null
+            error is HlsStreamException || error is NoPictureException -> null
             error is StreamUnavailableException ->
                 if (NativeError.isTransient(error.code)) RetryRules.networkDelayMs(info.errorCount) else null
             error is HttpDataSource.InvalidResponseCodeException && RetryRules.isRefusal(error.responseCode) -> {
@@ -142,6 +171,17 @@ class StreamErrorPolicy(private val onRefused: (Uri) -> Unit) : DefaultLoadError
             else -> return super.getRetryDelayMsFor(info)
         }
         return delay ?: androidx.media3.common.C.TIME_UNSET
+    }
+
+    /** A refused address is asked again; without this, the player would only leave that resolution out. */
+    override fun getFallbackSelectionFor(
+        options: LoadErrorHandlingPolicy.FallbackOptions,
+        info: LoadErrorHandlingPolicy.LoadErrorInfo
+    ): LoadErrorHandlingPolicy.FallbackSelection? {
+        val refused = (info.exception as? HttpDataSource.InvalidResponseCodeException)
+            ?.let { RetryRules.isRefusal(it.responseCode) } == true
+        return if (refused && info.errorCount <= RetryRules.MAX_REFUSALS) null
+        else super.getFallbackSelectionFor(options, info)
     }
 
     // While another attempt is scheduled, the player waits instead of giving up on the song.

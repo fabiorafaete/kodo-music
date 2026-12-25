@@ -12,6 +12,8 @@ object TrackMediaItems {
     const val SCHEME = "ytlite"
     private const val PARAM_URL = "u"
     private const val PARAM_LIVE = "live"
+    private const val PARAM_VIDEO = "video"
+    private const val PARAM_ITAG = "itag"
     private const val KEY_DURATION = "duration"
     private const val KEY_LIVE = "live"
 
@@ -39,6 +41,20 @@ object TrackMediaItems {
         return item.buildUpon().setUri(uriFor(url, isLive(item))).setMimeType(mimeType(isLive(item))).build()
     }
 
+    /** The same song, with or without its picture. */
+    fun withVideo(item: MediaItem, on: Boolean): MediaItem {
+        val url = item.requestMetadata.mediaUri?.toString() ?: return item
+        return item.buildUpon().setUri(uriFor(url, isLive(item), on)).setMimeType(mimeType(isLive(item), on)).build()
+    }
+
+    fun hasVideo(uri: Uri?): Boolean = uri?.scheme == SCHEME && uri.getBooleanQueryParameter(PARAM_VIDEO, false)
+
+    /** One of the files of a video. It does not change when the real address expires. */
+    fun fileUri(trackUrl: String, itag: Int): Uri =
+        uriFor(trackUrl, live = false).buildUpon().appendQueryParameter(PARAM_ITAG, itag.toString()).build()
+
+    fun itag(uri: Uri): Int? = if (uri.scheme == SCHEME) uri.getQueryParameter(PARAM_ITAG)?.toIntOrNull() else null
+
     fun isLive(item: MediaItem?): Boolean = item?.mediaMetadata?.extras?.getBoolean(KEY_LIVE) == true
 
     /** The list did not say so, but the address showed that this is a broadcast. */
@@ -63,13 +79,18 @@ object TrackMediaItems {
 
     fun isLive(uri: Uri): Boolean = uri.scheme == SCHEME && uri.getBooleanQueryParameter(PARAM_LIVE, false)
 
-    private fun uriFor(url: String, live: Boolean): Uri =
+    private fun uriFor(url: String, live: Boolean, video: Boolean = false): Uri =
         Uri.Builder().scheme(SCHEME).authority("track").appendQueryParameter(PARAM_URL, url)
             .apply { if (live) appendQueryParameter(PARAM_LIVE, "true") }
+            .apply { if (video) appendQueryParameter(PARAM_VIDEO, "true") }
             .build()
 
-    /** Broadcasts come as an HLS list, which the player only recognizes by this type. */
-    private fun mimeType(live: Boolean): String? = if (live) MimeTypes.APPLICATION_M3U8 else null
+    /** Broadcasts come as an HLS list and videos as a [VideoManifest]: the player only recognizes them by this type. */
+    private fun mimeType(live: Boolean, video: Boolean = false): String? = when {
+        live -> MimeTypes.APPLICATION_M3U8
+        video -> MimeTypes.APPLICATION_MPD
+        else -> null
+    }
 
     private fun extras(duration: String, live: Boolean) = Bundle().apply {
         putString(KEY_DURATION, duration)
