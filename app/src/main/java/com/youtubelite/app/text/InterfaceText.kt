@@ -53,6 +53,16 @@ object InterfaceText {
         "lofi hip hop radio" to "lofi hip hop radio",
         "jazz live radio" to "jazz live radio"
     )
+    /** Names that the recognizer of Portuguese does not expect. It is told them before it listens. */
+    val FOREIGN_NAMES = listOf(
+        "Giulia Be", "Billie Eilish", "Lady Gaga", "Michael Jackson", "Taylor Swift", "Ed Sheeran", "Justin Bieber",
+        "Rihanna", "Beyoncé", "Adele", "Bruno Mars", "The Weeknd", "Coldplay", "Maroon 5", "Imagine Dragons", "Linkin Park",
+        "Guns N' Roses", "Queen", "The Beatles", "Pink Floyd", "Nirvana", "Metallica", "AC/DC", "Bon Jovi", "Aerosmith",
+        "Red Hot Chili Peppers", "Eminem", "Drake", "Post Malone", "Dua Lipa", "Ariana Grande", "Katy Perry", "Miley Cyrus",
+        "Shawn Mendes", "Sam Smith", "Harry Styles", "One Direction", "Olivia Rodrigo", "Sabrina Carpenter", "Lana Del Rey",
+        "Whitney Houston", "Celine Dion", "Mariah Carey", "Madonna", "Elton John", "Phil Collins", "Bee Gees", "ABBA",
+        "Bob Marley", "Scorpions", "U2", "Evanescence", "David Guetta", "Alok", "Shakira", "Bad Bunny", "Luis Fonsi", "BTS"
+    )
     const val NOTHING_LIVE = "Nenhuma transmissão ao vivo encontrada agora"
     /** The reasons that say what the person can do. The others are technical. */
     val PLAYBACK_REASONS get() = setOf(

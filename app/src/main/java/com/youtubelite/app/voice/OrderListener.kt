@@ -10,6 +10,7 @@ import android.os.Looper
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
+import com.youtubelite.app.text.InterfaceText
 import kotlin.coroutines.resume
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
@@ -112,6 +113,9 @@ class OrderListener(private val context: Context) {
         putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, MAX_READINGS)
         putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, SILENCE_COMPLETE_MS)
         putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, SILENCE_POSSIBLE_MS)
+        if (Build.VERSION.SDK_INT >= 33) {
+            putStringArrayListExtra(RecognizerIntent.EXTRA_BIASING_STRINGS, ArrayList(InterfaceText.FOREIGN_NAMES))
+        }
         if (sound != null && Build.VERSION.SDK_INT >= 33) {
             putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE, sound.reader)
             putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_CHANNEL_COUNT, 1)
