@@ -18,6 +18,7 @@ import com.youtubelite.app.tv.TvDevice
 import com.youtubelite.app.ui.GesturePad
 import com.youtubelite.app.ui.SeekRow
 import com.youtubelite.app.ui.SwipeTracker
+import com.youtubelite.app.ui.TwoFingerGestureHelper
 import com.youtubelite.app.ui.VideoActivity
 import com.youtubelite.app.ui.VideoFit
 import java.time.Duration
@@ -125,14 +126,26 @@ class VideoScreenTest : ScreenTestBase() {
     }
 
     @Test
-    fun theAreaOfTheSongsKeepsItsDirections() {
-        fun drag(upIsNext: Boolean, dx: Float, dy: Float) =
-            SwipeTracker(40f).also { it.upIsNext = upIsNext; it.start(0f, 0f) }.move(dx, dy)
-        assertEquals(SwipeTracker.Swipe.NEXT, drag(false, 0f, 50f))
-        assertEquals(SwipeTracker.Swipe.PREVIOUS, drag(false, 0f, -50f))
-        assertEquals(SwipeTracker.Swipe.NEXT, drag(true, 0f, -50f))
-        assertEquals("to the left is next in both", drag(false, -50f, 0f), drag(true, -50f, 0f))
-        assertNull(drag(true, 0f, -30f))
+    fun songsAndVideosHaveTheSameDirections() {
+        fun drag(dx: Float, dy: Float) = SwipeTracker(40f).also { it.start(0f, 0f) }.move(dx, dy)
+        assertEquals(SwipeTracker.Swipe.NEXT, drag(0f, -50f))
+        assertEquals(SwipeTracker.Swipe.PREVIOUS, drag(0f, 50f))
+        assertEquals(SwipeTracker.Swipe.NEXT, drag(-50f, 0f))
+        assertNull(drag(0f, -30f))
+
+        val got = mutableListOf<String>()
+        val helper = TwoFingerGestureHelper(onTwoFingerDown = { got += "down" }, onTwoFingerUp = { got += "up" })
+        fun two(action: Int, y: Float) = MotionEvent.obtain(0, 0, action, 2,
+            Array(2) { i -> MotionEvent.PointerProperties().apply { id = i } },
+            Array(2) { i -> MotionEvent.PointerCoords().apply { x = i * 200f; this.y = y } }, 0, 0, 1f, 1f, 0, 0, 0, 0)
+            .let { helper.onTouchEvent(it); it.recycle() }
+        two(MotionEvent.ACTION_POINTER_DOWN or (1 shl MotionEvent.ACTION_POINTER_INDEX_SHIFT), 900f)
+        two(MotionEvent.ACTION_MOVE, 500f)
+        assertEquals(listOf("up"), got)
+
+        val pad = open { it }.findViewById<GesturePad>(R.id.gesturePad)
+        val info = AccessibilityNodeInfo.obtain().also(pad::onInitializeAccessibilityNodeInfo)
+        assertEquals("Arraste para cima para a próxima música, para baixo para a anterior", info.stateDescription)
     }
 
     @Test

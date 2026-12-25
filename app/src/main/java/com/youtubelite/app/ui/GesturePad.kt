@@ -27,9 +27,8 @@ class GesturePad @JvmOverloads constructor(context: Context, attrs: AttributeSet
     private var nextLabel = R.string.a11y_next_song
     private var previousLabel = R.string.a11y_previous_song
 
-    /** Over a video: up brings the next one, as in every app of short videos. */
+    /** Over a video only the words change. */
     fun useAsVideo() {
-        swipe.upIsNext = true
         hint = R.string.video_area_hint
         nextLabel = R.string.next_video
         previousLabel = R.string.previous_video
@@ -100,11 +99,9 @@ object GestureSupport {
         screenReader || manufacturer.trim().lowercase() in BRANDS
 }
 
-/** Recognizes a drag: down or left goes forward; up or right goes back. With [upIsNext], up goes forward and down back. */
+/** Recognizes a drag: up or left goes forward, as in the apps of short videos; down or right goes back. */
 class SwipeTracker(private val minDistancePx: Float) {
     enum class Swipe { NEXT, PREVIOUS }
-
-    var upIsNext = false
 
     private var startX = 0f
     private var startY = 0f
@@ -139,7 +136,7 @@ class SwipeTracker(private val minDistancePx: Float) {
         val dy = y - startY
         if (maxOf(kotlin.math.abs(dx), kotlin.math.abs(dy)) < minDistancePx) return null
         done = true
-        val forward = if (kotlin.math.abs(dx) > kotlin.math.abs(dy)) dx < 0 else (dy > 0) != upIsNext
+        val forward = if (kotlin.math.abs(dx) > kotlin.math.abs(dy)) dx < 0 else dy < 0
         return if (forward) Swipe.NEXT else Swipe.PREVIOUS
     }
 }

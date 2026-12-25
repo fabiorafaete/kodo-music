@@ -5,8 +5,9 @@ import kotlin.math.abs
 
 /**
  * Detects 2-finger vertical swipes anywhere on screen when TalkBack is not intercepting:
- * - 2 fingers down -> next track
- * - 2 fingers up -> previous track
+ * - 2 fingers up -> next track
+ * - 2 fingers down -> previous track
+ * The same directions as one finger in [GesturePad].
  */
 class TwoFingerGestureHelper(
     private val minSwipePx: Float = 90f,

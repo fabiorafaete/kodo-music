@@ -14,6 +14,7 @@
 
 ### Mudou
 
+- Os gestos das músicas agora são iguais aos dos vídeos: arraste para cima para a próxima e para baixo para a anterior, com um dedo na "Área de gestos" ou com dois dedos em qualquer lugar da tela. Antes era o contrário.
 - As músicas tocam com som mais limpo, principalmente nos agudos. Os downloads continuam no formato que qualquer player abre.
 - A busca começa pelas músicas oficiais do YouTube Music, porque muitas cópias enviadas ao YouTube por outras pessoas têm som ruim. As outras aparecem só no fim da lista.
 - A busca ficou mais simples: saiu a segunda linha de filtros. Use as guias Músicas e Playlists para escolher o que procurar.

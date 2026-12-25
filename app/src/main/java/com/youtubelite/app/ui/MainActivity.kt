@@ -103,8 +103,8 @@ class MainActivity : AppCompatActivity() {
         }
 
         twoFingerHelper = TwoFingerGestureHelper(
-            onTwoFingerDown = { vm.playNext() },
-            onTwoFingerUp = { vm.playPrevious() }
+            onTwoFingerDown = { vm.playPrevious() },
+            onTwoFingerUp = { vm.playNext() }
         )
 
         playerPanel = PlayerPanel(binding, vm, ::toast, { vm.hasVideo }, ::openVideo)

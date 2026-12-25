@@ -150,15 +150,17 @@ class NativeGatewayTest {
     fun dragWorksWithOneOrTwoFingers() {
         val s = SwipeTracker(40f)
         s.start(100f, 100f)
-        assertNull(s.move(100f, 120f))
-        assertEquals(SwipeTracker.Swipe.NEXT, s.move(100f, 150f))
-        assertNull(s.move(100f, 300f)) // one track per gesture
+        assertNull(s.move(100f, 80f))
+        assertEquals(SwipeTracker.Swipe.NEXT, s.move(100f, 50f))
+        assertNull(s.move(100f, 0f)) // one track per gesture
+        s.start(100f, 100f)
+        assertEquals(SwipeTracker.Swipe.PREVIOUS, s.move(100f, 150f))
         s.start(100f, 100f)
         assertEquals(SwipeTracker.Swipe.PREVIOUS, s.move(160f, 110f))
         s.start(100f, 100f)
         s.skipNextDistance() // the second finger landed far away: the center jumped, but nobody dragged
         assertNull(s.move(300f, 300f))
-        assertEquals(SwipeTracker.Swipe.PREVIOUS, s.move(300f, 240f))
+        assertEquals(SwipeTracker.Swipe.NEXT, s.move(300f, 240f))
     }
 
     @Test

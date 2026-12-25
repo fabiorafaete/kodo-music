@@ -14,6 +14,7 @@ The person using this app may be blind. Every screen must work with TalkBack alo
 - Live regions are only for what the person is waiting for: status, errors and update progress. Progress is spoken
   every 10 percent, never on every change. Do not set the same text again (`setTextIfChanged`).
 - Update rows in place. Recreating a row makes the screen reader lose its focus.
+- Up is next and down is previous, in songs and videos, with one finger or two.
 - Gestures always have another way: the buttons, and the actions "Próxima música" and "Música anterior". On Realme and
   Oppo the two-finger gesture does not arrive whole; `GesturePad` exists for that. The app decides when to show it
   (`GestureSupport`): there is no setting for gestures.
