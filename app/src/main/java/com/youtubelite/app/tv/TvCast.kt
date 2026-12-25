@@ -10,6 +10,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /** What a TV is showing for the app. */
@@ -49,6 +51,8 @@ class TvCast(
     private var link: TvLink? = null
     private var video: Job? = null
     private var id = ""
+    private var seeking: Job? = null
+    private val sending = Mutex()
     private var address = ""
     private var saidAt = 0L
     private var orderedAt = NEVER
@@ -82,6 +86,7 @@ class TvCast(
         this.id = id
         val before = video
         before?.cancel()
+        seeking?.cancel()
         address = ""
         durationMs = 0
         state?.let { change(it.copy(playing = playing, loading = playing, positionMs = fromMs)) }
@@ -180,7 +185,14 @@ class TvCast(
     fun seek(toMs: Long) {
         val before = state ?: return
         said(before.copy(positionMs = toMs))
-        if (!before.loading && video != null) order { it.seek(toMs) }
+        seeking?.cancel()
+        if (before.loading || video == null) return
+        orderedAt = now()
+        // A TV that is still going to a moment ignores another one: of many quick touches only the last is sent.
+        seeking = scope.launch {
+            delay(GATHER_MS)
+            order { it.seek(toMs) }
+        }
     }
 
     fun setVolume(volume: Int) {
@@ -211,16 +223,20 @@ class TvCast(
     private fun forget() {
         video?.cancel()
         video = null
+        seeking?.cancel()
         link = null
         address = ""
         state = null
     }
 
-    /** One that fails is not repeated: the next answer shows what the TV is really doing. */
+    /** One at a time, in the order of the person. One that fails is not repeated: the next answer shows what the TV is really doing. */
     private fun order(what: (TvLink) -> Unit) {
         val link = link ?: return
         orderedAt = now()
-        scope.launch(io) { runCatching { what(link) } }
+        scope.launch {
+            sending.withLock { withContext(io) { runCatching { what(link) } } }
+            orderedAt = now()
+        }
     }
 
     private fun said(next: TvState) {
@@ -238,6 +254,7 @@ class TvCast(
         private const val NEVER = Long.MIN_VALUE / 2
         private const val ASK_MS = 1_000L
         private const val OPENING_MS = 250L
+        private const val GATHER_MS = 300L
         private const val SETTLE_MS = 1_500L
         private const val OPEN_MS = 30_000L
         private const val MIN_SEEK_MS = 3_000L

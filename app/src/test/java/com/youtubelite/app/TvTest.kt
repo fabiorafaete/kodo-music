@@ -318,8 +318,8 @@ class TvTest {
         wait(10)
         cast.seek(50_000)
         cast.setVolume(130)
-        wait(10)
-        assertEquals(listOf("pause", "seek 50000", "volume 100"), tv.orders)
+        wait(400)
+        assertEquals(listOf("pause", "volume 100", "seek 50000"), tv.orders)
         assertEquals(50_000, cast.stop())
         assertNull(cast.state)
         wait(10)
@@ -374,6 +374,28 @@ class TvTest {
         wait(100)
         assertTrue("the TV is still there for another one", "load http://h/b.mp4" in tv.orders)
         assertFalse(cast.state!!.loading)
+    }
+
+    @Test
+    fun manyQuickTouchesGoToTheLastMoment() = runTest {
+        val cast = cast()
+        cast.load("a", 0, playing = true)
+        wait(3_000)
+        tv.orders.clear()
+        repeat(3) {
+            cast.seek(cast.positionMs + 10_000)
+            wait(150)
+        }
+        val wanted = cast.positionMs
+        assertTrue("shown at once", wanted > 30_000)
+        wait(500)
+        assertEquals(1, tv.orders.size)
+        assertTrue(tv.orders.single().removePrefix("seek ").toLong() in wanted - 500..wanted)
+        tv.orders.clear()
+        cast.seek(50_000)
+        cast.load("b", 0, playing = true)
+        wait(1_000)
+        assertFalse("it was for the video before", "seek 50000" in tv.orders)
     }
 
     @Test
