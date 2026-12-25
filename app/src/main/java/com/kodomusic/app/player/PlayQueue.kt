@@ -103,7 +103,8 @@ class PlayQueue(
     }
 
     private companion object {
-        const val EXTEND_WHEN_LEFT = 3
+        /** More than [ReadyAhead.HOW_MANY]: who skips several at once must not reach the end. */
+        const val EXTEND_WHEN_LEFT = 8
         const val MAX_QUEUE = 500
     }
 }

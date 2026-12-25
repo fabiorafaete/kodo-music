@@ -108,9 +108,12 @@ class StreamResolver(
 
     /** The native library keeps the answer: opening this song later does not wait for it. */
     fun warmUp(uri: Uri) {
-        val trackUrl = TrackMediaItems.trackUrl(uri) ?: return
-        if (localUri(trackUrl) == null) runCatching { extract(trackUrl) }
+        TrackMediaItems.trackUrl(uri)?.let(::warmUp)
     }
+
+    /** Null when there was nothing to ask: the song is on the phone. */
+    fun warmUp(trackUrl: String): ExtractResult? =
+        if (localUri(trackUrl) == null) runCatching { extract(trackUrl) }.getOrNull() else null
 
     /** The server refused the address: next time, ask for another one instead of the cached one. */
     fun onRefused(uri: Uri) {
