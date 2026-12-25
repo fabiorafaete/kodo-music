@@ -61,7 +61,7 @@ class VideoActivity : AppCompatActivity() {
         b.videoRoot.avoidSystemBars()
         onBackPressedDispatcher.addCallback(this, leaveFullScreen)
         player = PlayerConnection(this) { render(it) }
-        tvChooser = TvChooser(this, player::showInTv, { now.tv }) { render(now) }
+        tvChooser = TvChooser(this, player::showInTv, { now }) { render(now) }
         seekRow = SeekRow(b.sbVideoPosition, b.tvVideoPosition, b.tvVideoDuration, { player.timeline }, player::seekTo)
         setupButtons()
         setupVolume()
@@ -124,7 +124,8 @@ class VideoActivity : AppCompatActivity() {
 
     // --- What is playing ---
 
-    private fun render(now: NowPlaying) {
+    @VisibleForTesting
+    internal fun render(now: NowPlaying) {
         this.now = now
         val track = now.track
         b.tvVideoTitle.setTextIfChanged(track?.title ?: getString(R.string.no_video_playing))
@@ -143,19 +144,32 @@ class VideoActivity : AppCompatActivity() {
         b.ivVideoCover.showCover(track?.thumbnail.orEmpty())
         b.btnQuality.isVisible = picture.qualities.size > 1
         showQuality()
-        b.btnTv.describeIfChanged(
-            if (now.tv.isBlank()) getString(R.string.watch_on_tv) else getString(R.string.watching_on_tv, now.tv)
-        )
+        renderTvButton(now)
         renderStatus(now, soundOnly = now.playing && !now.buffering && !picture.available)
         // The screen stays on while there is something to see.
         if (now.playing && now.tv.isBlank() && picture.available) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
     }
 
+    /** As in the other apps: the screen of the icon is full while a TV is connected. */
+    private fun renderTvButton(now: NowPlaying) {
+        val connected = now.tv.isNotBlank()
+        b.btnTv.setIconResource(if (connected) R.drawable.ic_tv_connected else R.drawable.ic_tv)
+        b.btnTv.setIconTintResource(if (connected) R.color.accent_cyan else R.color.text_primary)
+        b.btnTv.describeIfChanged(
+            when {
+                now.connectingTo.isNotBlank() -> getString(R.string.tv_connecting, now.connectingTo)
+                connected -> getString(R.string.watching_on_tv, now.tv)
+                else -> getString(R.string.watch_on_tv)
+            }
+        )
+    }
+
     private fun renderStatus(now: NowPlaying, soundOnly: Boolean) {
         b.videoRoot.removeCallbacks(tellSoundOnly)
         val message = when {
             tvChooser.searching -> getString(R.string.tv_searching)
+            now.connectingTo.isNotBlank() -> getString(R.string.tv_connecting, now.connectingTo)
             now.error.isNotBlank() -> now.error
             now.tv.isNotBlank() -> getString(R.string.tv_showing, now.tv)
             else -> ""

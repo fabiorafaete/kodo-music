@@ -17,6 +17,7 @@ import com.google.common.util.concurrent.ListenableFuture
 import com.youtubelite.app.data.ListSource
 import com.youtubelite.app.data.TrackItem
 import com.youtubelite.app.text.InterfaceText
+import com.youtubelite.app.tv.TvDevice
 
 data class NowPlaying(
     val track: TrackItem? = null,
@@ -25,7 +26,9 @@ data class NowPlaying(
     val buffering: Boolean = false,
     val error: String = "",
     /** Name of the TV that is showing it; empty in the phone. */
-    val tv: String = ""
+    val tv: String = "",
+    /** Name of the TV that is being opened, or empty. */
+    val connectingTo: String = ""
 )
 
 data class Timeline(
@@ -153,10 +156,14 @@ class PlayerConnection(private val context: Context, private val onChange: (NowP
 
     // --- TV ---
 
-    /** Sends what is playing to the TV at [location], or brings it back to the phone when null. */
-    fun showInTv(location: String?) = run {
+    /** Sends what is playing to [tv], or brings it back to the phone when null. */
+    fun showInTv(tv: TvDevice?) = run {
         it.sendCustomCommand(
-            PlaybackService.COMMAND_TV, Bundle().apply { putString(PlaybackService.ARG_TV, location.orEmpty()) }
+            PlaybackService.COMMAND_TV,
+            Bundle().apply {
+                putString(PlaybackService.ARG_TV, tv?.location.orEmpty())
+                putString(PlaybackService.ARG_TV_CONNECTING, tv?.name.orEmpty())
+            }
         )
     }
 
@@ -250,7 +257,8 @@ class PlayerConnection(private val context: Context, private val onChange: (NowP
             buffering = wantsToPlay(c) && c.playbackState == Player.STATE_BUFFERING,
             error = c.playerError?.let { InterfaceText.playbackError(playbackReason(it), video) }
                 ?: c.sessionExtras.getString(PlaybackService.ARG_TV_ERROR).orEmpty(),
-            tv = c.sessionExtras.getString(PlaybackService.ARG_TV).orEmpty()
+            tv = c.sessionExtras.getString(PlaybackService.ARG_TV).orEmpty(),
+            connectingTo = c.sessionExtras.getString(PlaybackService.ARG_TV_CONNECTING).orEmpty()
         ))
     }
 }

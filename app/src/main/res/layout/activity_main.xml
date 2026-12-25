@@ -580,6 +580,16 @@
                 android:visibility="gone" />
 
             <TextView
+                android:id="@+id/tvPlayerTv"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="@color/accent_cyan"
+                android:textSize="14sp"
+                android:visibility="gone" />
+
+            <TextView
                 android:id="@+id/tvPlayerError"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

@@ -163,6 +163,8 @@ class PlayerPanel(
             .filter { it.isNotBlank() }.joinToString(" • ")
         b.tvArtist.setTextIfChanged(detail)
         b.tvArtist.isVisible = detail.isNotBlank()
+        b.tvPlayerTv.isVisible = now.tv.isNotBlank()
+        if (now.tv.isNotBlank()) b.tvPlayerTv.setTextIfChanged(context.getString(R.string.tv_showing, now.tv))
         b.tvPlayerError.isVisible = now.error.isNotBlank()
         b.tvPlayerError.setTextIfChanged(now.error)
 
@@ -170,8 +172,8 @@ class PlayerPanel(
 
         b.rowSeek.isVisible = track != null && !live // a broadcast has no position to choose
         b.btnLikeTrack.isEnabled = track != null
-        // Invisible and not gone: keeps "play" in the middle.
-        b.btnVideo.visibility = if (track != null && hasVideo()) View.VISIBLE else View.INVISIBLE
+        // Invisible and not gone: keeps "play" in the middle. With a TV, it is the way to disconnect it.
+        b.btnVideo.visibility = if (track != null && (hasVideo() || now.tv.isNotBlank())) View.VISIBLE else View.INVISIBLE
         b.btnPlayPause.showPlaying(now.playing)
     }
 

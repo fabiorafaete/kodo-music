@@ -18,6 +18,7 @@ import com.youtubelite.app.tv.TvDevice
 import com.youtubelite.app.ui.GesturePad
 import com.youtubelite.app.ui.SeekRow
 import com.youtubelite.app.ui.SwipeTracker
+import com.youtubelite.app.ui.TvChooser
 import com.youtubelite.app.ui.TwoFingerGestureHelper
 import com.youtubelite.app.ui.VideoActivity
 import com.youtubelite.app.ui.VideoFit
@@ -35,6 +36,7 @@ import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowDialog
+import org.robolectric.shadows.ShadowToast
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -231,7 +233,64 @@ class VideoScreenTest : ScreenTestBase() {
         assertEquals(Settings.ACTION_CAST_SETTINGS, shadowOf(a).nextStartedActivity.action)
         a.tvChooser.choose(emptyList())
         idle()
-        assertEquals("mirroring is there without any TV", listOf<Any>("Espelhar a tela do celular"), options())
+        assertEquals("mirroring is there without any TV", listOf<Any>("Procurar de novo", "Espelhar a tela do celular"), options())
+    }
+
+    @Test
+    fun aConnectedTvIsDisconnectedWithoutSearching() {
+        val a = video().get()
+        val asked = mutableListOf<TvDevice?>()
+        var now = NowPlaying(songs[0], tv = "Sala")
+        val chooser = TvChooser(a, { asked += it }, { now }) {}
+        fun dialog() = ShadowDialog.getLatestDialog() as AlertDialog
+        fun options() = dialog().listView.adapter.let { l -> (0 until l.count).map(l::getItem) }
+        chooser.open()
+        idle()
+        assertFalse(chooser.searching)
+        assertEquals(listOf<Any>("Desconectar e continuar no celular", "Trocar de TV"), options())
+        dialog().listView.performItemClick(null, 0, 0)
+        assertEquals(listOf<TvDevice?>(null), asked)
+        assertEquals("Desconectado da TV", ShadowToast.getTextOfLatestToast())
+
+        now = NowPlaying(songs[0], connectingTo = "Quarto")
+        chooser.open()
+        idle()
+        assertEquals(listOf<Any>("Cancelar a conexão", "Trocar de TV"), options())
+        dialog().listView.performItemClick(null, 0, 0)
+        assertEquals(listOf<TvDevice?>(null, null), asked)
+
+        val sala = TvDevice("Sala", "http://192.168.0.5/a")
+        chooser.choose(listOf(sala))
+        idle()
+        dialog().listView.performItemClick(null, 0, 0)
+        assertEquals(sala, asked.last())
+    }
+
+    @Test
+    fun screensSayWhereTheVideoIs() {
+        val a = video().get()
+        val button = a.findViewById<View>(R.id.btnTv)
+        val status = a.findViewById<TextView>(R.id.tvVideoStatus)
+        a.render(NowPlaying(songs[0], connectingTo = "Sala"))
+        assertEquals("Conectando à TV Sala", status.text.toString())
+        assertEquals("Conectando à TV Sala", button.contentDescription)
+        a.render(NowPlaying(songs[0], playing = true, tv = "Sala"))
+        assertEquals("Na TV Sala", status.text.toString())
+        assertEquals("Conectado à TV Sala. Desconectar ou trocar", button.contentDescription)
+        idle()
+        shot(a, "video-tv")
+        a.render(NowPlaying(songs[0], playing = true))
+        assertEquals("Assistir na TV", button.contentDescription)
+        assertFalse(status.isShown)
+
+        settings.songsWithoutVideo = true
+        val main = open { playing(it).copy(nowPlaying = NowPlaying(songs[0], playing = true, tv = "Sala")) }
+        val line = main.findViewById<TextView>(R.id.tvPlayerTv)
+        assertEquals("Na TV Sala", line.text.toString())
+        assertTrue("the way to disconnect", line.isShown && main.findViewById<View>(R.id.btnVideo).isShown)
+        shot(main, "main-tv")
+        set(main, ::playing)
+        assertFalse(line.isShown)
     }
 
     @Test

@@ -146,8 +146,16 @@ class PlaybackService : MediaSessionService() {
 
     private var inTv: String? = null
 
-    private fun watchOnTv(location: String) = tv.open(location) { name, positionInOther ->
-        val item = player.currentMediaItem ?: return@open leaveTv()
+    private var connectingTo = ""
+
+    private fun watchOnTv(location: String, tvName: String) {
+        // Until it answers, the video stays where it is.
+        tellTv(tv.cast.state?.name.orEmpty(), "", connecting = tvName)
+        tv.open(location, ::sendTo)
+    }
+
+    private fun sendTo(name: String, positionInOther: Long?) {
+        val item = player.currentMediaItem ?: return leaveTv()
         val at = positionInOther ?: player.currentPosition
         inTv = item.mediaId
         player.pause()
@@ -167,7 +175,7 @@ class PlaybackService : MediaSessionService() {
 
     /** Goes on in the phone, from the same moment. */
     private fun backToPhone() {
-        if (!tv.active) return
+        if (!tv.active) return leaveTv()
         val playing = tv.cast.state?.playing == true
         leaveTv()
         player.prepare()
@@ -175,7 +183,12 @@ class PlaybackService : MediaSessionService() {
     }
 
     private fun leaveTv() {
-        if (tv.active) afterTv(tv.stop(), "")
+        if (tv.active) {
+            afterTv(tv.stop(), "")
+        } else if (connectingTo.isNotEmpty()) { // the person gave up waiting
+            tv.stop()
+            tellTv("", "")
+        }
     }
 
     private fun afterTv(positionMs: Long, reason: String) {
@@ -187,12 +200,16 @@ class PlaybackService : MediaSessionService() {
         queue.save()
     }
 
-    private fun tellTv(name: String, reason: String) = mediaSession?.setSessionExtras(
-        Bundle().apply {
-            putString(ARG_TV, name)
-            putString(ARG_TV_ERROR, reason)
-        }
-    )
+    private fun tellTv(name: String, reason: String, connecting: String = "") {
+        connectingTo = connecting
+        mediaSession?.setSessionExtras(
+            Bundle().apply {
+                putString(ARG_TV, name)
+                putString(ARG_TV_ERROR, reason)
+                putString(ARG_TV_CONNECTING, connecting)
+            }
+        )
+    }
 
     private inner class TvEvents : TvOutput.Events {
         override fun onTvChanged() {
@@ -357,7 +374,9 @@ class PlaybackService : MediaSessionService() {
                     player.pauseAtEndOfMediaItems = !enabled
                 }
                 COMMAND_LOWER_VOLUME -> ducking.lower(args.getBoolean(ARG_ENABLED))
-                COMMAND_TV -> args.getString(ARG_TV).let { if (it.isNullOrBlank()) backToPhone() else watchOnTv(it) }
+                COMMAND_TV -> args.getString(ARG_TV).let { 
+                    if (it.isNullOrBlank()) backToPhone() else watchOnTv(it, args.getString(ARG_TV_CONNECTING).orEmpty())
+                }
                 COMMAND_VIDEO -> picture.wanted = args.getBoolean(ARG_ENABLED)
                 COMMAND_SOURCE -> {
                     val source = ListSource.of(args.getString(ARG_KIND).orEmpty(), args.getString(ARG_QUERY).orEmpty())
@@ -412,6 +431,7 @@ class PlaybackService : MediaSessionService() {
         /** Where the TV is, in the command, and its name, in the extras of the session. Empty for the phone. */
         const val ARG_TV = "tv"
         const val ARG_TV_ERROR = "tv_error"
+        const val ARG_TV_CONNECTING = "tv_connecting"
     }
 }
 

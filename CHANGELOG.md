@@ -18,7 +18,8 @@ The notes that the app shows, in Portuguese, are in [release-notes/pt-BR](releas
   resolution, automatic or chosen from the ones of each video. One finger up brings the next video and down the previous
   one, also with TalkBack. Leaving the screen or the app keeps the sound and only turns the picture off.
 - "Assistir na TV", in the video screen: shows the video in a TV of the same Wi-Fi (DLNA), from the same moment and with the
-  queue. The control of the TV and the phone both pause, seek and change the volume. For the other TVs there is a shortcut
+  queue. The button says when it is connecting and connected, and then disconnects or changes the TV without searching
+  again. The player of the main screen also says which TV it is. The control of the TV and the phone both pause, seek and change the volume. For the other TVs there is a shortcut
   to the screen mirroring of Android.
 - "Desativar vídeo nas músicas", in the settings: songs are only heard. The videos of YouTube keep their picture.
 - The app opens in the tab and in the search that were open.
