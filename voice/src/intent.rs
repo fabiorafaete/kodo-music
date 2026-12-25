@@ -1010,6 +1010,9 @@ fn kind_at(keys: &[&str], from: usize) -> (Kind, usize) {
         at
     };
     let last = article + 1 >= keys.len();
+    if let Some(at) = best_of(keys, article) {
+        return artist_at(keys, at);
+    }
     match keys.get(article).copied().unwrap_or("") {
         // "A Banda" is a song: nothing says which band.
         "artista" | "cantor" | "cantora" | "banda" | "dupla" | "grupo" | "album" | "disco"
@@ -1057,6 +1060,23 @@ fn kind_at(keys: &[&str], from: usize) -> (Kind, usize) {
         // The article may belong to the name: "A Banda", "O Sol".
         _ => (Kind::Any, from),
     }
+}
+
+/// "as melhores da Ana Castela", "as músicas mais tocadas do Djavan": where the name of the artist begins.
+fn best_of(keys: &[&str], from: usize) -> Option<usize> {
+    let songs = |at: usize| {
+        at + usize::from(matches!(
+            keys.get(at),
+            Some(&("musicas" | "cancoes" | "sucessos" | "hits"))
+        ))
+    };
+    let at = songs(from);
+    let at = match keys.get(at..)? {
+        ["melhores" | "maiores", ..] => songs(at + 1),
+        ["mais", "tocadas" | "ouvidas" | "famosas", ..] => at + 2,
+        _ => return None,
+    };
+    (at + 1 < keys.len() && OF.contains(&keys[at])).then_some(at + 1)
 }
 
 const ARTIST_NOUNS: &[&str] = &["cantor", "cantora", "banda", "dupla", "grupo", "artista"];
@@ -1361,6 +1381,29 @@ mod tests {
                 "",
                 "",
             ),
+            (
+                "toca as melhores da Ana Castela",
+                Kind::Artist,
+                "Ana Castela",
+                "",
+                "",
+            ),
+            (
+                "toca as músicas mais tocadas da cantora Ana Castela",
+                Kind::Artist,
+                "Ana Castela",
+                "",
+                "",
+            ),
+            (
+                "toca as melhores músicas do Djavan",
+                Kind::Artist,
+                "Djavan",
+                "",
+                "",
+            ),
+            ("toca Melhores Amigos", Kind::Any, "Melhores Amigos", "", ""),
+            ("toca as melhores", Kind::Any, "as melhores", "", ""),
             (
                 "quero ouvir Tempo Perdido",
                 Kind::Any,

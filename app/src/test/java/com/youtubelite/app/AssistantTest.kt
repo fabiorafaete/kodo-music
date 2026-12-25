@@ -193,6 +193,7 @@ class AssistantTest {
         connected: Boolean = false,
         phoneSongs: Map<TrackItem, List<TrackItem>> = emptyMap(),
         private val online: Map<ListSource, List<TrackItem>> = emptyMap(),
+        private val hangs: ListSource? = null,
         private val network: suspend () -> Unit = {}
     ) {
         val asked = mutableListOf<ListSource>()
@@ -204,6 +205,7 @@ class AssistantTest {
         }
         private val finder = MusicFinder(CoroutineScope(SupervisorJob() + StandardTestDispatcher(scope.testScheduler)), catalog, { source, _ ->
             asked += source
+            if (source == hangs) awaitCancellation()
             if (source.kind != ListSource.Kind.DOWNLOADED) network()
             val items = if (source.kind == ListSource.Kind.DOWNLOADED) {
                 phoneSongs.entries.find { it.key.browseId == TrackItem.DOWNLOADED_PREFIX + source.arg }?.value
@@ -240,6 +242,56 @@ class AssistantTest {
         assertEquals(listOf("Evidências"), w.music.tracks.map { it.title })
         advanceUntilIdle()
         assertEquals(listOf("Evidências", "Sinônimos"), w.music.tracks.map { it.title })
+    }
+
+    private fun playlistsOf(q: String) = ListSource(ListSource.Kind.PLAYLISTS, q)
+    private val copies = ListSource(ListSource.Kind.COLLECTION, "VLPL7") to listOf(song("Cópia", "Canal"))
+
+    @Test
+    fun theOfficialSongComesBeforeAPlaylistOfSomeoneWithThatName() = runTest {
+        val w = World(this, online = mapOf(
+            search("Dona") to listOf(song("Dona de Mim")), playlistsOf("Dona") to listOf(list("Dona", "VLPL7")), copies
+        ))
+        assertEquals("", w.play("Dona"))
+        assertEquals("a better name is not enough", "play Dona de Mim", w.music.log.single())
+    }
+
+    @Test
+    fun anArtistSaidAloneBringsTheSongsOfTheSearch() = runTest {
+        val w = World(this, online = mapOf(
+            search("Ana") to listOf(song("Um", "Ana"), song("Dois", "Ana")),
+            playlistsOf("Ana") to listOf(list("Ana", "VLPL7")), copies
+        ))
+        assertEquals("", w.play("Ana"))
+        assertEquals(listOf("Um", "Dois"), w.music.tracks.map { it.title })
+        assertEquals(search("Ana"), w.music.source)
+    }
+
+    @Test
+    fun playlistsOfOtherPeopleAreTheLastResort() = runTest {
+        for (kind in listOf(VoiceKind.ANY, VoiceKind.ARTIST)) {
+            val w = World(this, online = mapOf(
+                search("sertanejo") to listOf(song("É Amor")), playlistsOf("sertanejo") to listOf(list("sertanejo", "VLPL7")), copies
+            ))
+            assertEquals("", w.play("sertanejo", kind))
+            assertEquals("play Cópia", w.music.log.single())
+        }
+    }
+
+    @Test
+    fun theOfficialSongDoesNotWaitForThePlaylists() = runTest {
+        val w = World(this, online = mapOf(search("Um") to listOf(song("Um"))), hangs = playlistsOf("Um"))
+        val before = testScheduler.currentTime
+        assertEquals("", w.play("Um"))
+        assertEquals("play Um", w.music.log.single())
+        assertEquals(before, testScheduler.currentTime)
+    }
+
+    @Test
+    fun whoSaysSongNeverGetsAPlaylist() = runTest {
+        val w = World(this, online = mapOf(playlistsOf("Dona") to listOf(list("Dona", "VLPL7")), copies))
+        assertEquals(InterfaceText.notFound("Dona"), w.play("Dona", VoiceKind.SONG))
+        assertTrue(w.music.log.isEmpty())
     }
 
     @Test

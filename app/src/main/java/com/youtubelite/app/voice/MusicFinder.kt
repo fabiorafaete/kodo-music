@@ -34,7 +34,8 @@ interface PhoneCatalog {
 
 /**
  * One search for songs, artists and playlists. What is on the phone answers at once, even without internet; only when it
- * is not good enough are the lists of the account and the internet asked, together.
+ * is not good enough are the lists of the account and the internet asked, together. The official songs come before the
+ * playlists of other people, which often hold copies with poor sound.
  */
 class MusicFinder(
     /** Requests go on here after nobody waits for them: the native library cannot be interrupted. */
@@ -48,16 +49,24 @@ class MusicFinder(
     private class Option(
         val item: TrackItem,
         val local: Boolean,
-        /** Came from a search for the name, and not from the lists of the person. */
-        val searched: Boolean = false,
         val open: suspend () -> Found?
     )
 
     suspend fun find(command: VoiceCommand): Found? = withContext(io) {
         val onPhone = phoneOptions(command)
         best(command, onPhone, GOOD_ON_PHONE)?.let { return@withContext it }
-        val online = onlineOptions(command)
-        best(command, onPhone + online, GOOD_ENOUGH) ?: firstPlaylist(command, online)
+        coroutineScope {
+            // Asked at the same time, so that the last resort does not add its wait to the other one.
+            val others = async { publicPlaylists(command) }
+            val mine = onPhone + officialOptions(command)
+            if (command.kind == VoiceKind.PLAYLIST || command.kind == VoiceKind.ALBUM) {
+                best(command, mine + others.await(), GOOD_ENOUGH) ?: firstPlaylist(command, others.await())
+            } else {
+                val found = best(command, mine, GOOD_ENOUGH) ?: best(command, others.await(), GOOD_ENOUGH)
+                others.cancel()
+                found
+            }
+        }
     }
 
     /** The first page of a list. A failure or a delay is a page that is not [SearchPage.ok]. */
@@ -104,7 +113,7 @@ class MusicFinder(
     /** The search knows what is in a playlist even when its name does not say it. */
     private suspend fun firstPlaylist(command: VoiceCommand, options: List<Option>): Found? =
         if (command.kind != VoiceKind.PLAYLIST) null
-        else options.filter { it.searched && fits(command, it.item) }.take(MAX_TRIES)
+        else options.filter { fits(command, it.item) }.take(MAX_TRIES)
             .firstNotNullOfOrNull { it.open() }?.copy(guessed = true)
 
     /** Who asks for a playlist does not want a song with that name. */
@@ -136,27 +145,37 @@ class MusicFinder(
         return if (index >= 0) found.copy(index = index) else null // the file is gone
     }
 
-    private suspend fun onlineOptions(command: VoiceCommand): List<Option> = coroutineScope {
+    /** The playlists of the account and the songs of the YouTube Music catalog. */
+    private suspend fun officialOptions(command: VoiceCommand): List<Option> = coroutineScope {
         val wantsSongs = command.kind != VoiceKind.PLAYLIST
         val wantsLists = command.kind == VoiceKind.PLAYLIST || command.kind == VoiceKind.ANY || command.kind == VoiceKind.ALBUM
         val source = ListSource(ListSource.Kind.MUSIC_SEARCH, command.query)
         val songs = async { if (wantsSongs) loadPage(source) else null }
         val own = async { if (wantsLists) accountPlaylists() else emptyList() }
-        val others = async {
-            if (wantsLists) loadPage(ListSource(ListSource.Kind.PLAYLISTS, command.query)).items else emptyList()
-        }
-        fun lists(items: List<TrackItem>, searched: Boolean) =
-            items.filter { it.isPlaylist }.map { Option(it, local = false, searched) { openPlaylist(it) } }
-        val lists = lists(own.await(), searched = false) + lists(others.await(), searched = true)
+        val lists = playlistOptions(own.await())
         val page = songs.await()
         val tracks = page?.items?.let(::playable).orEmpty()
         lists + tracks.mapIndexed { i, track ->
             Option(track, local = false) {
-                if (command.kind == VoiceKind.ARTIST) Found(tracks, i, source, cursorOf(page!!))
+                if (command.kind == VoiceKind.ARTIST || isArtist(command, track)) Found(tracks, i, source, cursorOf(page!!))
                 // The rest of this search is the same song by others: what follows comes from the artist.
                 else Found(listOf(track), 0, null, relatedTo = artistOf(track))
             }
         }
+    }
+
+    /** Anyone makes these. Who names a song does not get one in its place. */
+    private suspend fun publicPlaylists(command: VoiceCommand): List<Option> =
+        if (command.kind == VoiceKind.SONG) emptyList()
+        else playlistOptions(loadPage(ListSource(ListSource.Kind.PLAYLISTS, command.query)).items)
+
+    private fun playlistOptions(items: List<TrackItem>) =
+        items.filter { it.isPlaylist }.map { Option(it, local = false) { openPlaylist(it) } }
+
+    /** "Toca Djavan": what was said is who sings [track], and not its title. */
+    private fun isArtist(command: VoiceCommand, track: TrackItem): Boolean {
+        val singer = candidate(track, local = false).copy(title = "")
+        return rank(command.copy(kind = VoiceKind.ARTIST), listOf(singer)).any { it.score >= GOOD_ON_PHONE }
     }
 
     private suspend fun accountPlaylists(): List<TrackItem> =
