@@ -59,13 +59,18 @@ class AppPhone(
         if (!connected) return InterfaceText.CONNECT_TO_LIKE
         if (!track.hasVideoId) return InterfaceText.NO_VALID_SONG
         val result = withContext(Dispatchers.IO) { app.repo.likeTrack(track.id) }
-        return if (result.ok) InterfaceText.LIKED else result.error.ifBlank { InterfaceText.LOAD_FAILED }
+        return when {
+            !result.ok -> result.error.ifBlank { InterfaceText.LOAD_FAILED }
+            track.video -> InterfaceText.VIDEO_LIKED
+            else -> InterfaceText.LIKED
+        }
     }
 
     override suspend fun download(track: TrackItem): String {
-        if (!track.canDownload) return InterfaceText.LIVE_NOT_DOWNLOADABLE
+        val song = track.copy(video = false) // of a video, the sound is kept
+        if (!song.canDownload) return InterfaceText.LIVE_NOT_DOWNLOADABLE
         val queued = suspendCancellableCoroutine { waiting ->
-            app.download(listOf(track), playlist = null) { if (waiting.isActive) waiting.resume(it) }
+            app.download(listOf(song), playlist = null) { if (waiting.isActive) waiting.resume(it) }
         }
         return if (queued > 0) InterfaceText.DOWNLOAD_STARTED else InterfaceText.ALREADY_DOWNLOADED
     }

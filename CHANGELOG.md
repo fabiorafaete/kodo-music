@@ -49,6 +49,8 @@ The notes that the app shows, in Portuguese, are in [release-notes/pt-BR](releas
 
 ### Fixed
 
+- A video is no longer called a song: the position bar, the next and previous buttons, the gesture area, the errors and the
+  messages of liking and adding to a playlist say "vídeo" for videos. In YouTube the tab of the liked ones is "Curtidos".
 - When the system ended the app while it played, it came back to the start of the song instead of the same moment.
 - A song or video could wait up to a minute when the answer of YouTube never came. After 8 seconds it is asked once more.
 - Foreign names that the recognizer writes as they sound, such as "lediga ga" or "giule bi", were refused although YouTube

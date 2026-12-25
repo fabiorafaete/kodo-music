@@ -23,9 +23,19 @@ object InterfaceText {
     const val TV_FAILED = "A TV não abriu o vídeo. Veja se ela está ligada, na mesma rede Wi-Fi, e se pede permissão na tela"
     const val TV_NO_VIDEO = "Este vídeo não pode ir para a TV"
     const val CANNOT_PLAY = "Não foi possível tocar esta música"
+    private const val CANNOT_PLAY_VIDEO = "Não foi possível abrir este vídeo"
+    private const val VIDEO_UNAVAILABLE = "Vídeo indisponível"
+
+    /** The service does not know what the person chose: a video is not called a song. */
+    fun playbackError(reason: String, video: Boolean) = when {
+        !video -> reason
+        reason == CANNOT_PLAY -> CANNOT_PLAY_VIDEO
+        reason == SONG_UNAVAILABLE -> VIDEO_UNAVAILABLE
+        else -> reason
+    }
 
     // Lists
-    const val READY = "Pronto para ouvir músicas"
+    const val READY = "Pronto"
     const val SEARCHING = "Buscando..."
     const val LOADING = "Carregando..."
     const val LOAD_FAILED = "Falha ao carregar"
@@ -40,6 +50,7 @@ object InterfaceText {
     )
     const val TYPE_A_SONG = "Digite o nome da música para buscar"
     const val CONNECT_FOR_LIKED = "Conecte sua conta para ver curtidas"
+    const val CONNECT_FOR_LIKED_VIDEOS = "Conecte sua conta para ver os vídeos curtidos"
     const val CONNECT_FOR_PLAYLISTS = "Busque uma playlist ou conecte sua conta para ver as suas"
     const val EMPTY_PLAYLIST = "Playlist vazia ou indisponível"
     const val DISCONNECTED = "Desconectado"
@@ -110,9 +121,11 @@ object InterfaceText {
     // Account actions
     const val NO_VALID_SONG = "Nenhuma música válida tocando"
     const val LIKED = "Música curtida"
+    const val VIDEO_LIKED = "Vídeo curtido"
     const val CONNECT_TO_LIKE = "Conecte sua conta para curtir"
     const val CONNECT_FIRST = "Conecte sua conta primeiro"
     const val ADDED = "Adicionada à playlist"
+    const val VIDEO_ADDED = "Adicionado à playlist"
     const val ADD_FAILED = "Erro ao adicionar à playlist"
     fun liked(title: String) = "Curtida: $title"
     fun playlistCreated(title: String) = "Playlist criada: $title"

@@ -25,7 +25,7 @@ class AccountActions(
             val res = withContext(Dispatchers.IO) { repo.likeTrack(item.id) }
             if (res.ok) {
                 state.update { it.copy(statusText = InterfaceText.liked(item.title)) }
-                onDone(true, InterfaceText.LIKED)
+                onDone(true, if (item.video) InterfaceText.VIDEO_LIKED else InterfaceText.LIKED)
             } else {
                 onDone(false, res.error.ifBlank { InterfaceText.CONNECT_TO_LIKE })
             }
@@ -54,7 +54,7 @@ class AccountActions(
             val res = withContext(Dispatchers.IO) { repo.addTrackToPlaylist(playlistId, track.id) }
             if (res.ok) {
                 state.update { it.copy(statusText = InterfaceText.addedToPlaylist(track.title)) }
-                onDone(true, InterfaceText.ADDED)
+                onDone(true, if (track.video) InterfaceText.VIDEO_ADDED else InterfaceText.ADDED)
             } else {
                 onDone(false, res.error.ifBlank { InterfaceText.ADD_FAILED })
             }

@@ -80,6 +80,7 @@ class ListPanel(
         b.btnTabShorts.isVisible = AppTab.SHORTS.isIn(catalog)
         b.btnTabDownloaded.isVisible = AppTab.DOWNLOADED.isIn(catalog)
         b.btnTabMusic.setTextIfChanged(context.getString(if (videos) R.string.tab_videos else R.string.tab_music))
+        b.btnTabLiked.setTextIfChanged(context.getString(if (videos) R.string.tab_liked_videos else R.string.tab_liked))
         b.etSearch.hint = context.getString(if (videos) R.string.search_hint_videos else R.string.search_hint)
         if (b.btnCatalog.tag == catalog) return
         b.btnCatalog.tag = catalog

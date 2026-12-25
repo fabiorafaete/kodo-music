@@ -18,6 +18,7 @@
     <string name="catalog_youtube">Modo YouTube. Mudar para YouTube Music</string>
     <string name="catalog_youtube_music">Modo YouTube Music. Mudar para YouTube</string>
     <string name="tab_liked">Curtidas</string>
+    <string name="tab_liked_videos">Curtidos</string>
     <string name="tab_playlists">Playlists</string>
     <string name="tab_downloaded">Baixadas</string>
     <string name="tab_live">Ao vivo</string>
@@ -40,12 +41,14 @@
     <string name="auto_next_label">Auto-avançar</string>
     <string name="add_to_playlist">Adicionar à playlist</string>
     <string name="nothing_playing">Nenhuma música tocando</string>
-    <string name="status_ready">Pronto para ouvir músicas</string>
+    <string name="no_video_playing">Nenhum vídeo tocando</string>
+    <string name="status_ready">Pronto</string>
     <string name="close_webview">Fechar</string>
     <string name="seek_label">Posição da música</string>
     <string name="seek_state">%1$s de %2$s</string>
     <string name="voice_search">Pesquisar por voz</string>
     <string name="voice_prompt">Fale o nome da música ou do artista</string>
+    <string name="voice_prompt_videos">Fale o nome do vídeo ou do canal</string>
     <string name="voice_unavailable">A pesquisa por voz não está disponível neste celular</string>
     <string name="clear_search">Limpar texto da busca</string>
     <string name="recent_searches">Últimas pesquisas</string>
@@ -69,6 +72,7 @@
     <string name="create_and_add">Criar e adicionar</string>
     <string name="playlist_name_hint">Nome da playlist</string>
     <string name="create_and_add_title">Criar playlist e adicionar música</string>
+    <string name="create_and_add_video_title">Criar playlist e adicionar vídeo</string>
     <string name="choose_playlist">Adicionar em qual playlist?</string>
     <string name="connected_ok">Conta conectada</string>
     <string name="connect_loading">Carregando a página de login</string>

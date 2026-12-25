@@ -27,11 +27,11 @@ class GesturePad @JvmOverloads constructor(context: Context, attrs: AttributeSet
     private var nextLabel = R.string.a11y_next_song
     private var previousLabel = R.string.a11y_previous_song
 
-    /** Over a video only the words change. */
-    fun useAsVideo() {
-        hint = R.string.video_area_hint
-        nextLabel = R.string.next_video
-        previousLabel = R.string.previous_video
+    /** The gestures are the same; the words say what they change. */
+    fun useWordsOf(video: Boolean) {
+        hint = if (video) R.string.video_area_hint else R.string.gesture_pad_hint
+        nextLabel = if (video) R.string.next_video else R.string.a11y_next_song
+        previousLabel = if (video) R.string.previous_video else R.string.a11y_previous_song
     }
 
     @SuppressLint("ClickableViewAccessibility") // not a button; the screen reader uses the actions below

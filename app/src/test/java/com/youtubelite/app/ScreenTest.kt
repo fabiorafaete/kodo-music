@@ -169,6 +169,31 @@ class ScreenTest : ScreenTestBase() {
     }
 
     @Test
+    fun aVideoIsNotCalledASong() {
+        val a = open(::playing)
+        fun label(id: Int) = a.findViewById<View>(id).contentDescription
+        fun names() = listOf(R.id.sbPosition, R.id.btnNextTrack, R.id.btnPrevTrack).map(::label)
+        fun actions() = info(a.findViewById(R.id.tvNowPlaying)).actionList.mapNotNull { it.label?.toString() }
+        val ofSongs = listOf("Posição da música", "Próxima faixa", "Faixa anterior")
+        assertEquals(ofSongs, names())
+        set(a) { it.copy(nowPlaying = NowPlaying(songs[1].copy(video = true), playing = true)) }
+        assertEquals(listOf("Posição do vídeo", "Próximo vídeo", "Vídeo anterior"), names())
+        assertTrue(actions().containsAll(listOf("Próximo vídeo", "Vídeo anterior")))
+        assertEquals(
+            "Arraste para cima para o próximo vídeo, para baixo para o anterior",
+            info(a.findViewById(R.id.gesturePad)).stateDescription
+        )
+        set(a) { it.copy(nowPlaying = NowPlaying(songs[2], playing = true)) }
+        assertEquals(ofSongs, names())
+        assertTrue(actions().containsAll(listOf("Próxima música", "Música anterior")))
+
+        val liked = a.findViewById<TextView>(R.id.btnTabLiked)
+        assertEquals("Curtidas", liked.text.toString())
+        set(a) { it.copy(catalog = Catalog.YOUTUBE) }
+        assertEquals("Curtidos", liked.text.toString())
+    }
+
+    @Test
     fun gesturePadAnswersTheScreenReader() {
         val pad = GesturePad(androidx.appcompat.view.ContextThemeWrapper(YoutubeLiteApp.instance, R.style.Theme_YoutubeLite))
         val got = mutableListOf<String>()

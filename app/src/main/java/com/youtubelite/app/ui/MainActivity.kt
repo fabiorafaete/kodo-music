@@ -34,6 +34,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.youtubelite.app.R
 import com.youtubelite.app.YoutubeLiteApp
 import com.youtubelite.app.databinding.ActivityMainBinding
+import com.youtubelite.app.settings.Catalog
 import com.youtubelite.app.voice.AssistantService
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -220,7 +221,9 @@ class MainActivity : AppCompatActivity() {
         binding.btnSearch.setOnClickListener { submitSearch() }
         binding.btnVoiceSearch.setOnClickListener {
             try {
-                voiceLauncher.launch(getString(R.string.voice_prompt))
+                voiceLauncher.launch(getString(
+                    if (vm.state.value.catalog == Catalog.YOUTUBE) R.string.voice_prompt_videos else R.string.voice_prompt
+                ))
             } catch (_: ActivityNotFoundException) {
                 toast(getString(R.string.voice_unavailable))
             }

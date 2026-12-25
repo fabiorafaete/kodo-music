@@ -175,7 +175,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 else showEmpty(typeSomething)
             AppTab.LIKED ->
                 if (_state.value.connected) load(Pager(ListSource(if (videos) ListSource.Kind.VIDEO_LIKED else ListSource.Kind.LIKED)))
-                else showEmpty(InterfaceText.CONNECT_FOR_LIKED)
+                else showEmpty(if (videos) InterfaceText.CONNECT_FOR_LIKED_VIDEOS else InterfaceText.CONNECT_FOR_LIKED)
             AppTab.PLAYLISTS ->
                 if (query.isNotBlank() || _state.value.connected) {
                     load(Pager(ListSource(ListSource.Kind.PLAYLISTS, query)))

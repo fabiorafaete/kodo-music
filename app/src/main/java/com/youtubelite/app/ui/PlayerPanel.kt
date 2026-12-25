@@ -33,6 +33,7 @@ class PlayerPanel(
             showCard()
         }
     private var hasTrack = false
+    private var isVideo = false
 
     private val seekRow = SeekRow(b.sbPosition, b.tvPosition, b.tvDuration, { vm.timeline }, vm::seekTo)
 
@@ -108,13 +109,13 @@ class PlayerPanel(
                 info.addAction(
                     AccessibilityNodeInfoCompat.AccessibilityActionCompat(
                         R.id.btnNextTrack,
-                        context.getString(R.string.a11y_next_song)
+                        context.getString(if (isVideo) R.string.next_video else R.string.a11y_next_song)
                     )
                 )
                 info.addAction(
                     AccessibilityNodeInfoCompat.AccessibilityActionCompat(
                         R.id.btnPrevTrack,
-                        context.getString(R.string.a11y_previous_song)
+                        context.getString(if (isVideo) R.string.previous_video else R.string.a11y_previous_song)
                     )
                 )
             }
@@ -143,10 +144,19 @@ class PlayerPanel(
         ViewCompat.setAccessibilityDelegate(b.btnPlayPause, delegate)
     }
 
+    private fun useWordsOf(video: Boolean) {
+        isVideo = video
+        b.gesturePad.useWordsOf(video)
+        b.sbPosition.describeIfChanged(context.getString(if (video) R.string.seek_label_video else R.string.seek_label))
+        b.btnNextTrack.describeIfChanged(context.getString(if (video) R.string.next_video else R.string.next_track))
+        b.btnPrevTrack.describeIfChanged(context.getString(if (video) R.string.previous_video else R.string.prev_track))
+    }
+
     fun render(now: NowPlaying) {
         val track = now.track
         hasTrack = track != null
         showCard()
+        useWordsOf(video = track?.video == true)
         b.tvNowPlaying.setTextIfChanged(track?.title ?: context.getString(R.string.nothing_playing))
         val live = track?.live == true
         val detail = listOf(if (live) context.getString(R.string.kind_live) else "", track?.channel.orEmpty())

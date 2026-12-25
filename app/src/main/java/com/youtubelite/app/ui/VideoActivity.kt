@@ -115,7 +115,7 @@ class VideoActivity : AppCompatActivity() {
         b.btnQuality.setOnClickListener { chooseQuality() }
         b.btnTv.setOnClickListener { tvChooser.open() }
         b.videoGestures.apply {
-            useAsVideo()
+            useWordsOf(video = true)
             onNext = { player.next() }
             onPrevious = { player.previous() }
             setOnClickListener { if (fullScreen) showControls(!b.videoPanel.isVisible) }
@@ -127,7 +127,7 @@ class VideoActivity : AppCompatActivity() {
     private fun render(now: NowPlaying) {
         this.now = now
         val track = now.track
-        b.tvVideoTitle.setTextIfChanged(track?.title ?: getString(R.string.nothing_playing))
+        b.tvVideoTitle.setTextIfChanged(track?.title ?: getString(R.string.no_video_playing))
         b.tvVideoChannel.setTextIfChanged(track?.channel.orEmpty())
         b.tvVideoChannel.isVisible = !track?.channel.isNullOrBlank()
         val live = track?.live == true

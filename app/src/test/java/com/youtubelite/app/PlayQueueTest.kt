@@ -11,6 +11,7 @@ import com.youtubelite.app.player.PlayQueue
 import com.youtubelite.app.player.QueueStore
 import com.youtubelite.app.player.ResumeRules
 import com.youtubelite.app.player.TrackMediaItems
+import com.youtubelite.app.text.InterfaceText
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -80,6 +81,24 @@ class PlayQueueTest {
         player.seekTo(50_000)
         queue.save()
         assertEquals("the newest one wins", 50_000L, store.load()!!.positionMs)
+    }
+
+    @Test
+    fun videoIsStillAVideoInTheQueueAndInTheNextLaunch() {
+        val tracks = listOf(track(1).copy(video = true), track(2))
+        player.setMediaItems(tracks.map(TrackMediaItems::toMediaItem))
+        assertEquals(tracks, (0..1).map { TrackMediaItems.toTrack(player.getMediaItemAt(it)) })
+        queue.save()
+        assertEquals(tracks, store.load()!!.tracks)
+    }
+
+    @Test
+    fun errorsSayWhatDidNotOpen() {
+        fun of(reason: String, video: Boolean) = InterfaceText.playbackError(reason, video)
+        assertEquals("Não foi possível tocar esta música", of(InterfaceText.CANNOT_PLAY, video = false))
+        assertEquals("Não foi possível abrir este vídeo", of(InterfaceText.CANNOT_PLAY, video = true))
+        assertEquals("Vídeo indisponível", of(InterfaceText.SONG_UNAVAILABLE, video = true))
+        assertEquals("the others serve both", InterfaceText.NO_CONNECTION, of(InterfaceText.NO_CONNECTION, video = true))
     }
 
     @Test

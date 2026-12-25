@@ -22,7 +22,9 @@ class PlaylistDialogs(private val context: Context, private val vm: MainViewMode
     fun add(track: TrackItem) {
         val pls = vm.state.value.userPlaylists
         if (pls.isEmpty()) {
-            askPlaylistName(R.string.create_and_add_title, R.string.create_and_add) { name ->
+            askPlaylistName(
+                if (track.video) R.string.create_and_add_video_title else R.string.create_and_add_title, R.string.create_and_add
+            ) { name ->
                 vm.createPlaylist(name) { ok, idOrError ->
                     if (ok) vm.addTrackToPlaylist(idOrError, track) { _, msg -> say(msg) } else say(idOrError)
                 }

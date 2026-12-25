@@ -26,6 +26,7 @@
 
 ### Corrigido
 
+- Com um vídeo aberto, o player da tela principal fala "Posição do vídeo", "Próximo vídeo" e "Vídeo anterior", e não mais "música". Os avisos de erro, de curtir e de adicionar à playlist também dizem "vídeo". No modo YouTube, a guia Curtidas agora se chama Curtidos.
 - Se o celular fechasse o app no meio de uma música ou de um vídeo, ele voltava do começo. Agora volta de onde estava.
 - Às vezes a música ou o vídeo podia ficar muito tempo carregando, quando o YouTube não respondia. Agora o app pede de novo depois de 8 segundos.
 - O assistente entende melhor nomes estrangeiros, como Lady Gaga e Giulia Be, mesmo quando o celular escreve do jeito que se fala.

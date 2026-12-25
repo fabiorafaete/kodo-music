@@ -16,6 +16,7 @@ object TrackMediaItems {
     private const val PARAM_ITAG = "itag"
     private const val KEY_DURATION = "duration"
     private const val KEY_LIVE = "live"
+    private const val KEY_VIDEO = "video"
 
     fun toMediaItem(track: TrackItem): MediaItem = MediaItem.Builder()
         .setMediaId(track.id.ifBlank { track.url })
@@ -30,7 +31,7 @@ object TrackMediaItems {
                 .setArtworkUri(track.thumbnail.ifBlank { null }?.let(Uri::parse))
                 .setIsPlayable(true)
                 .setIsBrowsable(false)
-                .setExtras(extras(track.duration, track.live))
+                .setExtras(extras(track.duration, track.live, track.video))
                 .build()
         )
         .build()
@@ -60,7 +61,7 @@ object TrackMediaItems {
     /** The list did not say so, but the address showed that this is a broadcast. */
     fun asLive(item: MediaItem): MediaItem = restoreUri(
         item.buildUpon().setMediaMetadata(
-            item.mediaMetadata.buildUpon().setExtras(extras(duration = "", live = true)).build()
+            item.mediaMetadata.buildUpon().setExtras(extras(duration = "", live = true, video = false)).build()
         ).build()
     )
 
@@ -71,7 +72,8 @@ object TrackMediaItems {
         duration = item.mediaMetadata.extras?.getString(KEY_DURATION).orEmpty(),
         channel = item.mediaMetadata.artist?.toString().orEmpty(),
         thumbnail = item.mediaMetadata.artworkUri?.toString().orEmpty(),
-        live = isLive(item)
+        live = isLive(item),
+        video = item.mediaMetadata.extras?.getBoolean(KEY_VIDEO) == true
     )
 
     fun trackUrl(uri: Uri): String? =
@@ -92,8 +94,9 @@ object TrackMediaItems {
         else -> null
     }
 
-    private fun extras(duration: String, live: Boolean) = Bundle().apply {
+    private fun extras(duration: String, live: Boolean, video: Boolean) = Bundle().apply {
         putString(KEY_DURATION, duration)
         if (live) putBoolean(KEY_LIVE, true)
+        if (video) putBoolean(KEY_VIDEO, true)
     }
 }

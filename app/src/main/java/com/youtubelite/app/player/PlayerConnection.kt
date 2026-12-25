@@ -241,16 +241,18 @@ class PlayerConnection(private val context: Context, private val onChange: (NowP
         (p.playbackState == Player.STATE_READY || p.playbackState == Player.STATE_BUFFERING)
 
     @OptIn(UnstableApi::class) // the extras of the session
-    private fun publish(c: MediaController) = onChange(
-        NowPlaying(
-            track = c.currentMediaItem?.let(TrackMediaItems::toTrack),
+    private fun publish(c: MediaController) {
+        val track = c.currentMediaItem?.let(TrackMediaItems::toTrack)
+        val video = track?.video == true
+        onChange(NowPlaying(
+            track = track,
             playing = wantsToPlay(c),
             buffering = wantsToPlay(c) && c.playbackState == Player.STATE_BUFFERING,
-            error = c.playerError?.let(::playbackReason)
+            error = c.playerError?.let { InterfaceText.playbackError(playbackReason(it), video) }
                 ?: c.sessionExtras.getString(PlaybackService.ARG_TV_ERROR).orEmpty(),
             tv = c.sessionExtras.getString(PlaybackService.ARG_TV).orEmpty()
-        )
-    )
+        ))
+    }
 }
 
 /** Why it does not play, in words of the person. The service sends only the messages of the causes, not their classes. */
