@@ -527,6 +527,7 @@
         android:paddingHorizontal="12dp"
         android:paddingTop="12dp"
         android:paddingBottom="4dp"
+        android:visibility="gone"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
@@ -551,7 +552,7 @@
             android:gravity="center_vertical"
             android:minHeight="@dimen/player_art"
             android:orientation="vertical"
-            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintEnd_toStartOf="@id/btnClosePlayer"
             app:layout_constraintStart_toEndOf="@id/ivNowPlaying"
             app:layout_constraintTop_toTopOf="parent">
 
@@ -587,6 +588,14 @@
                 android:textSize="14sp"
                 android:visibility="gone" />
         </LinearLayout>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnClosePlayer"
+            style="@style/Button.Icon"
+            android:contentDescription="@string/close_player"
+            app:icon="@drawable/ic_close"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
 
         <LinearLayout
             android:id="@+id/rowSeek"

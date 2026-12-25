@@ -328,6 +328,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         if (_state.value.nowPlaying.track != null) player.previous() else playFirst()
     }
 
+    fun closePlayer() = player.close()
+
     fun playFirst(): Boolean = playAt(_state.value.items.indexOfFirst { it.isPlayable })
 
     /** Whether the current song may be seen, besides heard. */

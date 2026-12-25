@@ -147,6 +147,28 @@ class ScreenTest : ScreenTestBase() {
     }
 
     @Test
+    fun thePlayerIsOnlyThereWithSomethingToPlayAndCanBeClosed() {
+        val a = open { it }
+        val card = a.findViewById<View>(R.id.playerCard)
+        assertFalse("nothing was opened yet", card.isShown)
+        set(a, ::playing)
+        assertTrue(card.isShown)
+        val close = a.findViewById<View>(R.id.btnClosePlayer)
+        assertEquals("Fechar player", close.contentDescription)
+        a.playerPanel.keyboardOpen = true
+        assertFalse(card.isShown)
+        a.playerPanel.keyboardOpen = false
+        assertTrue(card.isShown)
+        close.performClick()
+        assertEquals("Player fechado", ShadowToast.getTextOfLatestToast())
+        set(a) { it.copy(nowPlaying = NowPlaying()) }
+        assertFalse(card.isShown)
+        a.playerPanel.keyboardOpen = false
+        assertFalse("the keyboard does not bring it back", card.isShown)
+        shot(a, "player-closed")
+    }
+
+    @Test
     fun gesturePadAnswersTheScreenReader() {
         val pad = GesturePad(androidx.appcompat.view.ContextThemeWrapper(YoutubeLiteApp.instance, R.style.Theme_YoutubeLite))
         val got = mutableListOf<String>()

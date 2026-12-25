@@ -303,6 +303,12 @@ class PlaybackService : MediaSessionService() {
         stopSelf()
     }
 
+    /** Unlike a stop, the song does not wait to be played again. */
+    private fun closePlayer() {
+        stopPlayback()
+        queue.clear()
+    }
+
     private inner class SessionCallback : MediaSession.Callback {
         private val previousButton = PreviousButton(SystemClock::elapsedRealtime)
 
@@ -322,7 +328,7 @@ class PlaybackService : MediaSessionService() {
             val commands = MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS.buildUpon()
             if (controller.packageName == packageName || session.isMediaNotificationController(controller)) {
                 commands.add(COMMAND_STOP).add(COMMAND_AUTO_NEXT).add(COMMAND_SOURCE).add(COMMAND_LOWER_VOLUME)
-                    .add(COMMAND_VIDEO).add(COMMAND_TV)
+                    .add(COMMAND_VIDEO).add(COMMAND_TV).add(COMMAND_CLOSE)
             }
             return MediaSession.ConnectionResult.AcceptedResultBuilder(session)
                 .setAvailableSessionCommands(commands.build())
@@ -344,6 +350,7 @@ class PlaybackService : MediaSessionService() {
         ): ListenableFuture<SessionResult> {
             when (customCommand) {
                 COMMAND_STOP -> stopPlayback()
+                COMMAND_CLOSE -> closePlayer()
                 COMMAND_AUTO_NEXT -> {
                     val enabled = args.getBoolean(ARG_ENABLED, true)
                     app.queueStore.autoNext = enabled
@@ -396,6 +403,7 @@ class PlaybackService : MediaSessionService() {
         val COMMAND_LOWER_VOLUME = SessionCommand("com.youtubelite.app.LOWER_VOLUME", Bundle.EMPTY)
         val COMMAND_VIDEO = SessionCommand("com.youtubelite.app.VIDEO", Bundle.EMPTY)
         val COMMAND_TV = SessionCommand("com.youtubelite.app.TV", Bundle.EMPTY)
+        val COMMAND_CLOSE = SessionCommand("com.youtubelite.app.CLOSE", Bundle.EMPTY)
         const val ARG_ENABLED = "enabled"
         const val ARG_KIND = "kind"
         const val ARG_QUERY = "query"

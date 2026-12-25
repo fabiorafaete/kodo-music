@@ -93,7 +93,7 @@ class MainActivity : AppCompatActivity() {
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
         // With the keyboard open, the space of the player goes to the searches.
-        binding.rootContainer.avoidSystemBars { keyboard -> binding.playerCard.isVisible = !keyboard }
+        binding.rootContainer.avoidSystemBars { keyboard -> playerPanel.keyboardOpen = keyboard }
 
         if (Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)

@@ -83,6 +83,24 @@ class PlayQueueTest {
     }
 
     @Test
+    fun closedPlayerDoesNotComeBack() {
+        store.save(QueueSnapshot(listOf(track(1), track(2)), 1, 90_000, source, "NEXT"))
+        queue.restore()
+        queue.saveMoment(95_000, 180_000)
+        queue.clear()
+        assertEquals(0, player.mediaItemCount)
+        assertFalse(store.hasQueue)
+        queue.onTrackChanged() // what the service still does while it ends
+        queue.saveMoment(99_000, 180_000)
+        queue.save()
+        assertFalse(store.hasQueue)
+        assertEquals(null, queue.restore())
+        player.setMediaItem(TrackMediaItems.toMediaItem(track(3)))
+        queue.save()
+        assertEquals("another song starts from its beginning", 0L, store.load()!!.positionMs)
+    }
+
+    @Test
     fun rulesOfTheStartingPoint() {
         assertEquals(90_000L, ResumeRules.positionToSave(90_000, 180_000))
         assertEquals("stopped at the end: from the beginning", 0L, ResumeRules.positionToSave(179_000, 180_000))

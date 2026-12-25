@@ -26,6 +26,15 @@ class PlayerPanel(
     openVideo: () -> Unit
 ) {
     private val context = b.root.context
+
+    /** There is no room for the player and the keyboard. */
+    var keyboardOpen = false
+        set(value) {
+            field = value
+            showCard()
+        }
+    private var hasTrack = false
+
     private val seekRow = SeekRow(b.sbPosition, b.tvPosition, b.tvDuration, { vm.timeline }, vm::seekTo)
 
     init {
@@ -38,7 +47,19 @@ class PlayerPanel(
     /** Called while the screen is visible, a few times per second. */
     fun refreshPosition() = seekRow.refresh()
 
+    private fun showCard() {
+        b.playerCard.isVisible = hasTrack && !keyboardOpen
+    }
+
+    private fun close() {
+        vm.closePlayer()
+        say(context.getString(R.string.player_closed))
+        // The button goes away: the screen reader goes on from the list instead of from nowhere.
+        b.tvStatus.performAccessibilityAction(AccessibilityNodeInfoCompat.ACTION_ACCESSIBILITY_FOCUS, null)
+    }
+
     private fun setupButtons() {
+        b.btnClosePlayer.setOnClickListener { close() }
         b.gesturePad.onNext = { vm.playNext() }
         b.gesturePad.onPrevious = { vm.playPrevious() }
         b.btnPrevTrack.setOnClickListener { vm.playPrevious() }
@@ -125,6 +146,8 @@ class PlayerPanel(
 
     fun render(now: NowPlaying) {
         val track = now.track
+        hasTrack = track != null
+        showCard()
         b.tvNowPlaying.setTextIfChanged(track?.title ?: context.getString(R.string.nothing_playing))
         val live = track?.live == true
         val detail = listOf(if (live) context.getString(R.string.kind_live) else "", track?.channel.orEmpty())

@@ -9,6 +9,8 @@ The notes that the app shows, in Portuguese, are in [release-notes/pt-BR](releas
 
 ### Added
 
+- "Fechar player", in the player of the main screen: stops the song or video, also in the TV, and takes the player and the
+  notification away. Nothing comes back in the next launch. The player appears again with the next song.
 - YouTube beside YouTube Music, and the first choice. The button with the screen icon, at the top, goes from one to the
   other. In YouTube the tabs are home, videos, Shorts, liked, playlists and live. "Baixadas" is only in YouTube Music,
   because only songs are kept on the phone.

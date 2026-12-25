@@ -21,6 +21,12 @@ class QueueStore(context: Context) {
         if (moment.contains("url")) moment.edit().clear().apply()
     }
 
+    /** Nothing comes back in the next launch. */
+    fun clear() {
+        prefs.edit().remove("queue").apply()
+        moment.edit().clear().apply()
+    }
+
     /** Where the song is, while it plays: the system may end the app without telling it. */
     fun saveMoment(url: String, positionMs: Long) =
         moment.edit().putString("url", url).putLong("ms", positionMs).apply()

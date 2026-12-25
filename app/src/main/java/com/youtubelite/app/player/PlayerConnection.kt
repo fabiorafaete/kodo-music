@@ -210,6 +210,9 @@ class PlayerConnection(private val context: Context, private val onChange: (NowP
 
     fun stop() = run { it.sendCustomCommand(PlaybackService.COMMAND_STOP, Bundle.EMPTY) }
 
+    /** Stops and empties the queue: the player leaves the screen. */
+    fun close() = run { it.sendCustomCommand(PlaybackService.COMMAND_CLOSE, Bundle.EMPTY) }
+
     fun setAutoNext(enabled: Boolean) = run {
         it.sendCustomCommand(
             PlaybackService.COMMAND_AUTO_NEXT,

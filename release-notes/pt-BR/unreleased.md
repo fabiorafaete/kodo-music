@@ -2,6 +2,7 @@
 
 ### Novo
 
+- O botão "Fechar player", na tela principal, tira de vez a música ou o vídeo que ficou pausado, também da TV. Ele não volta quando você abre o app de novo. O player reaparece quando você tocar outra coisa.
 - YouTube no aplicativo: agora você também busca vídeos. O app abre no modo YouTube, com as guias Início, Vídeos, Shorts, Curtidas, Playlists e Ao vivo. O botão ao lado de Conectar muda para o YouTube Music, onde continuam as músicas e a guia Baixadas.
 - Tela de vídeo: toque em um vídeo para assistir, ou no botão "Ver vídeo" para ver o clipe da música que está tocando. Tem avançar e voltar 10 segundos, volume, tela cheia e qualidade, automática ou escolhida por você. Se você sair da tela ou do app, o som continua.
 - Na tela de vídeo, arraste um dedo para cima para o próximo vídeo e para baixo para o anterior. Com o TalkBack, use dois dedos, ou um dedo para cima e para baixo com o foco em "Área do vídeo".

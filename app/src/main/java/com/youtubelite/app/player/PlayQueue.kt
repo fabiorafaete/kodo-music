@@ -76,6 +76,16 @@ class PlayQueue(
         )
     }
 
+    /** The person closed the player: nothing is left, now or in the next launch. */
+    fun clear() {
+        extending?.cancel()
+        extending = null
+        source = null
+        nextCursor = ""
+        player.clearMediaItems()
+        store.clear()
+    }
+
     /** Only the moment of the current song, which may be in a TV. */
     fun saveMoment(positionMs: Long, durationMs: Long) {
         val item = player.currentMediaItem ?: return
