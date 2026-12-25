@@ -33,6 +33,8 @@ The notes that the app shows, in Portuguese, are in [release-notes/pt-BR](releas
 
 ### Fixed
 
+- The assistant ignored a whole order when the recognizer wrote "touca" or "procuro" instead of "toca" or "procura". It now
+  takes them as what was asked, and also looks for the verb in the other readings of the recognizer.
 - After clearing the search box, "Playlists" and "Músicas" still showed the last search. They now show what is of the
   account.
 - A song could take more than 10 seconds to start when a connection to the audio server was not answered. The player now

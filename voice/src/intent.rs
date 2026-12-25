@@ -105,6 +105,13 @@ pub fn parse_best<S: AsRef<str>>(readings: &[S]) -> Command {
             .iter()
             .map(|(c, _)| c)
             .find(|c| !loose(c.action))
+            // "Touca Djavan" says nothing, but "toca Djavan" is there too.
+            .or_else(|| {
+                parsed
+                    .iter()
+                    .find(|(c, said_verb)| *said_verb && c.action == Action::Play)
+                    .map(|(c, _)| c)
+            })
             .unwrap_or(first)
             .clone(),
     };
@@ -803,6 +810,10 @@ const PLAY: &[&str] = &[
     "escute",
     "play",
 ];
+/// How the recognizer writes "toca" and "procura" when they are said fast or softly. Only where the verb would be.
+const HEARD_AS_PLAY: &[&str] = &[
+    "touca", "toka", "toco", "toqui", "tocou", "toquei", "procuro", "procurou", "busco", "pesquiso",
+];
 /// What people say before the verb. They only count with a verb after them: "vamos ouvir" and not "Vamos Fugir".
 const BEFORE_VERB: &[&[&str]] = &[
     &["me"],
@@ -812,6 +823,8 @@ const BEFORE_VERB: &[&[&str]] = &[
     &["queria"],
     &["quero", "que", "voce"],
     &["eu", "quero", "que", "voce"],
+    &["quero", "que"],
+    &["eu", "quero", "que"],
     &["eu", "gostaria", "de"],
     &["gostaria", "de"],
     &["voce", "consegue"],
@@ -848,7 +861,9 @@ const OF: &[&str] = &["de", "do", "da", "dos", "das"];
 
 /// Where what was asked begins, and whether a verb asked for it.
 fn after_verb(keys: &[&str]) -> (usize, bool) {
-    let is_verb = |at: usize| keys.len() > at + 1 && PLAY.contains(&keys[at]);
+    let is_verb = |at: usize| {
+        keys.len() > at + 1 && (PLAY.contains(&keys[at]) || HEARD_AS_PLAY.contains(&keys[at]))
+    };
     let me = |at: usize| at + usize::from(keys.get(at) == Some(&"me"));
     let found = std::iter::once(0)
         .chain(
@@ -1733,6 +1748,30 @@ mod tests {
         assert!(!parse_best::<&str>(&[]).named);
         // An order that is already clear is not cut by a word that looks like the name.
         assert_eq!(parse("toca Koda").query, "Koda");
+    }
+
+    #[test]
+    fn a_verb_heard_wrong_still_asks_for_music() {
+        for said in [
+            "touca Ana Castela",
+            "Kodo toco Ana Castela",
+            "procuro Ana Castela",
+            "eu quero que toque Ana Castela",
+        ] {
+            let got = parse(said);
+            assert_eq!(
+                (got.action, &*got.query),
+                (Action::Play, "Ana Castela"),
+                "{said}"
+            );
+        }
+        let other = parse_best(&["roça Ana Castela", "toca Ana Castela"]);
+        assert_eq!((other.action, &*other.query), (Action::Play, "Ana Castela"));
+        // Without a verb in any reading, and with a song that begins like one.
+        assert_eq!(parse_best(&["Ana Castela", "Ana"]).action, Action::None);
+        assert_eq!(parse("tocando em frente").action, Action::None);
+        assert_eq!(parse("toca Tocando em Frente").query, "Tocando em Frente");
+        assert_eq!(parse("touca").action, Action::None);
     }
 
     #[test]
